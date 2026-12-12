@@ -1,0 +1,46 @@
+@import "tailwindcss";
+@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/newsreader/wght-italic.css";
+
+@theme inline {
+  --color-frame: var(--frame);
+  --color-frame-active: var(--frame-active);
+  --color-panel: var(--panel);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-line: var(--line);
+  --color-danger: var(--danger);
+  --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
+}
+
+@theme {
+  --breakpoint-wide: 900px;
+}
+
+:root {
+  color-scheme: light;
+  --panel: light-dark(#f7f4ee, #242220);
+  --ink: light-dark(#2b2624, #eeeae4);
+  --ink-soft: light-dark(#57504b, #bdb6ae);
+  --danger: light-dark(#a13625, #f2a294);
+  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --frame: light-dark(#e9c3b4, #4a322b);
+  --frame-active: color-mix(in oklab, var(--frame) 80%, var(--ink));
+}
+
+:root[data-mode="dark"] {
+  color-scheme: dark;
+}
+
+:root[data-theme="sage"] {
+  --frame: light-dark(#c3d3b8, #2f3b2c);
+}
+
+:root[data-theme="mist"] {
+  --frame: light-dark(#bccbe0, #2b3548);
+}
+
+:root[data-theme="plum"] {
+  --frame: light-dark(#d6c4de, #3d3046);
+}
