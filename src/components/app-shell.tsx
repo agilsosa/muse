@@ -3,8 +3,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { authClient } from "../lib/auth";
+import { PlayerProvider } from "../lib/player";
+import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
 import { saveTheme, themes, type Mode, type Theme } from "../lib/theme";
+import { PlayerDock } from "./player-dock";
 
 export const frameSurface =
   "min-h-dvh bg-[linear-gradient(165deg,var(--frame),color-mix(in_oklab,var(--frame)_88%,black))] font-sans text-ink";
@@ -19,6 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>(
     () => (document.documentElement.dataset.mode as Mode) ?? "light",
   );
+  const [video, setVideo] = useState<Video | null>(null);
 
   function pickTheme(next: Theme) {
     setTheme(next);
@@ -39,8 +43,17 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={frameSurface}>
-      <div className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 wide:grid-cols-[220px_minmax(0,1fr)] wide:grid-rows-1">
-        <aside className="order-2 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
+      <PlayerProvider value={{ video, play: setVideo, close: () => setVideo(null) }}>
+        <div
+          className={`grid h-dvh grid-cols-1 gap-2 p-2 ${
+            video
+              ? "grid-rows-[auto_minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)_360px]"
+              : "grid-rows-[minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)]"
+          } wide:grid-rows-1`}
+        >
+          {video && <PlayerDock video={video} onClose={() => setVideo(null)} />}
+
+          <aside className="order-3 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
           <Link
             to="/"
             className="hidden rounded-lg font-serif text-2xl italic leading-none wide:mb-8 wide:block wide:px-3 wide:py-2"
@@ -131,8 +144,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <main className="order-1 min-h-0 overflow-y-auto rounded-xl bg-panel wide:order-2">{children}</main>
-      </div>
+        <main className="order-2 min-h-0 overflow-y-auto rounded-xl bg-panel">{children}</main>
+        </div>
+      </PlayerProvider>
     </div>
   );
 }

@@ -3,12 +3,14 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { fetchSearch } from "../lib/search";
+import { usePlayer } from "../lib/player";
 import { useSession } from "../lib/session";
 
 function SearchPage() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: session } = useSession();
+  const { play } = usePlayer();
   const [term, setTerm] = useState(q);
 
   useEffect(() => setTerm(q), [q]);
@@ -95,26 +97,32 @@ function SearchPage() {
         {q && results.data && results.data.length > 0 && (
           <ul aria-label="Search results" className="divide-y divide-line">
             {results.data.map((video) => (
-              <li key={video.id} className="flex gap-4 py-4">
-                {video.thumbnail ? (
-                  <img
-                    src={video.thumbnail}
-                    alt=""
-                    width={160}
-                    height={90}
-                    loading="lazy"
-                    className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
-                  />
-                ) : (
-                  <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
-                )}
-                <div className="min-w-0 self-center">
-                  <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
-                  <p className="mt-1 truncate text-[13px] text-ink-soft">
-                    {video.channel}
-                    {video.duration && <span> · {video.duration}</span>}
-                  </p>
-                </div>
+              <li key={video.id}>
+                <button
+                  type="button"
+                  onClick={() => play(video)}
+                  className="flex w-full gap-4 py-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  {video.thumbnail ? (
+                    <img
+                      src={video.thumbnail}
+                      alt=""
+                      width={160}
+                      height={90}
+                      loading="lazy"
+                      className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
+                    />
+                  ) : (
+                    <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
+                  )}
+                  <div className="min-w-0 self-center">
+                    <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
+                    <p className="mt-1 truncate text-[13px] text-ink-soft">
+                      {video.channel}
+                      {video.duration && <span> · {video.duration}</span>}
+                    </p>
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
