@@ -1,4 +1,4 @@
-import { House, Moon, SignIn, SignOut, Sun } from "@phosphor-icons/react";
+import { House, MagnifyingGlass, Moon, SignIn, SignOut, Sun } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -39,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={frameSurface}>
-      <div className="grid min-h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 wide:grid-cols-[220px_minmax(0,1fr)] wide:grid-rows-1">
+      <div className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 wide:grid-cols-[220px_minmax(0,1fr)] wide:grid-rows-1">
         <aside className="order-2 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
           <Link
             to="/"
@@ -57,6 +57,16 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <House size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Home</span>
+            </Link>
+            <Link
+              to="/search"
+              search={{ q: "" }}
+              activeOptions={{ includeSearch: false }}
+              activeProps={{ className: "bg-frame-active text-ink" }}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <MagnifyingGlass size={18} weight="regular" aria-hidden />
+              <span className="hidden text-sm font-semibold wide:inline">Search</span>
             </Link>
           </nav>
 
@@ -121,7 +131,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <main className="order-1 min-h-0 overflow-hidden rounded-xl bg-panel wide:order-2">{children}</main>
+        <main className="order-1 min-h-0 overflow-y-auto rounded-xl bg-panel wide:order-2">{children}</main>
       </div>
     </div>
   );

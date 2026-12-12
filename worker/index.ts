@@ -1,18 +1,27 @@
 import { Hono } from "hono";
-import { Innertube } from "youtubei.js/cf-worker";
+import { z } from "zod";
 import { createAuth } from "./auth";
+import { searchVideos } from "./youtube/search";
+
+const searchSchema = z.object({
+  q: z.string().trim().min(1).max(100),
+});
 
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 
 app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 
 app.get("/search", async (c) => {
+  const parsed = searchSchema.safeParse({ q: c.req.query("q") });
+  if (!parsed.success) {
+    return c.json({ error: "Enter a search term of 1 to 100 characters." }, 400);
+  }
+
   try {
-    const yt = await Innertube.create({ retrieve_player: false });
-    const result = await yt.search(c.req.query("q") ?? "lofi", { type: "video" });
-    return c.json({ count: result.videos.length });
+    return c.json({ videos: await searchVideos(parsed.data.q) });
   } catch (error) {
-    return c.json({ error: String(error) }, 502);
+    console.error("search failed", error);
+    return c.json({ error: "Search is unavailable right now. Try again." }, 502);
   }
 });
 

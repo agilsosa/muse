@@ -15,7 +15,7 @@ function Home() {
           </h2>
           <p className="mt-2 text-ink-soft">
             {session
-              ? "Videos you like and playlists you make will show up here. The search that fills it comes next."
+              ? "Search to find something to watch, then like it to keep it here. Videos and playlists you save show up on this page."
               : "Browse and watch without an account. Sign in when you want to like videos and build playlists."}
           </p>
           {!session && (
