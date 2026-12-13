@@ -1,47 +1,226 @@
-import { X } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { playlistQuery, removePlaylistItem, toVideo } from "../lib/playlists";
+import {
+  deletePlaylist,
+  playlistColors,
+  playlistQuery,
+  playlistTone,
+  removePlaylistItem,
+  reorderPlaylistItems,
+  toVideo,
+  updatePlaylist,
+} from "../lib/playlists";
 import { usePlayer } from "../lib/player";
+
+const iconButton =
+  "grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+const textButton =
+  "h-8 rounded-lg border border-line px-2.5 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
 
 function PlaylistPage() {
   const { id } = Route.useParams();
+  const navigate = Route.useNavigate();
   const { play } = usePlayer();
   const queryClient = useQueryClient();
   const playlist = useQuery(playlistQuery(id));
-  const [removing, setRemoving] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [draftName, setDraftName] = useState("");
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-  async function remove(videoId: string, title: string) {
-    setRemoving(videoId);
+  async function rename(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = draftName.trim();
+    if (!name || !playlist.data) return;
+
+    setBusy("name");
+    setError(null);
+
+    try {
+      const updated = await updatePlaylist(id, { name });
+      queryClient.setQueryData(["playlist", id], { ...playlist.data, name: updated.name });
+      await queryClient.invalidateQueries({ queryKey: ["playlists"] });
+      setEditing(false);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not rename the playlist.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function changeColor(color: string) {
+    const current = playlist.data;
+    if (!current || current.color === color) return;
+
+    setBusy("color");
+    setError(null);
+
+    try {
+      await updatePlaylist(id, { color });
+      queryClient.setQueryData(["playlist", id], { ...current, color });
+      await queryClient.invalidateQueries({ queryKey: ["playlists"] });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not change the color.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function remove() {
+    setBusy("delete");
+    setError(null);
+
+    try {
+      await deletePlaylist(id);
+      queryClient.removeQueries({ queryKey: ["playlist", id] });
+      await queryClient.invalidateQueries({ queryKey: ["playlists"] });
+      navigate({ to: "/" });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete the playlist.");
+      setBusy(null);
+    }
+  }
+
+  async function removeItem(videoId: string, title: string) {
+    setBusy(videoId);
     setError(null);
 
     try {
       await removePlaylistItem(id, videoId);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["playlist", id] }),
-        queryClient.invalidateQueries({ queryKey: ["playlists"] }),
-      ]);
+      queryClient.setQueryData(["playlist", id], {
+        ...playlist.data,
+        items: playlist.data?.items.filter((item) => item.videoId !== videoId) ?? [],
+      });
+      await queryClient.invalidateQueries({ queryKey: ["playlists"] });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Could not remove ${title}.`);
     } finally {
-      setRemoving(null);
+      setBusy(null);
     }
   }
 
+  async function move(index: number, direction: -1 | 1) {
+    const current = playlist.data;
+    if (!current) return;
+
+    const target = index + direction;
+    if (target < 0 || target >= current.items.length) return;
+
+    const items = [...current.items];
+    [items[index], items[target]] = [items[target], items[index]];
+
+    setBusy("order");
+    setError(null);
+
+    try {
+      await reorderPlaylistItems(id, items.map((item) => item.videoId));
+      queryClient.setQueryData(["playlist", id], { ...current, items });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the new order.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const count = playlist.data?.items.length ?? 0;
+
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
-      <h1 className="font-serif text-4xl italic leading-tight">
-        {playlist.data?.name ?? "Playlist"}
-      </h1>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+        {editing ? (
+          <form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <label htmlFor="playlist-name" className="sr-only">
+              Playlist name
+            </label>
+            <input
+              id="playlist-name"
+              value={draftName}
+              onChange={(event) => setDraftName(event.target.value)}
+              maxLength={60}
+              autoFocus
+              className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-3 font-serif text-3xl italic leading-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            />
+            <button type="submit" disabled={busy === "name" || draftName.trim().length === 0} className={textButton}>
+              Save
+            </button>
+            <button type="button" onClick={() => setEditing(false)} className={textButton}>
+              Cancel
+            </button>
+          </form>
+        ) : (
+          <h1 className="min-w-0 font-serif text-4xl italic leading-tight">
+            {playlist.data?.name ?? "Playlist"}
+          </h1>
+        )}
+
+        {playlist.data && !editing && (
+          <div className="ml-auto flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftName(playlist.data?.name ?? "");
+                setEditing(true);
+                setConfirmingDelete(false);
+                setError(null);
+              }}
+              aria-label="Rename playlist"
+              className={iconButton}
+            >
+              <PencilSimple size={18} aria-hidden />
+            </button>
+
+            {confirmingDelete ? (
+              <>
+                <button
+                  type="button"
+                  onClick={remove}
+                  disabled={busy === "delete"}
+                  className="h-8 rounded-lg px-2.5 text-[13px] font-semibold text-danger transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  Delete playlist
+                </button>
+                <button type="button" onClick={() => setConfirmingDelete(false)} className={textButton}>
+                  Keep
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmingDelete(true)}
+                aria-label="Delete playlist"
+                className={iconButton}
+              >
+                <Trash size={18} aria-hidden />
+              </button>
+            )}
+          </div>
+        )}
+      </div>
 
       {playlist.data && (
-        <p className="mt-2 text-[13px] text-ink-soft">
-          {playlist.data.items.length === 0
-            ? "No videos yet"
-            : `${playlist.data.items.length} ${playlist.data.items.length === 1 ? "video" : "videos"}`}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <p className="text-[13px] text-ink-soft">
+            {count === 0 ? "No videos yet" : `${count} ${count === 1 ? "video" : "videos"}`}
+          </p>
+
+          <div role="group" aria-label="Playlist color" className="flex items-center gap-1.5">
+            {playlistColors.map((color) => (
+              <button
+                key={color}
+                type="button"
+                aria-label={`${color} color`}
+                aria-pressed={playlist.data.color === color}
+                disabled={busy === "color"}
+                onClick={() => changeColor(color)}
+                className={`size-4 rounded-full ring-1 ring-ink/25 ring-inset transition-transform duration-150 hover:scale-110 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel ${playlistTone[color]}`}
+              />
+            ))}
+          </div>
+        </div>
       )}
 
       <div className="mt-8 max-w-3xl flex-1">
@@ -82,15 +261,13 @@ function PlaylistPage() {
         )}
 
         {playlist.data && playlist.data.items.length === 0 && (
-          <p className="text-ink-soft">
-            This playlist is empty. Play a video, then save it from the dock.
-          </p>
+          <p className="text-ink-soft">This playlist is empty. Play a video, then save it from the dock.</p>
         )}
 
         {playlist.data && playlist.data.items.length > 0 && (
           <ul aria-label="Playlist videos" className="divide-y divide-line">
-            {playlist.data.items.map((item) => (
-              <li key={item.videoId} className="flex items-center gap-2 py-4">
+            {playlist.data.items.map((item, index) => (
+              <li key={item.videoId} className="flex items-center gap-1.5 py-4">
                 <button
                   type="button"
                   onClick={() => play(toVideo(item))}
@@ -119,10 +296,28 @@ function PlaylistPage() {
 
                 <button
                   type="button"
-                  onClick={() => remove(item.videoId, item.title)}
-                  disabled={removing === item.videoId}
+                  onClick={() => move(index, -1)}
+                  disabled={index === 0 || busy === "order"}
+                  aria-label={`Move ${item.title} up`}
+                  className={iconButton}
+                >
+                  <ArrowUp size={16} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => move(index, 1)}
+                  disabled={index === playlist.data.items.length - 1 || busy === "order"}
+                  aria-label={`Move ${item.title} down`}
+                  className={iconButton}
+                >
+                  <ArrowDown size={16} aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => removeItem(item.videoId, item.title)}
+                  disabled={busy === item.videoId}
                   aria-label={`Remove ${item.title}`}
-                  className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className={iconButton}
                 >
                   <X size={16} aria-hidden />
                 </button>

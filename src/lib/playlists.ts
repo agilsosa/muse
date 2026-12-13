@@ -73,6 +73,26 @@ export async function removePlaylistItem(playlistId: string, videoId: string) {
   await request(`/playlists/${playlistId}/items/${videoId}`, { method: "DELETE" });
 }
 
+export async function updatePlaylist(playlistId: string, patch: { name?: string; color?: string }) {
+  const body = await request<{ playlist: Playlist }>(`/playlists/${playlistId}`, {
+    method: "PATCH",
+    body: JSON.stringify(patch),
+  });
+
+  return body.playlist;
+}
+
+export async function deletePlaylist(playlistId: string) {
+  await request(`/playlists/${playlistId}`, { method: "DELETE" });
+}
+
+export async function reorderPlaylistItems(playlistId: string, videoIds: string[]) {
+  await request(`/playlists/${playlistId}/items/order`, {
+    method: "PUT",
+    body: JSON.stringify({ videoIds }),
+  });
+}
+
 export const playlistColors = ["coral", "sage", "mist", "plum"] as const;
 
 export const playlistTone: Record<string, string> = {

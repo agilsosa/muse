@@ -11,6 +11,17 @@ const nameSchema = z.object({ name: z.string().trim().min(1).max(60) });
 
 const colorSchema = z.enum(["coral", "sage", "mist", "plum"]);
 
+const updateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60).optional(),
+    color: colorSchema.optional(),
+  })
+  .refine((value) => value.name !== undefined || value.color !== undefined);
+
+const orderSchema = z.object({
+  videoIds: z.array(z.string().regex(/^[\w-]{11}$/)).min(1).max(1000),
+});
+
 const videoSchema = z.object({
   id: z.string().regex(/^[\w-]{11}$/),
   title: z.string().trim().min(1).max(200),
@@ -152,6 +163,75 @@ playlists.delete("/:id/items/:videoId", async (c) => {
         eq(playlistItem.videoId, c.req.param("videoId")),
       ),
     );
+
+  return c.json({ ok: true });
+});
+
+playlists.patch("/:id", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
+
+  const body = (await readJson(c)) as { name?: unknown; color?: unknown } | null;
+  const parsed = updateSchema.safeParse(body);
+  if (!parsed.success) return c.json({ error: "Enter a name of 1 to 60 characters." }, 400);
+
+  const db = drizzle(c.env.DB);
+  const [owned] = await db
+    .select({ id: playlist.id })
+    .from(playlist)
+    .where(and(eq(playlist.id, c.req.param("id")), eq(playlist.userId, userId)))
+    .limit(1);
+  if (!owned) return c.json({ error: "Playlist not found." }, 404);
+
+  const [row] = await db
+    .update(playlist)
+    .set(parsed.data)
+    .where(eq(playlist.id, owned.id))
+    .returning();
+
+  return c.json({ playlist: row });
+});
+
+playlists.put("/:id/items/order", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
+
+  const parsed = orderSchema.safeParse(await readJson(c));
+  if (!parsed.success) return c.json({ error: "That order cannot be saved." }, 400);
+  if (new Set(parsed.data.videoIds).size !== parsed.data.videoIds.length) {
+    return c.json({ error: "That order cannot be saved." }, 400);
+  }
+
+  const db = drizzle(c.env.DB);
+  const [owned] = await db
+    .select({ id: playlist.id })
+    .from(playlist)
+    .where(and(eq(playlist.id, c.req.param("id")), eq(playlist.userId, userId)))
+    .limit(1);
+  if (!owned) return c.json({ error: "Playlist not found." }, 404);
+
+  const existing = await db
+    .select({ videoId: playlistItem.videoId })
+    .from(playlistItem)
+    .where(eq(playlistItem.playlistId, owned.id));
+
+  const known = new Set(existing.map((item) => item.videoId));
+  if (
+    known.size !== parsed.data.videoIds.length ||
+    parsed.data.videoIds.some((videoId) => !known.has(videoId))
+  ) {
+    return c.json({ error: "That order cannot be saved." }, 400);
+  }
+
+  const updates = parsed.data.videoIds.map((videoId, position) =>
+    db
+      .update(playlistItem)
+      .set({ position: position + 1 })
+      .where(and(eq(playlistItem.playlistId, owned.id), eq(playlistItem.videoId, videoId))),
+  );
+
+  // videoIds has at least one entry, so the batch tuple is safe to assert.
+  await db.batch(updates as [(typeof updates)[number], ...(typeof updates)[number][]]);
 
   return c.json({ ok: true });
 });
