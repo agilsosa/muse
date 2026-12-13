@@ -14,6 +14,8 @@ export type YouTubePlayer = {
   unMute(): void;
   loadVideoById(videoId: string): void;
   getIframe(): HTMLIFrameElement;
+  getPlaybackRate(): number;
+  setPlaybackRate(rate: number): void;
   destroy(): void;
 };
 

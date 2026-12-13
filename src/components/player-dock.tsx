@@ -1,4 +1,4 @@
-import { CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
+import { CircleNotch, CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 import type { Video } from "../lib/search";
 import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
@@ -29,6 +29,8 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
   const [ready, setReady] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [buffering, setBuffering] = useState(false);
+  const [rate, setRate] = useState(1);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolume] = useState(100);
@@ -65,7 +67,10 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
             playerRef.current?.loadVideoById(latestId.current);
             setReady(true);
           },
-          onStateChange: (event) => setPlaying(event.data === 1 || event.data === 3),
+          onStateChange: (event) => {
+            setPlaying(event.data === 1);
+            setBuffering(event.data === 3);
+          },
           onAutoplayBlocked: () => setPlaying(false),
           onError: () => setError("This video cannot play here."),
         },
@@ -105,6 +110,24 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
   }, []);
 
   useEffect(() => {
+    if (!ready || error) return;
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key !== " " && event.key !== "k") return;
+
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, button, a, [contenteditable='true']")) return;
+
+      event.preventDefault();
+      togglePlayback();
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [ready, error]);
+
+  useEffect(() => {
     if (!ready) return;
 
     const interval = setInterval(() => {
@@ -113,11 +136,19 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
 
       const nextDuration = player.getDuration();
       setDuration(Number.isFinite(nextDuration) ? nextDuration : 0);
-      if (!scrubbing.current) setTime(player.getCurrentTime());
+      if (!scrubbing.current) {
+        const nextTime = player.getCurrentTime();
+        if (Number.isFinite(nextTime)) setTime(nextTime);
+      }
       const state = player.getPlayerState();
-      setPlaying(state === 1 || state === 3);
-      setMuted(player.isMuted());
-      setVolume(player.getVolume());
+      setPlaying(state === 1);
+      setBuffering(state === 3);
+      const nextRate = player.getPlaybackRate();
+      if (Number.isFinite(nextRate)) setRate(nextRate);
+      const nextMuted = player.isMuted();
+      if (typeof nextMuted === "boolean") setMuted(nextMuted);
+      const nextVolume = player.getVolume();
+      if (Number.isFinite(nextVolume)) setVolume(nextVolume);
     }, 500);
 
     return () => clearInterval(interval);
@@ -125,17 +156,16 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
 
   function togglePlayback() {
     const player = playerRef.current;
-    if (!player) return;
+    if (!ready || !player) return;
 
-    if (playing) {
+    if (player.getPlayerState() === 1) {
       player.pauseVideo();
-      setPlaying(false);
       return;
     }
 
-    if (duration > 0 && time >= duration - 0.5) player.seekTo(0, true);
+    const total = player.getDuration();
+    if (Number.isFinite(total) && player.getCurrentTime() >= total - 0.5) player.seekTo(0, true);
     player.playVideo();
-    setPlaying(true);
   }
 
   function seek(value: number) {
@@ -162,6 +192,11 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
     player?.setVolume(value);
   }
 
+  function changeRate(value: number) {
+    setRate(value);
+    playerRef.current?.setPlaybackRate(value);
+  }
+
   async function toggleFullscreen() {
     if (document.fullscreenElement) {
       await document.exitFullscreen();
@@ -173,6 +208,8 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
 
   const control =
     "grid size-8 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+  const playbackRates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
 
   // shortcut: live streams report elapsed stream time as duration, so treat anything over 24h as live
   const live = duration > 24 * 60 * 60;
@@ -203,10 +240,16 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
             type="button"
             onClick={togglePlayback}
             disabled={!ready || Boolean(error)}
-            aria-label={playing ? "Pause" : "Play"}
+            aria-label={buffering ? "Buffering" : playing ? "Pause" : "Play"}
             className={control}
           >
-            {playing ? <Pause size={18} weight="fill" aria-hidden /> : <Play size={18} weight="fill" aria-hidden />}
+            {buffering ? (
+              <CircleNotch size={18} className="animate-spin" aria-hidden />
+            ) : playing ? (
+              <Pause size={18} weight="fill" aria-hidden />
+            ) : (
+              <Play size={18} weight="fill" aria-hidden />
+            )}
           </button>
 
           <input
@@ -269,12 +312,26 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
             className="h-4 w-24 cursor-pointer accent-ink disabled:cursor-default disabled:opacity-40"
           />
 
+          <select
+            value={rate}
+            disabled={!ready}
+            aria-label="Playback speed"
+            onChange={(event) => changeRate(Number(event.target.value))}
+            className="ml-auto h-7 rounded-lg bg-transparent px-1 text-[12px] tabular-nums text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:opacity-40"
+          >
+            {playbackRates.map((value) => (
+              <option key={value} value={value}>
+                {value}×
+              </option>
+            ))}
+          </select>
+
           <button
             type="button"
             onClick={toggleFullscreen}
             disabled={!ready}
             aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
-            className={`${control} ml-auto`}
+            className={control}
           >
             {fullscreen ? <CornersIn size={18} aria-hidden /> : <CornersOut size={18} aria-hidden />}
           </button>
