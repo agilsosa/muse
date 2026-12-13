@@ -10,6 +10,10 @@
   --color-ink-soft: var(--ink-soft);
   --color-line: var(--line);
   --color-danger: var(--danger);
+  --color-tone-coral: var(--tone-coral);
+  --color-tone-sage: var(--tone-sage);
+  --color-tone-mist: var(--tone-mist);
+  --color-tone-plum: var(--tone-plum);
   --font-sans: "Figtree Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Newsreader Variable", ui-serif, Georgia, serif;
 }
@@ -27,6 +31,10 @@
   --line: color-mix(in oklab, var(--ink) 14%, transparent);
   --frame: light-dark(#e9c3b4, #4a322b);
   --frame-active: color-mix(in oklab, var(--frame) 80%, var(--ink));
+  --tone-coral: #e9c3b4;
+  --tone-sage: #c3d3b8;
+  --tone-mist: #bccbe0;
+  --tone-plum: #d6c4de;
 }
 
 :root[data-mode="dark"] {

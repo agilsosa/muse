@@ -1,0 +1,34 @@
+import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { user } from "./auth-schema";
+
+export * from "./auth-schema";
+
+export const playlist = sqliteTable(
+  "playlist",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("coral"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("playlist_userId_idx").on(table.userId)],
+);
+
+export const playlistItem = sqliteTable(
+  "playlist_item",
+  {
+    playlistId: text("playlist_id")
+      .notNull()
+      .references(() => playlist.id, { onDelete: "cascade" }),
+    videoId: text("video_id").notNull(),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    channel: text("channel").notNull(),
+    thumbnail: text("thumbnail"),
+    duration: text("duration"),
+  },
+  (table) => [primaryKey({ columns: [table.playlistId, table.videoId] })],
+);

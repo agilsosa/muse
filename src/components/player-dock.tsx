@@ -2,6 +2,7 @@ import { CircleNotch, CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerSl
 import { useEffect, useRef, useState } from "react";
 import type { Video } from "../lib/search";
 import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
+import { SaveToPlaylist } from "./save-to-playlist";
 
 function formatTime(seconds: number) {
   const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -336,6 +337,8 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
             {fullscreen ? <CornersIn size={18} aria-hidden /> : <CornersOut size={18} aria-hidden />}
           </button>
         </div>
+
+        <SaveToPlaylist video={video} />
 
         {error && (
           <p role="alert" className="text-[13px] text-danger">

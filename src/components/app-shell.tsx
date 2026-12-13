@@ -1,8 +1,9 @@
 import { House, MagnifyingGlass, Moon, SignIn, SignOut, Sun } from "@phosphor-icons/react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { authClient } from "../lib/auth";
+import { playlistTone, playlistsQuery } from "../lib/playlists";
 import { PlayerProvider } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
@@ -16,6 +17,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const playlists = useQuery({ ...playlistsQuery, enabled: Boolean(session) });
   const [theme, setTheme] = useState<Theme>(
     () => (document.documentElement.dataset.theme as Theme) ?? "coral",
   );
@@ -38,6 +40,8 @@ export function AppShell({ children }: { children: ReactNode }) {
   async function signOut() {
     await authClient.signOut();
     queryClient.setQueryData(["session"], null);
+    queryClient.removeQueries({ queryKey: ["playlists"] });
+    queryClient.removeQueries({ queryKey: ["playlist"] });
     navigate({ to: "/sign-in" });
   }
 
@@ -85,9 +89,46 @@ export function AppShell({ children }: { children: ReactNode }) {
 
           <div className="mt-8 hidden wide:block">
             <h2 className="px-3 text-[12px] font-semibold text-ink-soft">Playlists</h2>
-            <p className="mt-2 px-3 text-[13px] leading-5 text-ink-soft">
-              {session ? "Playlists you make appear here." : "Sign in to make playlists."}
-            </p>
+
+            {!session && (
+              <p className="mt-2 px-3 text-[13px] leading-5 text-ink-soft">Sign in to make playlists.</p>
+            )}
+
+            {session && playlists.isPending && (
+              <p className="mt-2 px-3 text-[13px] text-ink-soft">Loading playlists…</p>
+            )}
+
+            {session && playlists.isError && (
+              <p className="mt-2 px-3 text-[13px] text-ink-soft">{playlists.error.message}</p>
+            )}
+
+            {session && playlists.data?.length === 0 && (
+              <p className="mt-2 px-3 text-[13px] leading-5 text-ink-soft">
+                Save a video to make your first playlist.
+              </p>
+            )}
+
+            {session && playlists.data && playlists.data.length > 0 && (
+              <ul className="mt-2 flex max-h-64 flex-col gap-0.5 overflow-y-auto">
+                {playlists.data.map((item) => (
+                  <li key={item.id}>
+                    <Link
+                      to="/playlist/$id"
+                      params={{ id: item.id }}
+                      activeProps={{ className: "bg-frame-active text-ink" }}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      <span
+                        aria-hidden
+                        className={`h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/25 ring-inset ${playlistTone[item.color] ?? "bg-frame"}`}
+                      />
+                      <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                      <span className="text-[12px] tabular-nums">{item.itemCount}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
 
           <div className="ml-auto flex items-center gap-3 wide:ml-0 wide:mt-auto wide:flex-col wide:items-stretch wide:gap-4 wide:border-t wide:border-line wide:pt-4">

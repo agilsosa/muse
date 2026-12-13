@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
+import { playlists } from "./playlists";
 import { searchVideos } from "./youtube/search";
 
 const searchSchema = z.object({
@@ -10,6 +11,8 @@ const searchSchema = z.object({
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 
 app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
+
+app.route("/playlists", playlists);
 
 app.get("/search", async (c) => {
   const parsed = searchSchema.safeParse({ q: c.req.query("q") });
