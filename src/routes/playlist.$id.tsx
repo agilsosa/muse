@@ -9,7 +9,6 @@ import {
   playlistTone,
   removePlaylistItem,
   reorderPlaylistItems,
-  toVideo,
   updatePlaylist,
 } from "../lib/playlists";
 import { usePlayer } from "../lib/player";
@@ -23,7 +22,7 @@ const textButton =
 function PlaylistPage() {
   const { id } = Route.useParams();
   const navigate = Route.useNavigate();
-  const { play } = usePlayer();
+  const { playPlaylist } = usePlayer();
   const queryClient = useQueryClient();
   const playlist = useQuery(playlistQuery(id));
   const [busy, setBusy] = useState<string | null>(null);
@@ -270,7 +269,7 @@ function PlaylistPage() {
               <li key={item.videoId} className="flex items-center gap-1.5 py-4">
                 <button
                   type="button"
-                  onClick={() => play(toVideo(item))}
+                  onClick={() => playPlaylist(playlist.data, item.videoId)}
                   className="flex min-w-0 flex-1 gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   {item.thumbnail ? (

@@ -6,6 +6,7 @@ export type Playlist = {
   name: string;
   color: string;
   itemCount: number;
+  saved?: number;
 };
 
 export type PlaylistItem = {
@@ -40,11 +41,15 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-export const playlistsQuery = queryOptions({
-  queryKey: ["playlists"],
-  queryFn: async ({ signal }) => (await request<{ playlists: Playlist[] }>("/playlists", { signal })).playlists,
-  staleTime: 30_000,
-});
+export const playlistsQuery = (videoId?: string) =>
+  queryOptions({
+    queryKey: ["playlists", videoId ?? "all"],
+    queryFn: async ({ signal }) => {
+      const query = videoId ? `?videoId=${encodeURIComponent(videoId)}` : "";
+      return (await request<{ playlists: Playlist[] }>(`/playlists${query}`, { signal })).playlists;
+    },
+    staleTime: 30_000,
+  });
 
 export const playlistQuery = (id: string) =>
   queryOptions({

@@ -3,7 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { authClient } from "../lib/auth";
-import { playlistTone, playlistsQuery } from "../lib/playlists";
+import {
+  playlistTone,
+  playlistsQuery,
+  toVideo,
+  type PlaylistDetail,
+} from "../lib/playlists";
 import { PlayerProvider } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
@@ -17,7 +22,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
-  const playlists = useQuery({ ...playlistsQuery, enabled: Boolean(session) });
+  const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
   const [theme, setTheme] = useState<Theme>(
     () => (document.documentElement.dataset.theme as Theme) ?? "coral",
   );
@@ -25,6 +30,44 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => (document.documentElement.dataset.mode as Mode) ?? "light",
   );
   const [video, setVideo] = useState<Video | null>(null);
+  const [queue, setQueue] = useState<{ playlistId: string; name: string; items: PlaylistDetail["items"] } | null>(
+    null,
+  );
+  const [index, setIndex] = useState(0);
+
+  function play(item: Video) {
+    setQueue(null);
+    setVideo(item);
+  }
+
+  function playPlaylist(playlist: PlaylistDetail, videoId?: string) {
+    if (playlist.items.length === 0) return;
+
+    const found = videoId ? playlist.items.findIndex((item) => item.videoId === videoId) : 0;
+    const start = found >= 0 ? found : 0;
+    setQueue({ playlistId: playlist.id, name: playlist.name, items: playlist.items });
+    setIndex(start);
+    setVideo(toVideo(playlist.items[start]));
+  }
+
+  function next() {
+    if (!queue) return;
+    const target = queue.items[index + 1];
+    if (!target) return;
+    setIndex(index + 1);
+    setVideo(toVideo(target));
+  }
+
+  function previous() {
+    if (!queue || index === 0) return;
+    setIndex(index - 1);
+    setVideo(toVideo(queue.items[index - 1]));
+  }
+
+  function close() {
+    setVideo(null);
+    setQueue(null);
+  }
 
   function pickTheme(next: Theme) {
     setTheme(next);
@@ -47,7 +90,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={frameSurface}>
-      <PlayerProvider value={{ video, play: setVideo, close: () => setVideo(null) }}>
+      <PlayerProvider value={{ video, queue, index, play, playPlaylist, next, previous, close }}>
         <div
           className={`grid h-dvh grid-cols-1 gap-2 p-2 ${
             video

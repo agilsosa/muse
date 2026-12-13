@@ -45,6 +45,11 @@ playlists.get("/", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
+  const videoId = c.req.query("videoId");
+  if (videoId !== undefined && !/^[\w-]{11}$/.test(videoId)) {
+    return c.json({ error: "Unknown video." }, 400);
+  }
+
   const rows = await drizzle(c.env.DB)
     .select({
       id: playlist.id,
@@ -52,6 +57,11 @@ playlists.get("/", async (c) => {
       color: playlist.color,
       createdAt: playlist.createdAt,
       itemCount: sql<number>`count(${playlistItem.videoId})`,
+      saved: sql<number>`exists (
+        select 1 from ${playlistItem}
+        where ${playlistItem.playlistId} = ${playlist.id}
+          and ${playlistItem.videoId} = ${videoId ?? ""}
+      )`,
     })
     .from(playlist)
     .leftJoin(playlistItem, eq(playlistItem.playlistId, playlist.id))

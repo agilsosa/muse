@@ -1,5 +1,18 @@
-import { CircleNotch, CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
+import {
+  CircleNotch,
+  CornersIn,
+  CornersOut,
+  Pause,
+  Play,
+  SkipBack,
+  SkipForward,
+  SpeakerHigh,
+  SpeakerSlash,
+  X,
+} from "@phosphor-icons/react";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { usePlayer } from "../lib/player";
 import type { Video } from "../lib/search";
 import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
 import { SaveToPlaylist } from "./save-to-playlist";
@@ -16,12 +29,18 @@ function formatTime(seconds: number) {
 }
 
 export function PlayerDock({ video, onClose }: { video: Video; onClose: () => void }) {
+  const { queue, index, next, previous } = usePlayer();
   const hostRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const scrubbing = useRef(false);
   const loaded = useRef<string | null>(null);
   const latestId = useRef(video.id);
+  const nextRef = useRef(next);
+
+  useEffect(() => {
+    nextRef.current = next;
+  }, [next]);
 
   useEffect(() => {
     latestId.current = video.id;
@@ -71,6 +90,7 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
           onStateChange: (event) => {
             setPlaying(event.data === 1);
             setBuffering(event.data === 3);
+            if (event.data === 0) nextRef.current();
           },
           onAutoplayBlocked: () => setPlaying(false),
           onError: () => setError("This video cannot play here."),
@@ -236,7 +256,39 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
           </button>
         </div>
 
+        {queue && (
+          <div className="text-[12px] leading-5 text-ink-soft">
+            <p className="truncate">
+              <Link
+                to="/playlist/$id"
+                params={{ id: queue.playlistId }}
+                className="font-semibold text-ink transition-colors duration-150 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                {queue.name}
+              </Link>
+            </p>
+            <p className="truncate">
+              {index + 1} of {queue.items.length}
+              {queue.items[index + 1]
+                ? ` · Next: ${queue.items[index + 1].title}`
+                : " · Last video"}
+            </p>
+          </div>
+        )}
+
         <div className="flex items-center gap-2">
+          {queue && (
+            <button
+              type="button"
+              onClick={previous}
+              disabled={!ready || index === 0}
+              aria-label="Previous video"
+              className={control}
+            >
+              <SkipBack size={16} aria-hidden />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={togglePlayback}
@@ -252,6 +304,18 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
               <Play size={18} weight="fill" aria-hidden />
             )}
           </button>
+
+          {queue && (
+            <button
+              type="button"
+              onClick={next}
+              disabled={!ready || index >= queue.items.length - 1}
+              aria-label="Next video"
+              className={control}
+            >
+              <SkipForward size={16} aria-hidden />
+            </button>
+          )}
 
           <input
             type="range"

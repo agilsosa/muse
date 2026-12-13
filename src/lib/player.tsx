@@ -1,9 +1,21 @@
 import { createContext, useContext, type ReactNode } from "react";
+import type { PlaylistDetail, PlaylistItem } from "./playlists";
 import type { Video } from "./search";
+
+export type PlaybackQueue = {
+  playlistId: string;
+  name: string;
+  items: PlaylistItem[];
+} | null;
 
 type Player = {
   video: Video | null;
+  queue: PlaybackQueue;
+  index: number;
   play: (video: Video) => void;
+  playPlaylist: (playlist: PlaylistDetail, videoId?: string) => void;
+  next: () => void;
+  previous: () => void;
   close: () => void;
 };
 
