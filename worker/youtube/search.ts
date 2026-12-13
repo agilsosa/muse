@@ -31,10 +31,19 @@ export async function searchVideos(query: string): Promise<Video[]> {
 
   const youtube = await getClient();
   const results = await youtube.search(query, { type: "video" });
-  const videos = results.videos.map(toVideo).filter((video): video is Video => video !== null);
+  let videos = results.videos.map(toVideo).filter((video): video is Video => video !== null);
 
-  cache.set(query, { at: Date.now(), videos });
-  if (cache.size > 50) cache.delete(cache.keys().next().value!);
+  // YouTube sometimes answers "No results found" to the video filter for a
+  // session while the unfiltered query still works. Fall back so search stays up.
+  if (videos.length === 0) {
+    const fallback = await youtube.search(query);
+    videos = fallback.videos.map(toVideo).filter((video): video is Video => video !== null);
+  }
+
+  if (videos.length > 0) {
+    cache.set(query, { at: Date.now(), videos });
+    if (cache.size > 50) cache.delete(cache.keys().next().value!);
+  }
 
   return videos;
 }
