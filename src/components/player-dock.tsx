@@ -1,37 +1,290 @@
-import { X } from "@phosphor-icons/react";
+import { CornersIn, CornersOut, Pause, Play, SpeakerHigh, SpeakerSlash, X } from "@phosphor-icons/react";
+import { useEffect, useRef, useState } from "react";
 import type { Video } from "../lib/search";
+import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
+
+function formatTime(seconds: number) {
+  const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = whole % 60;
+
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
+    : `${minutes}:${String(rest).padStart(2, "0")}`;
+}
 
 export function PlayerDock({ video, onClose }: { video: Video; onClose: () => void }) {
+  const hostRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const playerRef = useRef<YouTubePlayer | null>(null);
+  const scrubbing = useRef(false);
+  const loaded = useRef<string | null>(null);
+  const latestId = useRef(video.id);
+
+  useEffect(() => {
+    latestId.current = video.id;
+  }, [video.id]);
+
+  const [ready, setReady] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [playing, setPlaying] = useState(false);
+  const [time, setTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(100);
+  const [muted, setMuted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let disposed = false;
+
+    loadYouTubeApi().then(() => {
+      if (disposed || !hostRef.current || !window.YT) return;
+
+      playerRef.current = new window.YT.Player(hostRef.current, {
+        playerVars: {
+          autoplay: 1,
+          controls: 0,
+          disablekb: 0,
+          enablejsapi: 1,
+          fs: 0,
+          iv_load_policy: 3,
+          playsinline: 1,
+          rel: 0,
+          origin: window.location.origin,
+        },
+        events: {
+          onReady: () => {
+            const iframe = playerRef.current?.getIframe();
+            if (iframe) {
+              iframe.title = `Playing ${video.title}`;
+              iframe.allow =
+                "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+            }
+            loaded.current = latestId.current;
+            playerRef.current?.loadVideoById(latestId.current);
+            setReady(true);
+          },
+          onStateChange: (event) => setPlaying(event.data === 1 || event.data === 3),
+          onAutoplayBlocked: () => setPlaying(false),
+          onError: () => setError("This video cannot play here."),
+        },
+      });
+    }).catch(() => {
+      if (!disposed) setError("The player could not load. Check your connection and try again.");
+    });
+
+    return () => {
+      disposed = true;
+      playerRef.current?.destroy();
+      playerRef.current = null;
+    };
+    // The player is created once; later videos load into the same instance.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!ready || loaded.current === video.id) return;
+
+    loaded.current = video.id;
+    setTime(0);
+    setDuration(0);
+    setError(null);
+    playerRef.current?.loadVideoById(video.id);
+  }, [video.id, ready]);
+
+  useEffect(() => {
+    const iframe = playerRef.current?.getIframe();
+    if (iframe) iframe.title = `Playing ${video.title}`;
+  }, [video.title, ready]);
+
+  useEffect(() => {
+    const onChange = () => setFullscreen(document.fullscreenElement === panelRef.current);
+    document.addEventListener("fullscreenchange", onChange);
+    return () => document.removeEventListener("fullscreenchange", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+
+    const interval = setInterval(() => {
+      const player = playerRef.current;
+      if (!player) return;
+
+      const nextDuration = player.getDuration();
+      setDuration(Number.isFinite(nextDuration) ? nextDuration : 0);
+      if (!scrubbing.current) setTime(player.getCurrentTime());
+      const state = player.getPlayerState();
+      setPlaying(state === 1 || state === 3);
+      setMuted(player.isMuted());
+      setVolume(player.getVolume());
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, [ready]);
+
+  function togglePlayback() {
+    const player = playerRef.current;
+    if (!player) return;
+
+    if (playing) {
+      player.pauseVideo();
+      setPlaying(false);
+      return;
+    }
+
+    if (duration > 0 && time >= duration - 0.5) player.seekTo(0, true);
+    player.playVideo();
+    setPlaying(true);
+  }
+
+  function seek(value: number) {
+    playerRef.current?.seekTo(value, true);
+    setTime(value);
+  }
+
+  function toggleMute() {
+    const player = playerRef.current;
+    if (muted) {
+      player?.unMute();
+      setMuted(false);
+    } else {
+      player?.mute();
+      setMuted(true);
+    }
+  }
+
+  function changeVolume(value: number) {
+    const player = playerRef.current;
+    setVolume(value);
+    setMuted(false);
+    player?.unMute();
+    player?.setVolume(value);
+  }
+
+  async function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+      return;
+    }
+
+    await panelRef.current?.requestFullscreen().catch(() => {});
+  }
+
+  const control =
+    "grid size-8 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+  // shortcut: live streams report elapsed stream time as duration, so treat anything over 24h as live
+  const live = duration > 24 * 60 * 60;
+
   return (
     <aside
+      ref={panelRef}
       aria-label="Video dock"
-      className="order-1 flex flex-col overflow-hidden rounded-xl bg-panel wide:order-3"
+      className="order-1 flex flex-col overflow-hidden rounded-xl bg-panel [&:fullscreen]:h-dvh wide:order-3"
     >
-      <div className="aspect-video min-h-[200px] w-full bg-black">
-        <iframe
-          key={video.id}
-          src={`https://www.youtube.com/embed/${encodeURIComponent(video.id)}?autoplay=1&playsinline=1&rel=0`}
-          title={`Playing ${video.title}`}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="size-full border-0"
-        />
+      <div className="aspect-video min-h-[200px] w-full bg-black [&:fullscreen]:aspect-auto [&:fullscreen]:min-h-0 [&:fullscreen]:flex-1 [&>div]:size-full [&>iframe]:size-full [&>iframe]:border-0">
+        <div ref={hostRef} />
       </div>
 
-      <div className="flex items-start gap-3 p-4">
-        <div className="min-w-0">
-          <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
-          <p className="mt-1 truncate text-[13px] text-ink-soft">{video.channel}</p>
+      <div className="flex flex-col gap-3 p-4">
+        <div className="flex items-start gap-3">
+          <div className="min-w-0">
+            <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
+            <p className="mt-1 truncate text-[13px] text-ink-soft">{video.channel}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close player" className={`${control} ml-auto shrink-0`}>
+            <X size={18} aria-hidden />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close player"
-          className="ml-auto grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-          <X size={18} aria-hidden />
-        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={togglePlayback}
+            disabled={!ready || Boolean(error)}
+            aria-label={playing ? "Pause" : "Play"}
+            className={control}
+          >
+            {playing ? <Pause size={18} weight="fill" aria-hidden /> : <Play size={18} weight="fill" aria-hidden />}
+          </button>
+
+          <input
+            type="range"
+            min={0}
+            max={live ? 0 : Math.max(0, Math.floor(duration))}
+            step={1}
+            value={live ? 0 : Math.min(Math.floor(time), Math.floor(duration))}
+            disabled={!ready || duration === 0 || live}
+            aria-label="Seek"
+            onPointerDown={() => {
+              scrubbing.current = true;
+            }}
+            onChange={(event) => setTime(Number(event.target.value))}
+            onPointerUp={(event) => {
+              scrubbing.current = false;
+              seek(Number(event.currentTarget.value));
+            }}
+            onKeyDown={() => {
+              scrubbing.current = true;
+            }}
+            onKeyUp={(event) => {
+              scrubbing.current = false;
+              seek(Number(event.currentTarget.value));
+            }}
+            onBlur={(event) => {
+              if (!scrubbing.current) return;
+              scrubbing.current = false;
+              seek(Number(event.currentTarget.value));
+            }}
+            className="h-4 min-w-0 flex-1 cursor-pointer accent-ink disabled:cursor-default disabled:opacity-40"
+          />
+
+          <span className="shrink-0 text-[12px] tabular-nums text-ink-soft">
+            {formatTime(time)}
+            {live ? " · Live" : ` / ${formatTime(duration)}`}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleMute}
+            disabled={!ready}
+            aria-label={muted ? "Unmute" : "Mute"}
+            className={control}
+          >
+            {muted ? <SpeakerSlash size={18} aria-hidden /> : <SpeakerHigh size={18} aria-hidden />}
+          </button>
+
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={muted ? 0 : volume}
+            disabled={!ready}
+            aria-label="Volume"
+            onChange={(event) => changeVolume(Number(event.target.value))}
+            className="h-4 w-24 cursor-pointer accent-ink disabled:cursor-default disabled:opacity-40"
+          />
+
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            disabled={!ready}
+            aria-label={fullscreen ? "Exit fullscreen" : "Fullscreen"}
+            className={`${control} ml-auto`}
+          >
+            {fullscreen ? <CornersIn size={18} aria-hidden /> : <CornersOut size={18} aria-hidden />}
+          </button>
+        </div>
+
+        {error && (
+          <p role="alert" className="text-[13px] text-danger">
+            {error}
+          </p>
+        )}
       </div>
     </aside>
   );
