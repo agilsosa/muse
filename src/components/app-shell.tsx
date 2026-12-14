@@ -13,6 +13,7 @@ import { PlayerProvider, type RepeatMode } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
 import { PlayerDock } from "./player-dock";
+import { SettingsDialog } from "./settings-dialog";
 
 export const frameSurface =
   "min-h-dvh bg-[linear-gradient(165deg,var(--frame),color-mix(in_oklab,var(--frame)_88%,black))] font-sans text-ink";
@@ -41,6 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [index, setIndex] = useState(0);
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<RepeatMode>("off");
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   function play(item: Video) {
     setQueue(null);
@@ -241,14 +243,15 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden text-sm font-semibold wide:inline">Liked</span>
             </Link>
             {session && (
-              <Link
-                to="/settings"
-                activeProps={{ className: "bg-frame-active text-ink" }}
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                aria-label="Settings"
                 className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
               >
                 <Gear size={18} weight="regular" aria-hidden />
                 <span className="hidden text-sm font-semibold wide:inline">Settings</span>
-              </Link>
+              </button>
             )}
           </nav>
 
@@ -329,6 +332,8 @@ export function AppShell({ children }: { children: ReactNode }) {
 
         <main className="order-2 min-h-0 overflow-y-auto rounded-xl bg-panel">{children}</main>
         </div>
+
+        <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       </PlayerProvider>
     </div>
   );
