@@ -104,12 +104,12 @@ function ProfileSection({ name, email }: { name: string; email: string }) {
             onChange={(event) => setValue(event.target.value)}
             maxLength={60}
             autoComplete="name"
-            className="h-9 w-64 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="h-9 w-64 min-w-0 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           />
           <button
             type="submit"
             disabled={disabled}
-            className="h-9 rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             Save name
           </button>
