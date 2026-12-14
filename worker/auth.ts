@@ -9,5 +9,7 @@ export const createAuth = (env: Env) =>
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
     emailAndPassword: { enabled: true },
+    // settings has no re-auth step, so a session older than 24h must still list and delete.
+    session: { freshAge: 0 },
     user: { deleteUser: { enabled: true } },
   });

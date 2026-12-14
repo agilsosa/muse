@@ -1,8 +1,8 @@
 export const themes = [
-  { id: "coral", label: "Coral" },
-  { id: "sage", label: "Sage" },
-  { id: "mist", label: "Mist" },
-  { id: "plum", label: "Plum" },
+  { id: "coral", label: "Coral", tone: "bg-tone-coral" },
+  { id: "sage", label: "Sage", tone: "bg-tone-sage" },
+  { id: "mist", label: "Mist", tone: "bg-tone-mist" },
+  { id: "plum", label: "Plum", tone: "bg-tone-plum" },
 ] as const;
 
 export type Theme = (typeof themes)[number]["id"];

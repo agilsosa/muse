@@ -39,7 +39,7 @@ function AppearanceSection() {
               aria-label={`${item.label} frame`}
               aria-pressed={theme === item.id}
               onClick={() => pickTheme(item.id)}
-              className="size-[18px] rounded-full bg-frame ring-1 ring-ink/20 ring-inset transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel"
+              className={`size-[18px] rounded-full ${item.tone} ring-1 ring-ink/20 ring-inset transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel`}
             />
           ))}
         </div>
@@ -165,10 +165,10 @@ function describeAgent(userAgent?: string | null) {
   return [browser, os].filter(Boolean).join(" on ");
 }
 
-function SessionsSection({ currentToken }: { currentToken: string }) {
+function SessionsSection({ currentToken, userId }: { currentToken: string; userId: string }) {
   const queryClient = useQueryClient();
   const sessions = useQuery({
-    queryKey: ["sessions"],
+    queryKey: ["sessions", userId],
     queryFn: async () => {
       const result = await authClient.listSessions();
       if (result.error) throw new Error(result.error.message);
@@ -208,7 +208,9 @@ function SessionsSection({ currentToken }: { currentToken: string }) {
     }
   }
 
-  const rows = sessions.data ?? [];
+  const rows = [...(sessions.data ?? [])].sort(
+    (a, b) => Number(b.token === currentToken) - Number(a.token === currentToken),
+  );
 
   return (
     <section>
@@ -271,7 +273,8 @@ function SessionsSection({ currentToken }: { currentToken: string }) {
                   )}
                 </p>
                 <p className="mt-0.5 truncate text-[12px] text-ink-soft">
-                  {item.ipAddress || "Unknown IP"} · {new Date(item.updatedAt).toLocaleString()}
+                  Last active {new Date(item.updatedAt).toLocaleString()} ·{" "}
+                  {item.ipAddress || "Unknown IP"}
                 </p>
               </div>
 
@@ -371,13 +374,20 @@ function DeleteSection({ email }: { email: string }) {
 }
 
 function SettingsPage() {
-  const { data: session } = useSession();
+  const { data: session, isPending } = useSession();
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
       <h1 className="font-serif text-4xl italic leading-tight">Settings</h1>
 
-      {!session && (
+      {isPending && (
+        <div aria-label="Loading settings" className="mt-8 motion-safe:animate-pulse">
+          <div className="h-4 w-24 rounded bg-line" />
+          <div className="mt-4 h-9 w-64 max-w-full rounded bg-line" />
+        </div>
+      )}
+
+      {!isPending && !session && (
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="max-w-[38ch]">
             <h2 className="text-base font-semibold">Settings need an account</h2>
@@ -394,11 +404,11 @@ function SettingsPage() {
         </div>
       )}
 
-      {session && (
+      {!isPending && session && (
         <div className="mt-8 flex max-w-3xl flex-col gap-10">
           <ProfileSection name={session.user.name} email={session.user.email} />
           <AppearanceSection />
-          <SessionsSection currentToken={session.session.token} />
+          <SessionsSection currentToken={session.session.token} userId={session.user.id} />
           <DeleteSection email={session.user.email} />
         </div>
       )}
