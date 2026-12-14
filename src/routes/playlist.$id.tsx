@@ -1,7 +1,7 @@
 import { ArrowDown, ArrowUp, DotsSixVertical, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   deletePlaylist,
   playlistColors,
@@ -33,6 +33,20 @@ function PlaylistPage() {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
+  const dragRef = useRef<{
+    from: number;
+    pointerId: number;
+    startY: number;
+    started: boolean;
+    ghost: HTMLElement;
+  } | null>(null);
+  const overRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      dragRef.current?.ghost.remove();
+    };
+  }, []);
 
   function moved(from: number, to: number) {
     const current = playlist.data;
@@ -62,6 +76,26 @@ function PlaylistPage() {
     } finally {
       setBusy(null);
     }
+  }
+
+  function setOver(value: number | null) {
+    overRef.current = value;
+    setOverIndex(value);
+  }
+
+  function finishDrag(drop: boolean) {
+    const drag = dragRef.current;
+    if (!drag) return;
+
+    if (drop && drag.started && overRef.current !== null) {
+      const items = moved(drag.from, overRef.current);
+      if (items) saveOrder(items);
+    }
+
+    drag.ghost.remove();
+    dragRef.current = null;
+    setDragIndex(null);
+    setOver(null);
   }
 
   async function rename(event: React.FormEvent<HTMLFormElement>) {
@@ -285,26 +319,7 @@ function PlaylistPage() {
             {playlist.data.items.map((item, index) => (
               <li
                 key={item.videoId}
-                onDragOver={(event) => {
-                  if (dragIndex === null) return;
-                  event.preventDefault();
-                  event.dataTransfer.dropEffect = "move";
-                  if (overIndex !== index) setOverIndex(index);
-                }}
-                onDragLeave={() => setOverIndex((value) => (value === index ? null : value))}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  if (dragIndex !== null) {
-                    const items = moved(dragIndex, index);
-                    if (items) saveOrder(items);
-                  }
-                  setDragIndex(null);
-                  setOverIndex(null);
-                }}
-                onDragEnd={() => {
-                  setDragIndex(null);
-                  setOverIndex(null);
-                }}
+                data-index={index}
                 className={`flex items-center gap-1.5 py-4 transition duration-150 ${
                   dragIndex === index
                     ? "opacity-45"
@@ -314,25 +329,76 @@ function PlaylistPage() {
                 }`}
               >
                 <span
-                  draggable={busy !== "order"}
-                  onDragStart={(event) => {
-                    setDragIndex(index);
-                    event.dataTransfer.effectAllowed = "move";
-                    event.dataTransfer.setData("text/plain", item.videoId);
-
+                  onPointerDown={(event) => {
+                    if (busy === "order" || event.button !== 0) return;
                     const row = event.currentTarget.closest("li");
-                    if (row) {
-                      const rect = row.getBoundingClientRect();
-                      event.dataTransfer.setDragImage(
-                        row,
-                        event.clientX - rect.left,
-                        event.clientY - rect.top,
-                      );
-                    }
+                    if (!row) return;
+
+                    event.preventDefault();
+                    const rect = row.getBoundingClientRect();
+                    const ghost = row.cloneNode(true) as HTMLElement;
+                    ghost.setAttribute("aria-hidden", "true");
+                    Object.assign(ghost.style, {
+                      position: "fixed",
+                      left: `${rect.left}px`,
+                      top: `${rect.top}px`,
+                      width: `${rect.width}px`,
+                      boxSizing: "border-box",
+                      pointerEvents: "none",
+                      zIndex: "60",
+                      background: "var(--panel)",
+                      borderRadius: "12px",
+                      boxShadow: "0 12px 32px rgb(0 0 0 / 0.2)",
+                      opacity: "0.95",
+                    });
+                    document.body.appendChild(ghost);
+
+                    dragRef.current = {
+                      from: index,
+                      pointerId: event.pointerId,
+                      startY: event.clientY,
+                      started: false,
+                      ghost,
+                    };
+                    event.currentTarget.setPointerCapture(event.pointerId);
                   }}
+                  onPointerMove={(event) => {
+                    const drag = dragRef.current;
+                    if (!drag || drag.pointerId !== event.pointerId) return;
+
+                    const delta = event.clientY - drag.startY;
+                    if (!drag.started) {
+                      if (Math.abs(delta) < 4) return;
+                      drag.started = true;
+                      setDragIndex(drag.from);
+                    }
+
+                    event.preventDefault();
+                    drag.ghost.style.transform = `translate3d(0, ${delta}px, 0)`;
+
+                    if (event.clientY < 96) window.scrollBy(0, -12);
+                    else if (event.clientY > window.innerHeight - 96) window.scrollBy(0, 12);
+
+                    const target = document
+                      .elementFromPoint(event.clientX, event.clientY)
+                      ?.closest<HTMLElement>("li[data-index]");
+                    const over = target ? Number(target.dataset.index) : null;
+                    if (over !== null && over !== overRef.current) setOver(over);
+                  }}
+                  onPointerUp={(event) => {
+                    if (dragRef.current?.pointerId !== event.pointerId) return;
+                    event.currentTarget.releasePointerCapture?.(event.pointerId);
+
+                    const target = document
+                      .elementFromPoint(event.clientX, event.clientY)
+                      ?.closest<HTMLElement>("li[data-index]");
+                    setOver(target ? Number(target.dataset.index) : null);
+                    finishDrag(Boolean(target));
+                  }}
+                  onPointerCancel={() => finishDrag(false)}
                   aria-hidden
                   title="Drag to reorder"
-                  className="grid size-6 shrink-0 cursor-grab place-items-center text-ink-soft active:cursor-grabbing"
+                  className="grid size-6 shrink-0 cursor-grab touch-none select-none place-items-center text-ink-soft active:cursor-grabbing"
                 >
                   <DotsSixVertical size={16} aria-hidden />
                 </span>
