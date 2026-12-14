@@ -350,6 +350,8 @@ function PlaylistPage() {
                       borderRadius: "12px",
                       boxShadow: "0 12px 32px rgb(0 0 0 / 0.2)",
                       opacity: "0.95",
+                      transition: "none",
+                      willChange: "transform",
                     });
                     document.body.appendChild(ghost);
 
