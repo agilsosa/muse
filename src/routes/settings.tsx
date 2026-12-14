@@ -381,7 +381,7 @@ function SettingsPage() {
       <h1 className="font-serif text-4xl italic leading-tight">Settings</h1>
 
       {isPending && (
-        <div aria-label="Loading settings" className="mt-8 motion-safe:animate-pulse">
+        <div role="status" aria-label="Loading settings" className="mt-8 motion-safe:animate-pulse">
           <div className="h-4 w-24 rounded bg-line" />
           <div className="mt-4 h-9 w-64 max-w-full rounded bg-line" />
         </div>
