@@ -1,4 +1,4 @@
-import { Heart, House, MagnifyingGlass, Moon, SignIn, SignOut, Sun } from "@phosphor-icons/react";
+import { Gear, Heart, House, MagnifyingGlass, SignIn, SignOut } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -12,7 +12,6 @@ import {
 import { PlayerProvider, type RepeatMode } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
-import { saveTheme, themes, type Mode, type Theme } from "../lib/theme";
 import { PlayerDock } from "./player-dock";
 
 export const frameSurface =
@@ -32,12 +31,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
-  const [theme, setTheme] = useState<Theme>(
-    () => (document.documentElement.dataset.theme as Theme) ?? "coral",
-  );
-  const [mode, setMode] = useState<Mode>(
-    () => (document.documentElement.dataset.mode as Mode) ?? "light",
-  );
   const [video, setVideo] = useState<Video | null>(null);
   const [queue, setQueue] = useState<{
     playlistId: string;
@@ -173,17 +166,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     setIndex(0);
   }
 
-  function pickTheme(next: Theme) {
-    setTheme(next);
-    saveTheme(next, mode);
-  }
-
-  function toggleMode() {
-    const next = mode === "dark" ? "light" : "dark";
-    setMode(next);
-    saveTheme(theme, next);
-  }
-
   async function signOut() {
     await authClient.signOut();
     queryClient.setQueryData(["session"], null);
@@ -258,6 +240,16 @@ export function AppShell({ children }: { children: ReactNode }) {
               <Heart size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Liked</span>
             </Link>
+            {session && (
+              <Link
+                to="/settings"
+                activeProps={{ className: "bg-frame-active text-ink" }}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                <Gear size={18} weight="regular" aria-hidden />
+                <span className="hidden text-sm font-semibold wide:inline">Settings</span>
+              </Link>
+            )}
           </nav>
 
           <div className="mt-8 hidden wide:block">
@@ -305,29 +297,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="ml-auto flex items-center gap-3 wide:ml-0 wide:mt-auto wide:flex-col wide:items-stretch wide:gap-4 wide:border-t wide:border-line wide:pt-4">
-            <div role="group" aria-label="Frame color" className="flex items-center gap-2">
-              {themes.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  data-theme={item.id}
-                  aria-label={`${item.label} frame`}
-                  aria-pressed={theme === item.id}
-                  onClick={() => pickTheme(item.id)}
-                  className="size-[18px] rounded-full bg-frame ring-1 ring-ink/20 ring-inset transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel"
-                />
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={toggleMode}
-              aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink wide:justify-self-start"
-            >
-              {mode === "dark" ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
-            </button>
-
             <div className="flex items-center gap-3 wide:order-first">
               {session ? (
                 <>
