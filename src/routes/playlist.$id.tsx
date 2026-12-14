@@ -305,8 +305,12 @@ function PlaylistPage() {
                   setDragIndex(null);
                   setOverIndex(null);
                 }}
-                className={`flex items-center gap-1.5 py-4 ${
-                  overIndex === index && dragIndex !== null ? "bg-ink/5" : ""
+                className={`flex items-center gap-1.5 py-4 transition duration-150 ${
+                  dragIndex === index
+                    ? "opacity-45"
+                    : overIndex === index && dragIndex !== null
+                      ? "rounded-lg bg-ink/5 ring-2 ring-ink/30 ring-inset"
+                      : ""
                 }`}
               >
                 <span
@@ -315,6 +319,16 @@ function PlaylistPage() {
                     setDragIndex(index);
                     event.dataTransfer.effectAllowed = "move";
                     event.dataTransfer.setData("text/plain", item.videoId);
+
+                    const row = event.currentTarget.closest("li");
+                    if (row) {
+                      const rect = row.getBoundingClientRect();
+                      event.dataTransfer.setDragImage(
+                        row,
+                        event.clientX - rect.left,
+                        event.clientY - rect.top,
+                      );
+                    }
                   }}
                   aria-hidden
                   title="Drag to reorder"
