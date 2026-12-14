@@ -1,6 +1,6 @@
 import { Moon, Sun } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { authClient } from "../lib/auth";
 import { useSession } from "../lib/session";
@@ -303,6 +303,73 @@ function SessionsSection({ currentToken }: { currentToken: string }) {
   );
 }
 
+function DeleteSection({ email }: { email: string }) {
+  const queryClient = useQueryClient();
+  const navigate = useNavigate();
+  const [value, setValue] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const armed = value.trim().toLowerCase() === email.trim().toLowerCase();
+
+  async function remove() {
+    if (!armed || pending) return;
+
+    setPending(true);
+    setError(null);
+
+    try {
+      const result = await authClient.deleteUser({});
+      if (result.error) throw new Error(result.error.message);
+      queryClient.clear();
+      navigate({ to: "/sign-in" });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not delete the account.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="text-[12px] font-semibold text-danger">Delete account</h2>
+
+      <p className="mt-2 text-[13px] text-ink-soft">
+        This deletes your playlists, likes and sessions. It cannot be undone.
+      </p>
+
+      <div className="mt-3 flex flex-wrap items-end gap-2">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="delete-email" className="text-sm font-semibold">
+            Type your email to confirm
+          </label>
+          <input
+            id="delete-email"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            autoComplete="off"
+            className="h-9 w-64 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={remove}
+          disabled={!armed || pending}
+          className="h-9 rounded-lg border border-danger/50 px-4 text-sm font-semibold text-danger transition-colors duration-150 hover:bg-danger/10 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+        >
+          Delete account
+        </button>
+      </div>
+
+      {error && (
+        <p role="alert" className="mt-2 text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function SettingsPage() {
   const { data: session } = useSession();
 
@@ -332,6 +399,7 @@ function SettingsPage() {
           <ProfileSection name={session.user.name} email={session.user.email} />
           <AppearanceSection />
           <SessionsSection currentToken={session.session.token} />
+          <DeleteSection email={session.user.email} />
         </div>
       )}
     </div>
