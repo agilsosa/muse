@@ -1,4 +1,4 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { request } from "./api";
 import type { Video } from "./search";
 
@@ -10,6 +10,14 @@ export type LikedVideo = {
   duration: string | null;
 };
 
+export type LikesPage = {
+  likes: LikedVideo[];
+  liked?: boolean;
+  nextOffset: number | null;
+};
+
+const pageSize = 30;
+
 export function toVideo(item: LikedVideo): Video {
   return {
     id: item.videoId,
@@ -20,11 +28,21 @@ export function toVideo(item: LikedVideo): Video {
   };
 }
 
-export const likesQuery = () =>
+export const likesQuery = (videoId: string) =>
   queryOptions({
-    queryKey: ["likes"],
+    queryKey: ["likes", videoId],
     queryFn: async ({ signal }) =>
-      (await request<{ likes: LikedVideo[] }>("/likes", { signal })).likes,
+      request<LikesPage>(`/likes?videoId=${encodeURIComponent(videoId)}&limit=1`, { signal }),
+    staleTime: 30_000,
+  });
+
+export const likedVideosQuery = () =>
+  infiniteQueryOptions({
+    queryKey: ["liked-videos"],
+    queryFn: async ({ pageParam, signal }) =>
+      request<LikesPage>(`/likes?limit=${pageSize}&offset=${pageParam}`, { signal }),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset,
     staleTime: 30_000,
   });
 

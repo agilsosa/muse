@@ -1,15 +1,15 @@
 import { Heart } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { likeVideo, likesQuery, unlikeVideo, type LikedVideo } from "../lib/likes";
+import { likeVideo, likesQuery, unlikeVideo, type LikesPage } from "../lib/likes";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
 
 export function LikeButton({ video }: { video: Video }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
-  const likes = useQuery({ ...likesQuery(), enabled: Boolean(session) });
-  const liked = likes.data?.some((item) => item.videoId === video.id) ?? false;
+  const like = useQuery({ ...likesQuery(video.id), enabled: Boolean(session) });
+  const liked = like.data?.liked ?? false;
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -19,24 +19,16 @@ export function LikeButton({ video }: { video: Video }) {
     setPending(true);
     setMessage(null);
 
-    queryClient.setQueryData<LikedVideo[]>(["likes"], (current = []) =>
-      liked
-        ? current.filter((item) => item.videoId !== video.id)
-        : [
-            {
-              videoId: video.id,
-              title: video.title,
-              channel: video.channel,
-              thumbnail: video.thumbnail ?? null,
-              duration: video.duration ?? null,
-            },
-            ...current,
-          ],
-    );
+    queryClient.setQueryData<LikesPage>(["likes", video.id], (current) => ({
+      likes: current?.likes ?? [],
+      nextOffset: current?.nextOffset ?? null,
+      liked: !liked,
+    }));
 
     try {
       if (liked) await unlikeVideo(video.id);
       else await likeVideo(video);
+      await queryClient.invalidateQueries({ queryKey: ["liked-videos"] });
     } catch (error) {
       await queryClient.invalidateQueries({ queryKey: ["likes"] });
       setMessage(error instanceof Error ? error.message : "Could not update the like.");
@@ -59,9 +51,9 @@ export function LikeButton({ video }: { video: Video }) {
         {liked ? "Liked" : "Like"}
       </button>
 
-      {likes.isError && (
+      {like.isError && (
         <p role="alert" className="text-[12px] text-danger">
-          {likes.error.message}
+          {like.error.message}
         </p>
       )}
 

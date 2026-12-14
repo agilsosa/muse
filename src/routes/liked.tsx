@@ -1,8 +1,8 @@
 import { X } from "@phosphor-icons/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { likesQuery, toVideo, unlikeVideo } from "../lib/likes";
+import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/likes";
 import { usePlayer } from "../lib/player";
 import { useSession } from "../lib/session";
 
@@ -10,7 +10,8 @@ function LikedPage() {
   const { data: session } = useSession();
   const { play } = usePlayer();
   const queryClient = useQueryClient();
-  const likes = useQuery({ ...likesQuery(), enabled: Boolean(session) });
+  const likes = useInfiniteQuery({ ...likedVideosQuery(), enabled: Boolean(session) });
+  const items = likes.data?.pages.flatMap((page) => page.likes) ?? [];
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -20,7 +21,10 @@ function LikedPage() {
 
     try {
       await unlikeVideo(videoId);
-      await queryClient.invalidateQueries({ queryKey: ["likes"] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["liked-videos"] }),
+        queryClient.invalidateQueries({ queryKey: ["likes"] }),
+      ]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Could not remove ${title}.`);
     } finally {
@@ -76,7 +80,7 @@ function LikedPage() {
         </div>
       )}
 
-      {session && likes.data && likes.data.length === 0 && (
+      {session && likes.isSuccess && items.length === 0 && (
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="max-w-[38ch]">
             <h2 className="text-base font-semibold">No likes yet</h2>
@@ -87,16 +91,16 @@ function LikedPage() {
         </div>
       )}
 
-      {session && likes.data && likes.data.length > 0 && (
-        <ul aria-label="Liked videos" className="mt-8 max-w-3xl divide-y divide-line">
-          {likes.data.map((item) => (
-            <li key={item.videoId} className="flex items-center gap-1.5 py-4">
-              <button
-                type="button"
-                onClick={() => play(toVideo(item))}
-                className="flex min-w-0 flex-1 gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                <span className="relative shrink-0">
+      {session && items.length > 0 && (
+        <div className="mt-8 max-w-3xl flex-1">
+          <ul aria-label="Liked videos" className="divide-y divide-line">
+            {items.map((item) => (
+              <li key={item.videoId} className="flex items-center gap-1.5 py-4">
+                <button
+                  type="button"
+                  onClick={() => play(toVideo(item))}
+                  className="flex min-w-0 flex-1 gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
                   {item.thumbnail ? (
                     <img
                       src={item.thumbnail}
@@ -104,33 +108,50 @@ function LikedPage() {
                       width={160}
                       height={90}
                       loading="lazy"
-                      className="aspect-video w-28 rounded-lg bg-line object-cover sm:w-40"
+                      className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
                     />
                   ) : (
-                    <span className="block aspect-video w-28 rounded-lg bg-line sm:w-40" />
+                    <span className="block aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
                   )}
-                </span>
-                <span className="min-w-0 self-center">
-                  <span className="line-clamp-2 block text-sm font-semibold">{item.title}</span>
-                  <span className="mt-1 block truncate text-[13px] text-ink-soft">
-                    {item.channel}
-                    {item.duration && <span> · {item.duration}</span>}
+                  <span className="min-w-0 self-center">
+                    <span className="line-clamp-2 block text-sm font-semibold">{item.title}</span>
+                    <span className="mt-1 block truncate text-[13px] text-ink-soft">
+                      {item.channel}
+                      {item.duration && <span> · {item.duration}</span>}
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
 
-              <button
-                type="button"
-                onClick={() => remove(item.videoId, item.title)}
-                disabled={busy === item.videoId}
-                aria-label={`Remove ${item.title} from likes`}
-                className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                <X size={16} aria-hidden />
-              </button>
-            </li>
-          ))}
-        </ul>
+                <button
+                  type="button"
+                  onClick={() => remove(item.videoId, item.title)}
+                  disabled={busy === item.videoId}
+                  aria-label={`Remove ${item.title} from likes`}
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  <X size={16} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          {likes.hasNextPage && (
+            <button
+              type="button"
+              onClick={() => likes.fetchNextPage()}
+              disabled={likes.isFetchingNextPage}
+              className="mt-6 h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              {likes.isFetchingNextPage ? "Loading…" : "Load more"}
+            </button>
+          )}
+
+          {likes.isFetchNextPageError && (
+            <p role="alert" className="mt-3 text-[13px] text-danger">
+              Could not load more liked videos.
+            </p>
+          )}
+        </div>
       )}
 
       {error && (

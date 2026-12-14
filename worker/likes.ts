@@ -9,6 +9,12 @@ type Bindings = { Bindings: Env };
 
 const videoIdSchema = z.string().regex(/^[\w-]{11}$/);
 
+const pageSchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(30),
+  offset: z.coerce.number().int().min(0).default(0),
+  videoId: videoIdSchema.optional(),
+});
+
 const videoSchema = z.object({
   title: z.string().trim().min(1).max(200),
   channel: z.string().trim().max(200),
@@ -27,7 +33,17 @@ likes.get("/", async (c) => {
   const userId = await getUserId(c);
   if (!userId) return c.json({ error: "Sign in to like videos." }, 401);
 
-  const rows = await drizzle(c.env.DB)
+  const parsed = pageSchema.safeParse({
+    limit: c.req.query("limit"),
+    offset: c.req.query("offset"),
+    videoId: c.req.query("videoId"),
+  });
+  if (!parsed.success) return c.json({ error: "Invalid page." }, 400);
+
+  const { limit, offset, videoId } = parsed.data;
+  const db = drizzle(c.env.DB);
+
+  const rows = await db
     .select({
       videoId: likedVideo.videoId,
       title: likedVideo.title,
@@ -37,9 +53,27 @@ likes.get("/", async (c) => {
     })
     .from(likedVideo)
     .where(eq(likedVideo.userId, userId))
-    .orderBy(desc(likedVideo.createdAt));
+    .orderBy(desc(likedVideo.createdAt))
+    .limit(limit + 1)
+    .offset(offset);
 
-  return c.json({ likes: rows });
+  const likes = rows.slice(0, limit);
+
+  const liked = videoId
+    ? (
+        await db
+          .select({ videoId: likedVideo.videoId })
+          .from(likedVideo)
+          .where(and(eq(likedVideo.userId, userId), eq(likedVideo.videoId, videoId)))
+          .limit(1)
+      ).length > 0
+    : undefined;
+
+  return c.json({
+    likes,
+    liked,
+    nextOffset: rows.length > limit ? offset + limit : null,
+  });
 });
 
 likes.put("/:videoId", async (c) => {
