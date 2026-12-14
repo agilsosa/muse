@@ -1,4 +1,4 @@
-import { House, MagnifyingGlass, Moon, SignIn, SignOut, Sun } from "@phosphor-icons/react";
+import { Heart, House, MagnifyingGlass, Moon, SignIn, SignOut, Sun } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -189,6 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryClient.setQueryData(["session"], null);
     queryClient.removeQueries({ queryKey: ["playlists"] });
     queryClient.removeQueries({ queryKey: ["playlist"] });
+    queryClient.removeQueries({ queryKey: ["likes"] });
     navigate({ to: "/sign-in" });
   }
 
@@ -248,6 +249,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <MagnifyingGlass size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Search</span>
+            </Link>
+            <Link
+              to="/liked"
+              activeProps={{ className: "bg-frame-active text-ink" }}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <Heart size={18} weight="regular" aria-hidden />
+              <span className="hidden text-sm font-semibold wide:inline">Liked</span>
             </Link>
           </nav>
 

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as LikedRouteImport } from './routes/liked'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as PlaylistIdRouteImport } from './routes/playlist.$id'
@@ -17,6 +18,11 @@ import { Route as PlaylistIdRouteImport } from './routes/playlist.$id'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LikedRoute = LikedRouteImport.update({
+  id: '/liked',
+  path: '/liked',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SearchRoute = SearchRouteImport.update({
@@ -37,12 +43,14 @@ const PlaylistIdRoute = PlaylistIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/liked': typeof LikedRoute
   '/search': typeof SearchRoute
   '/sign-in': typeof SignInRoute
   '/playlist/$id': typeof PlaylistIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/liked': typeof LikedRoute
   '/search': typeof SearchRoute
   '/sign-in': typeof SignInRoute
   '/playlist/$id': typeof PlaylistIdRoute
@@ -50,20 +58,22 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/liked': typeof LikedRoute
   '/search': typeof SearchRoute
   '/sign-in': typeof SignInRoute
   '/playlist/$id': typeof PlaylistIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/search' | '/sign-in' | '/playlist/$id'
+  fullPaths: '/' | '/liked' | '/search' | '/sign-in' | '/playlist/$id'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/search' | '/sign-in' | '/playlist/$id'
-  id: '__root__' | '/' | '/search' | '/sign-in' | '/playlist/$id'
+  to: '/' | '/liked' | '/search' | '/sign-in' | '/playlist/$id'
+  id: '__root__' | '/' | '/liked' | '/search' | '/sign-in' | '/playlist/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  LikedRoute: typeof LikedRoute
   SearchRoute: typeof SearchRoute
   SignInRoute: typeof SignInRoute
   PlaylistIdRoute: typeof PlaylistIdRoute
@@ -76,6 +86,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liked': {
+      id: '/liked'
+      path: '/liked'
+      fullPath: '/liked'
+      preLoaderRoute: typeof LikedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/search': {
@@ -104,6 +121,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  LikedRoute: LikedRoute,
   SearchRoute: SearchRoute,
   SignInRoute: SignInRoute,
   PlaylistIdRoute: PlaylistIdRoute,

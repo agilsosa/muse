@@ -19,6 +19,7 @@ import { usePlayer } from "../lib/player";
 import type { Video } from "../lib/search";
 import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
 import { SaveToPlaylist } from "./save-to-playlist";
+import { LikeButton } from "./like-button";
 
 function formatTime(seconds: number) {
   const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -447,7 +448,10 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
           </button>
         </div>
 
-        <SaveToPlaylist video={video} />
+        <div className="flex flex-wrap items-start gap-2">
+          <SaveToPlaylist video={video} />
+          <LikeButton video={video} />
+        </div>
 
         {error && (
           <p role="alert" className="text-[13px] text-danger">

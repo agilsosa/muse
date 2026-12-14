@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { request } from "./api";
 import type { Video } from "./search";
 
 export type Playlist = {
@@ -27,18 +28,6 @@ export function toVideo(item: PlaylistItem): Video {
     thumbnail: item.thumbnail,
     duration: item.duration,
   };
-}
-
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, {
-    ...init,
-    headers: init?.body ? { "content-type": "application/json" } : undefined,
-  });
-  const body = (await response.json().catch(() => ({}))) as { error?: string };
-
-  if (!response.ok) throw new Error(body.error ?? "Something went wrong. Try again.");
-
-  return body as T;
 }
 
 export const playlistsQuery = (videoId?: string) =>

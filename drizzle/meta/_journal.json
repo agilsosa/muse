@@ -15,6 +15,13 @@
       "when": 1797128290003,
       "tag": "0001_normal_payback",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797224686158,
+      "tag": "0002_wonderful_namorita",
+      "breakpoints": true
     }
   ]
 }

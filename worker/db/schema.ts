@@ -17,6 +17,22 @@ export const playlist = sqliteTable(
   (table) => [index("playlist_userId_idx").on(table.userId)],
 );
 
+export const likedVideo = sqliteTable(
+  "liked_video",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    videoId: text("video_id").notNull(),
+    title: text("title").notNull(),
+    channel: text("channel").notNull(),
+    thumbnail: text("thumbnail"),
+    duration: text("duration"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.videoId] })],
+);
+
 export const playlistItem = sqliteTable(
   "playlist_item",
   {
