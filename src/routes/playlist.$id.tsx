@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, PencilSimple, Trash, X } from "@phosphor-icons/react";
+import { ArrowDown, ArrowUp, DotsSixVertical, PencilSimple, Trash, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -10,6 +10,7 @@ import {
   removePlaylistItem,
   reorderPlaylistItems,
   updatePlaylist,
+  type PlaylistDetail,
 } from "../lib/playlists";
 import { usePlayer } from "../lib/player";
 
@@ -22,7 +23,7 @@ const textButton =
 function PlaylistPage() {
   const { id } = Route.useParams();
   const navigate = Route.useNavigate();
-  const { playPlaylist } = usePlayer();
+  const { playPlaylist, syncPlaylist, clearQueue } = usePlayer();
   const queryClient = useQueryClient();
   const playlist = useQuery(playlistQuery(id));
   const [busy, setBusy] = useState<string | null>(null);
@@ -30,6 +31,38 @@ function PlaylistPage() {
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+
+  function moved(from: number, to: number) {
+    const current = playlist.data;
+    if (!current || to < 0 || to >= current.items.length || from === to) return null;
+
+    const items = [...current.items];
+    const [entry] = items.splice(from, 1);
+    items.splice(to, 0, entry);
+    return items;
+  }
+
+  async function saveOrder(items: PlaylistDetail["items"]) {
+    const current = playlist.data;
+    if (!current) return;
+
+    setBusy("order");
+    setError(null);
+    queryClient.setQueryData(["playlist", id], { ...current, items });
+    syncPlaylist({ ...current, items });
+
+    try {
+      await reorderPlaylistItems(id, items.map((item) => item.videoId));
+    } catch (cause) {
+      queryClient.setQueryData(["playlist", id], current);
+      syncPlaylist(current);
+      setError(cause instanceof Error ? cause.message : "Could not save the new order.");
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function rename(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,6 +75,7 @@ function PlaylistPage() {
     try {
       const updated = await updatePlaylist(id, { name });
       queryClient.setQueryData(["playlist", id], { ...playlist.data, name: updated.name });
+      syncPlaylist({ ...playlist.data, name: updated.name });
       await queryClient.invalidateQueries({ queryKey: ["playlists"] });
       setEditing(false);
     } catch (cause) {
@@ -75,6 +109,7 @@ function PlaylistPage() {
 
     try {
       await deletePlaylist(id);
+      clearQueue();
       queryClient.removeQueries({ queryKey: ["playlist", id] });
       await queryClient.invalidateQueries({ queryKey: ["playlists"] });
       navigate({ to: "/" });
@@ -90,10 +125,9 @@ function PlaylistPage() {
 
     try {
       await removePlaylistItem(id, videoId);
-      queryClient.setQueryData(["playlist", id], {
-        ...playlist.data,
-        items: playlist.data?.items.filter((item) => item.videoId !== videoId) ?? [],
-      });
+      const items = playlist.data?.items.filter((item) => item.videoId !== videoId) ?? [];
+      queryClient.setQueryData(["playlist", id], { ...playlist.data, items });
+      if (playlist.data) syncPlaylist({ ...playlist.data, items });
       await queryClient.invalidateQueries({ queryKey: ["playlists"] });
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : `Could not remove ${title}.`);
@@ -103,26 +137,9 @@ function PlaylistPage() {
   }
 
   async function move(index: number, direction: -1 | 1) {
-    const current = playlist.data;
-    if (!current) return;
-
     const target = index + direction;
-    if (target < 0 || target >= current.items.length) return;
-
-    const items = [...current.items];
-    [items[index], items[target]] = [items[target], items[index]];
-
-    setBusy("order");
-    setError(null);
-
-    try {
-      await reorderPlaylistItems(id, items.map((item) => item.videoId));
-      queryClient.setQueryData(["playlist", id], { ...current, items });
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save the new order.");
-    } finally {
-      setBusy(null);
-    }
+    const items = moved(index, target);
+    if (items) await saveOrder(items);
   }
 
   const count = playlist.data?.items.length ?? 0;
@@ -266,7 +283,46 @@ function PlaylistPage() {
         {playlist.data && playlist.data.items.length > 0 && (
           <ul aria-label="Playlist videos" className="divide-y divide-line">
             {playlist.data.items.map((item, index) => (
-              <li key={item.videoId} className="flex items-center gap-1.5 py-4">
+              <li
+                key={item.videoId}
+                onDragOver={(event) => {
+                  if (dragIndex === null) return;
+                  event.preventDefault();
+                  event.dataTransfer.dropEffect = "move";
+                  if (overIndex !== index) setOverIndex(index);
+                }}
+                onDragLeave={() => setOverIndex((value) => (value === index ? null : value))}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (dragIndex !== null) {
+                    const items = moved(dragIndex, index);
+                    if (items) saveOrder(items);
+                  }
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                className={`flex items-center gap-1.5 py-4 ${
+                  overIndex === index && dragIndex !== null ? "bg-ink/5" : ""
+                }`}
+              >
+                <span
+                  draggable={busy !== "order"}
+                  onDragStart={(event) => {
+                    setDragIndex(index);
+                    event.dataTransfer.effectAllowed = "move";
+                    event.dataTransfer.setData("text/plain", item.videoId);
+                  }}
+                  aria-hidden
+                  title="Drag to reorder"
+                  className="grid size-6 shrink-0 cursor-grab place-items-center text-ink-soft active:cursor-grabbing"
+                >
+                  <DotsSixVertical size={16} aria-hidden />
+                </span>
+
                 <button
                   type="button"
                   onClick={() => playPlaylist(playlist.data, item.videoId)}

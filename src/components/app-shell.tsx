@@ -9,7 +9,7 @@ import {
   toVideo,
   type PlaylistDetail,
 } from "../lib/playlists";
-import { PlayerProvider } from "../lib/player";
+import { PlayerProvider, type RepeatMode } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
 import { saveTheme, themes, type Mode, type Theme } from "../lib/theme";
@@ -17,6 +17,15 @@ import { PlayerDock } from "./player-dock";
 
 export const frameSurface =
   "min-h-dvh bg-[linear-gradient(165deg,var(--frame),color-mix(in_oklab,var(--frame)_88%,black))] font-sans text-ink";
+
+function shuffleItems<T>(items: T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
@@ -30,13 +39,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     () => (document.documentElement.dataset.mode as Mode) ?? "light",
   );
   const [video, setVideo] = useState<Video | null>(null);
-  const [queue, setQueue] = useState<{ playlistId: string; name: string; items: PlaylistDetail["items"] } | null>(
-    null,
-  );
+  const [queue, setQueue] = useState<{
+    playlistId: string;
+    name: string;
+    items: PlaylistDetail["items"];
+    originalItems: PlaylistDetail["items"];
+  } | null>(null);
   const [index, setIndex] = useState(0);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatMode>("off");
 
   function play(item: Video) {
     setQueue(null);
+    setIndex(0);
     setVideo(item);
   }
 
@@ -45,28 +60,117 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     const found = videoId ? playlist.items.findIndex((item) => item.videoId === videoId) : 0;
     const start = found >= 0 ? found : 0;
-    setQueue({ playlistId: playlist.id, name: playlist.name, items: playlist.items });
-    setIndex(start);
-    setVideo(toVideo(playlist.items[start]));
+    const current = playlist.items[start];
+    const items = shuffle
+      ? [current, ...shuffleItems(playlist.items.filter((item) => item.videoId !== current.videoId))]
+      : playlist.items;
+
+    setQueue({
+      playlistId: playlist.id,
+      name: playlist.name,
+      items,
+      originalItems: playlist.items,
+    });
+    setIndex(shuffle ? 0 : start);
+    setVideo(toVideo(current));
+  }
+
+  function syncPlaylist(playlist: PlaylistDetail) {
+    if (!queue || queue.playlistId !== playlist.id) return;
+
+    const currentId = queue.items[index]?.videoId;
+    let items: PlaylistDetail["items"];
+
+    if (shuffle) {
+      const known = new Map(playlist.items.map((item) => [item.videoId, item]));
+      items = queue.items.filter((item) => known.has(item.videoId)).map((item) => known.get(item.videoId)!);
+      for (const item of playlist.items) {
+        if (!items.some((entry) => entry.videoId === item.videoId)) items.push(item);
+      }
+    } else {
+      items = playlist.items;
+    }
+
+    const found = items.findIndex((item) => item.videoId === currentId);
+    if (found >= 0) {
+      setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
+      setIndex(found);
+      return;
+    }
+
+    if (items.length > 0) {
+      setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
+      setIndex(0);
+      setVideo(toVideo(items[0]));
+      return;
+    }
+
+    setQueue(null);
+    setIndex(0);
+  }
+
+  function clearQueue() {
+    setQueue(null);
+    setIndex(0);
+  }
+
+  function toggleShuffle() {
+    if (!queue) return;
+
+    const current = queue.items[index];
+    setShuffle(!shuffle);
+
+    if (shuffle) {
+      const items = queue.originalItems;
+      setQueue({ ...queue, items });
+      setIndex(Math.max(0, items.findIndex((item) => item.videoId === current?.videoId)));
+    } else {
+      const rest = queue.originalItems.filter((item) => item.videoId !== current?.videoId);
+      const items = current ? [current, ...shuffleItems(rest)] : shuffleItems(rest);
+      setQueue({ ...queue, items });
+      setIndex(0);
+    }
+  }
+
+  function cycleRepeat() {
+    setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
   }
 
   function next() {
     if (!queue) return;
+
     const target = queue.items[index + 1];
-    if (!target) return;
-    setIndex(index + 1);
-    setVideo(toVideo(target));
+    if (target) {
+      setIndex(index + 1);
+      setVideo(toVideo(target));
+      return;
+    }
+
+    if (repeat === "all" && queue.items.length > 0) {
+      setIndex(0);
+      setVideo(toVideo(queue.items[0]));
+    }
   }
 
   function previous() {
-    if (!queue || index === 0) return;
-    setIndex(index - 1);
-    setVideo(toVideo(queue.items[index - 1]));
+    if (!queue) return;
+
+    if (index > 0) {
+      setIndex(index - 1);
+      setVideo(toVideo(queue.items[index - 1]));
+      return;
+    }
+
+    if (repeat === "all" && queue.items.length > 0) {
+      setIndex(queue.items.length - 1);
+      setVideo(toVideo(queue.items[queue.items.length - 1]));
+    }
   }
 
   function close() {
     setVideo(null);
     setQueue(null);
+    setIndex(0);
   }
 
   function pickTheme(next: Theme) {
@@ -90,7 +194,24 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className={frameSurface}>
-      <PlayerProvider value={{ video, queue, index, play, playPlaylist, next, previous, close }}>
+      <PlayerProvider
+        value={{
+          video,
+          queue,
+          index,
+          shuffle,
+          repeat,
+          play,
+          playPlaylist,
+          syncPlaylist,
+          clearQueue,
+          toggleShuffle,
+          cycleRepeat,
+          next,
+          previous,
+          close,
+        }}
+      >
         <div
           className={`grid h-dvh grid-cols-1 gap-2 p-2 ${
             video

@@ -4,6 +4,9 @@ import {
   CornersOut,
   Pause,
   Play,
+  Repeat,
+  RepeatOnce,
+  Shuffle,
   SkipBack,
   SkipForward,
   SpeakerHigh,
@@ -29,7 +32,7 @@ function formatTime(seconds: number) {
 }
 
 export function PlayerDock({ video, onClose }: { video: Video; onClose: () => void }) {
-  const { queue, index, next, previous } = usePlayer();
+  const { queue, index, shuffle, repeat, next, previous, toggleShuffle, cycleRepeat } = usePlayer();
   const hostRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
@@ -37,10 +40,15 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
   const loaded = useRef<string | null>(null);
   const latestId = useRef(video.id);
   const nextRef = useRef(next);
+  const repeatRef = useRef(repeat);
 
   useEffect(() => {
     nextRef.current = next;
   }, [next]);
+
+  useEffect(() => {
+    repeatRef.current = repeat;
+  }, [repeat]);
 
   useEffect(() => {
     latestId.current = video.id;
@@ -90,7 +98,14 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
           onStateChange: (event) => {
             setPlaying(event.data === 1);
             setBuffering(event.data === 3);
-            if (event.data === 0) nextRef.current();
+            if (event.data === 0) {
+              if (repeatRef.current === "one") {
+                playerRef.current?.seekTo(0, true);
+                playerRef.current?.playVideo();
+                return;
+              }
+              nextRef.current();
+            }
           },
           onAutoplayBlocked: () => setPlaying(false),
           onError: () => setError("This video cannot play here."),
@@ -280,8 +295,20 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
           {queue && (
             <button
               type="button"
+              onClick={toggleShuffle}
+              aria-label="Shuffle queue"
+              aria-pressed={shuffle}
+              className={`${control} aria-pressed:bg-ink/5 aria-pressed:text-ink`}
+            >
+              <Shuffle size={16} weight={shuffle ? "bold" : "regular"} aria-hidden />
+            </button>
+          )}
+
+          {queue && (
+            <button
+              type="button"
               onClick={previous}
-              disabled={!ready || index === 0}
+              disabled={!ready || (index === 0 && repeat !== "all")}
               aria-label="Previous video"
               className={control}
             >
@@ -309,11 +336,29 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
             <button
               type="button"
               onClick={next}
-              disabled={!ready || index >= queue.items.length - 1}
+              disabled={!ready || (index >= queue.items.length - 1 && repeat !== "all")}
               aria-label="Next video"
               className={control}
             >
               <SkipForward size={16} aria-hidden />
+            </button>
+          )}
+
+          {queue && (
+            <button
+              type="button"
+              onClick={cycleRepeat}
+              aria-label={
+                repeat === "one" ? "Repeat one" : repeat === "all" ? "Repeat all" : "Repeat off"
+              }
+              aria-pressed={repeat !== "off"}
+              className={`${control} aria-pressed:bg-ink/5 aria-pressed:text-ink`}
+            >
+              {repeat === "one" ? (
+                <RepeatOnce size={16} weight="bold" aria-hidden />
+              ) : (
+                <Repeat size={16} weight={repeat === "all" ? "bold" : "regular"} aria-hidden />
+              )}
             </button>
           )}
 
