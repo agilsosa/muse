@@ -1,5 +1,87 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { authClient } from "../lib/auth";
 import { useSession } from "../lib/session";
+
+function ProfileSection({ name, email }: { name: string; email: string }) {
+  const queryClient = useQueryClient();
+  const [value, setValue] = useState(name);
+  const [saved, setSaved] = useState(name);
+  const [pending, setPending] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const trimmed = value.trim();
+  const disabled = pending || trimmed.length === 0 || trimmed === saved;
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (disabled) return;
+
+    setPending(true);
+    setMessage(null);
+    setError(null);
+
+    try {
+      const result = await authClient.updateUser({ name: trimmed });
+      if (result.error) throw new Error(result.error.message);
+      setSaved(trimmed);
+      setMessage("Name saved.");
+      await queryClient.invalidateQueries({ queryKey: ["session"] });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save your name.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section>
+      <h2 className="text-[12px] font-semibold text-ink-soft">Profile</h2>
+
+      <form onSubmit={save} className="mt-3 flex flex-col gap-2">
+        <label htmlFor="display-name" className="text-sm font-semibold">
+          Display name
+        </label>
+        <div className="flex gap-2">
+          <input
+            id="display-name"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            maxLength={60}
+            autoComplete="name"
+            className="h-9 w-64 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          />
+          <button
+            type="submit"
+            disabled={disabled}
+            className="h-9 rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            Save name
+          </button>
+        </div>
+      </form>
+
+      <p className="mt-3 text-[13px] text-ink-soft">
+        {email}
+        <span className="block">Email changes need email delivery, which muse does not have yet.</span>
+      </p>
+
+      {message && (
+        <p role="status" className="mt-2 text-[13px] text-ink-soft">
+          {message}
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-2 text-[13px] text-danger">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
 
 function SettingsPage() {
   const { data: session } = useSession();
@@ -25,7 +107,11 @@ function SettingsPage() {
         </div>
       )}
 
-      {session && <div className="mt-8 flex max-w-3xl flex-col gap-10" />}
+      {session && (
+        <div className="mt-8 flex max-w-3xl flex-col gap-10">
+          <ProfileSection name={session.user.name} email={session.user.email} />
+        </div>
+      )}
     </div>
   );
 }
