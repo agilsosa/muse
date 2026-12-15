@@ -1,26 +1,31 @@
 import { MagnifyingGlass } from "@phosphor-icons/react";
-import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { LoadMore } from "../components/load-more";
+import { VideoRow } from "../components/video-row";
 import { fetchSearch } from "../lib/search";
-import { usePlayer } from "../lib/player";
 import { useSession } from "../lib/session";
 
 function SearchPage() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: session } = useSession();
-  const { play } = usePlayer();
   const [term, setTerm] = useState(q);
 
   useEffect(() => setTerm(q), [q]);
 
-  const results = useQuery({
+  const results = useInfiniteQuery({
     queryKey: ["search", q],
-    queryFn: ({ signal }) => fetchSearch(q, signal),
+    queryFn: ({ pageParam, signal }) => fetchSearch(q, pageParam, signal),
+    initialPageParam: 0,
+    getNextPageParam: (last) => last.nextOffset ?? undefined,
     enabled: q.length > 0,
     staleTime: 5 * 60_000,
   });
+
+  const videos = results.data?.pages.flatMap((page) => page.videos) ?? [];
+  const channels = results.data?.pages[0]?.channels ?? [];
 
   function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -90,42 +95,63 @@ function SearchPage() {
           </div>
         )}
 
-        {q && results.data && results.data.length === 0 && (
+        {q && results.data && videos.length === 0 && channels.length === 0 && (
           <p className="text-ink-soft">No videos found for “{q}”.</p>
         )}
 
-        {q && results.data && results.data.length > 0 && (
-          <ul aria-label="Search results" className="divide-y divide-line">
-            {results.data.map((video) => (
-              <li key={video.id}>
-                <button
-                  type="button"
-                  onClick={() => play(video)}
-                  className="flex w-full gap-4 py-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        {q && channels.length > 0 && (
+          <ul aria-label="Search channels" className="divide-y divide-line">
+            {channels.map((channel) => (
+              <li key={channel.id}>
+                <Link
+                  to="/channel/$id"
+                  params={{ id: channel.id }}
+                  className="flex items-center gap-4 py-4 transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  {video.thumbnail ? (
+                  {channel.thumbnail ? (
                     <img
-                      src={video.thumbnail}
+                      src={channel.thumbnail}
                       alt=""
-                      width={160}
-                      height={90}
+                      width={48}
+                      height={48}
                       loading="lazy"
-                      className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
+                      className="size-12 shrink-0 rounded-full bg-line object-cover"
                     />
                   ) : (
-                    <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
+                    <div
+                      aria-hidden
+                      className="grid size-12 shrink-0 place-items-center rounded-full bg-frame text-base font-semibold"
+                    >
+                      {channel.name.charAt(0)}
+                    </div>
                   )}
-                  <div className="min-w-0 self-center">
-                    <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
-                    <p className="mt-1 truncate text-[13px] text-ink-soft">
-                      {video.channel}
-                      {video.duration && <span> · {video.duration}</span>}
-                    </p>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold">{channel.name}</p>
+                    {channel.subscribers && (
+                      <p className="mt-1 truncate text-[13px] text-ink-soft">{channel.subscribers}</p>
+                    )}
                   </div>
-                </button>
+                </Link>
               </li>
             ))}
           </ul>
+        )}
+
+        {q && videos.length > 0 && (
+          <ul aria-label="Search results" className="divide-y divide-line">
+            {videos.map((video) => (
+              <VideoRow key={video.id} video={video} />
+            ))}
+          </ul>
+        )}
+
+        {q && results.data && (
+          <LoadMore
+            hasMore={Boolean(results.hasNextPage)}
+            loading={results.isFetchingNextPage}
+            error={results.isFetchNextPageError ? "Could not load more results." : null}
+            onLoad={() => results.fetchNextPage()}
+          />
         )}
       </div>
     </div>
