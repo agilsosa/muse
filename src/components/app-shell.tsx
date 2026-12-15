@@ -1,7 +1,7 @@
 import { Gear, Heart, House, MagnifyingGlass, SignIn, SignOut } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { useState, type ReactNode } from "react";
+import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useState, type ReactNode } from "react";
 import { authClient } from "../lib/auth";
 import {
   playlistTone,
@@ -43,6 +43,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const href = useRouterState({ select: (state) => state.location.href });
+
+  // Back or a link while the dialog is open should close it with the page change.
+  useEffect(() => {
+    setSettingsOpen(false);
+  }, [href]);
 
   function play(item: Video) {
     setQueue(null);

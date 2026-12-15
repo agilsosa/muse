@@ -8,7 +8,9 @@ import { authClient } from "../lib/auth";
 import { useSession } from "../lib/session";
 import { saveTheme, themes, type Mode, type Theme } from "../lib/theme";
 
-export type SettingsTab = "profile" | "appearance" | "sessions" | "account";
+export const settingsTabIds = ["profile", "appearance", "sessions", "account"] as const;
+
+export type SettingsTab = (typeof settingsTabIds)[number];
 
 const tabs: { id: SettingsTab; label: string }[] = [
   { id: "profile", label: "Profile" },
@@ -38,7 +40,9 @@ function AppearanceSection() {
 
   return (
     <section>
-      <div className="flex items-center gap-3">
+      <h2 className="text-[12px] font-semibold text-ink-soft">Frame color</h2>
+
+      <div className="mt-3 flex items-center gap-3">
         <div role="group" aria-label="Frame color" className="flex items-center gap-2">
           {themes.map((item) => (
             <button
@@ -422,7 +426,7 @@ function SettingsBody({
     >
       <Tabs.List
         aria-label="Settings sections"
-        className="flex shrink-0 gap-1 overflow-x-auto px-4 sm:px-6"
+        className="flex shrink-0 gap-1 overflow-x-auto px-4 py-1 sm:px-6"
       >
         {tabs.map((tab) => (
           <Tabs.Tab
@@ -476,8 +480,8 @@ export function SettingsDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/40 transition-opacity duration-200" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 flex flex-col overflow-hidden bg-panel wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl">
+        <Dialog.Backdrop className="fixed inset-0 bg-black/40 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 flex flex-col overflow-hidden bg-panel transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl">
           <div className="flex shrink-0 items-center justify-between px-6 py-4 sm:px-8">
             <Dialog.Title className="font-serif text-2xl italic">Settings</Dialog.Title>
             <Dialog.Close

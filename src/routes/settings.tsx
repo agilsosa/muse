@@ -1,20 +1,24 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { SettingsDialog, type SettingsTab } from "../components/settings-dialog";
-
-const tabs = ["profile", "appearance", "sessions", "account"] as const;
+import { SettingsDialog, settingsTabIds, type SettingsTab } from "../components/settings-dialog";
 
 function SettingsRoute() {
   const navigate = useNavigate();
   const { tab } = Route.useSearch();
 
   return (
-    <SettingsDialog open initialTab={tab} onClose={() => navigate({ to: "/" })} />
+    <SettingsDialog
+      open
+      initialTab={tab}
+      onClose={() => navigate({ to: "/", replace: true })}
+    />
   );
 }
 
 export const Route = createFileRoute("/settings")({
   validateSearch: (search: Record<string, unknown>): { tab?: SettingsTab } => ({
-    tab: tabs.includes(search.tab as SettingsTab) ? (search.tab as SettingsTab) : undefined,
+    tab: settingsTabIds.includes(search.tab as SettingsTab)
+      ? (search.tab as SettingsTab)
+      : undefined,
   }),
   component: SettingsRoute,
 });
