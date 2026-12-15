@@ -25,6 +25,7 @@ export function toVideo(item: PlaylistItem): Video {
     id: item.videoId,
     title: item.title,
     channel: item.channel,
+    channelId: null,
     thumbnail: item.thumbnail,
     duration: item.duration,
   };

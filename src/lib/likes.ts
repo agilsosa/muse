@@ -23,6 +23,7 @@ export function toVideo(item: LikedVideo): Video {
     id: item.videoId,
     title: item.title,
     channel: item.channel,
+    channelId: null,
     thumbnail: item.thumbnail,
     duration: item.duration,
   };
