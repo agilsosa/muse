@@ -1,9 +1,11 @@
-import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { LoadMore } from "../components/load-more";
+import { RecentSearches } from "../components/recent-searches";
+import { SearchField } from "../components/search-field";
 import { VideoRow } from "../components/video-row";
+import { clearRecentSearches, readRecentSearches, rememberSearch } from "../lib/recent-searches";
 import { fetchSearch } from "../lib/search";
 import { useSession } from "../lib/session";
 
@@ -11,9 +13,7 @@ function SearchPage() {
   const { q } = Route.useSearch();
   const navigate = Route.useNavigate();
   const { data: session } = useSession();
-  const [term, setTerm] = useState(q);
-
-  useEffect(() => setTerm(q), [q]);
+  const [recent, setRecent] = useState(readRecentSearches);
 
   const results = useInfiniteQuery({
     queryKey: ["search", q],
@@ -27,45 +27,33 @@ function SearchPage() {
   const videos = results.data?.pages.flatMap((page) => page.videos) ?? [];
   const channels = results.data?.pages[0]?.channels ?? [];
 
-  function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (term.trim().length > 0) {
-      navigate({ search: { q: term.trim() } });
-    }
+  function submit(value: string) {
+    const clean = value.trim();
+    if (!clean) return;
+    setRecent(rememberSearch(clean));
+    navigate({ search: { q: clean } });
+  }
+
+  function clearRecent() {
+    clearRecentSearches();
+    setRecent([]);
   }
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
       <h1 className="font-serif text-4xl italic leading-tight">Search</h1>
 
-      <form role="search" onSubmit={submit} className="mt-6 flex max-w-3xl gap-2">
-        <label htmlFor="search-term" className="sr-only">
-          Search videos
-        </label>
-        <input
-          id="search-term"
-          type="search"
-          value={term}
-          onChange={(event) => setTerm(event.target.value)}
-          placeholder="Songs, talks, live sets"
-          autoComplete="off"
-          className="h-10 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        />
-        <button
-          type="submit"
-          className="flex h-10 items-center gap-2 rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-          <MagnifyingGlass size={16} aria-hidden />
-          Search
-        </button>
-      </form>
+      <SearchField initial={q} recent={recent} onSubmit={submit} />
 
       <div className="mt-8 max-w-3xl flex-1">
         {!q && (
-          <p className="text-ink-soft">
-            Search by song, artist or talk.
-            {!session && " Sign in to keep the videos you like."}
-          </p>
+          <>
+            <RecentSearches terms={recent} onPick={submit} onClear={clearRecent} />
+            <p className={recent.length > 0 ? "mt-6 text-ink-soft" : "text-ink-soft"}>
+              Search by song, artist or talk.
+              {!session && " Sign in to keep the videos you like."}
+            </p>
+          </>
         )}
 
         {q && results.isPending && (

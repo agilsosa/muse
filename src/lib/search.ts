@@ -18,3 +18,9 @@ export async function fetchSearch(
 
   return { videos: body.videos, channels: body.channels ?? [], nextOffset: body.nextOffset ?? null };
 }
+
+export async function fetchSuggestions(query: string, signal: AbortSignal): Promise<string[]> {
+  const response = await fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, { signal });
+  const body = (await response.json().catch(() => ({}))) as { suggestions?: string[] };
+  return Array.isArray(body.suggestions) ? body.suggestions : [];
+}
