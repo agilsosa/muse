@@ -17,6 +17,7 @@ import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { usePlayer } from "../lib/player";
 import type { Video } from "../lib/search";
+import { saveWatchProgress } from "../lib/watch-progress";
 import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
 import { SaveToPlaylist } from "./save-to-playlist";
 import { LikeButton } from "./like-button";
@@ -32,7 +33,15 @@ function formatTime(seconds: number) {
     : `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
-export function PlayerDock({ video, onClose }: { video: Video; onClose: () => void }) {
+export function PlayerDock({
+  video,
+  resumeAt,
+  onClose,
+}: {
+  video: Video;
+  resumeAt: number;
+  onClose: () => void;
+}) {
   const { queue, index, shuffle, repeat, next, previous, toggleShuffle, cycleRepeat } = usePlayer();
   const hostRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -42,6 +51,11 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
   const latestId = useRef(video.id);
   const nextRef = useRef(next);
   const repeatRef = useRef(repeat);
+  const videoRef = useRef(video);
+  const resumeRef = useRef(resumeAt);
+  const timeRef = useRef(0);
+  const durationRef = useRef(0);
+  const lastSaved = useRef(0);
 
   useEffect(() => {
     nextRef.current = next;
@@ -53,7 +67,12 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
 
   useEffect(() => {
     latestId.current = video.id;
-  }, [video.id]);
+    videoRef.current = video;
+  }, [video]);
+
+  useEffect(() => {
+    resumeRef.current = resumeAt;
+  }, [resumeAt]);
 
   const [ready, setReady] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
@@ -93,7 +112,7 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
                 "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
             }
             loaded.current = latestId.current;
-            playerRef.current?.loadVideoById(latestId.current);
+            playerRef.current?.loadVideoById(latestId.current, resumeRef.current || undefined);
             setReady(true);
           },
           onStateChange: (event) => {
@@ -129,6 +148,8 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
     if (!ready || loaded.current === video.id) return;
 
     loaded.current = video.id;
+    timeRef.current = 0;
+    durationRef.current = 0;
     setTime(0);
     setDuration(0);
     setError(null);
@@ -165,17 +186,35 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
   }, [ready, error]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || error) return;
 
     const interval = setInterval(() => {
       const player = playerRef.current;
       if (!player) return;
 
       const nextDuration = player.getDuration();
-      setDuration(Number.isFinite(nextDuration) ? nextDuration : 0);
-      if (!scrubbing.current) {
-        const nextTime = player.getCurrentTime();
-        if (Number.isFinite(nextTime)) setTime(nextTime);
+      if (Number.isFinite(nextDuration)) {
+        durationRef.current = nextDuration;
+        setDuration(nextDuration);
+      }
+      const nextTime = player.getCurrentTime();
+      if (Number.isFinite(nextTime)) {
+        timeRef.current = nextTime;
+        if (!scrubbing.current) setTime(nextTime);
+      }
+      // shortcut: live streams report elapsed stream time as duration, so treat anything over 24h as live
+      if (
+        Date.now() - lastSaved.current >= 5000 &&
+        nextDuration > 0 &&
+        nextDuration <= 24 * 60 * 60 &&
+        nextTime > 0
+      ) {
+        lastSaved.current = Date.now();
+        saveWatchProgress({
+          video: videoRef.current,
+          positionSeconds: nextTime,
+          durationSeconds: nextDuration,
+        });
       }
       const state = player.getPlayerState();
       setPlaying(state === 1);
@@ -189,7 +228,18 @@ export function PlayerDock({ video, onClose }: { video: Video; onClose: () => vo
     }, 500);
 
     return () => clearInterval(interval);
-  }, [ready]);
+  }, [ready, error]);
+
+  // Save the last position when the dock goes away or switches video.
+  useEffect(() => {
+    return () => {
+      const durationSeconds = durationRef.current;
+      const positionSeconds = timeRef.current;
+      if (durationSeconds <= 0 || positionSeconds <= 0) return;
+      if (durationSeconds > 24 * 60 * 60) return;
+      saveWatchProgress({ video: videoRef.current, positionSeconds, durationSeconds });
+    };
+  }, [video.id]);
 
   function togglePlayback() {
     const player = playerRef.current;

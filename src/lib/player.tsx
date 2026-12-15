@@ -17,7 +17,7 @@ type Player = {
   index: number;
   shuffle: boolean;
   repeat: RepeatMode;
-  play: (video: Video) => void;
+  play: (video: Video, startAt?: number) => void;
   playPlaylist: (playlist: PlaylistDetail, videoId?: string) => void;
   syncPlaylist: (playlist: PlaylistDetail) => void;
   clearQueue: () => void;

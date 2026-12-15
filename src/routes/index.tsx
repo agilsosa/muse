@@ -1,15 +1,72 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { usePlayer } from "../lib/player";
 import { playlistTone, playlistsQuery } from "../lib/playlists";
 import { useSession } from "../lib/session";
+import { readWatchProgress } from "../lib/watch-progress";
+
+function clock(seconds: number) {
+  const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
+  const hours = Math.floor(whole / 3600);
+  const minutes = Math.floor((whole % 3600) / 60);
+  const rest = whole % 60;
+
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
+    : `${minutes}:${String(rest).padStart(2, "0")}`;
+}
 
 function Home() {
   const { data: session } = useSession();
+  const { play } = usePlayer();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
+  const [watch] = useState(readWatchProgress);
+  const resumable =
+    watch && watch.durationSeconds > 0 && watch.positionSeconds < watch.durationSeconds - 10
+      ? watch
+      : null;
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
       <h1 className="font-serif text-4xl italic leading-tight">Home</h1>
+
+      {resumable && (
+        <section className="mt-8 max-w-3xl">
+          <h2 className="text-[12px] font-semibold text-ink-soft">Continue watching</h2>
+          <button
+            type="button"
+            onClick={() => play(resumable.video, resumable.positionSeconds)}
+            aria-label={`Continue watching ${resumable.video.title}`}
+            className="mt-2 flex w-full items-center gap-4 rounded-lg py-3 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            {resumable.video.thumbnail ? (
+              <img
+                src={resumable.video.thumbnail}
+                alt=""
+                width={160}
+                height={90}
+                className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
+              />
+            ) : (
+              <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 text-sm font-semibold">{resumable.video.title}</p>
+              <p className="mt-1 truncate text-[13px] text-ink-soft">{resumable.video.channel}</p>
+              <progress
+                aria-label="Watch progress"
+                value={resumable.positionSeconds}
+                max={resumable.durationSeconds}
+                className="mt-2 h-1 w-full accent-ink"
+              />
+              <p className="mt-1 text-[12px] tabular-nums text-ink-soft">
+                {clock(resumable.positionSeconds)} of {clock(resumable.durationSeconds)}
+              </p>
+            </div>
+          </button>
+        </section>
+      )}
 
       {session && playlists.isPending && (
         <ul aria-label="Loading playlists" className="mt-8 max-w-3xl motion-safe:animate-pulse">

@@ -33,6 +33,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
   const [video, setVideo] = useState<Video | null>(null);
+  const [resumeAt, setResumeAt] = useState(0);
   const [queue, setQueue] = useState<{
     playlistId: string;
     name: string;
@@ -50,9 +51,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     setSettingsOpen(false);
   }, [href]);
 
-  function play(item: Video) {
+  function play(item: Video, startAt = 0) {
     setQueue(null);
     setIndex(0);
+    setResumeAt(startAt);
     setVideo(item);
   }
 
@@ -73,6 +75,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       originalItems: playlist.items,
     });
     setIndex(shuffle ? 0 : start);
+    setResumeAt(0);
     setVideo(toVideo(current));
   }
 
@@ -102,6 +105,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (items.length > 0) {
       setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
       setIndex(0);
+      setResumeAt(0);
       setVideo(toVideo(items[0]));
       return;
     }
@@ -143,12 +147,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     const target = queue.items[index + 1];
     if (target) {
       setIndex(index + 1);
+      setResumeAt(0);
       setVideo(toVideo(target));
       return;
     }
 
     if (repeat === "all" && queue.items.length > 0) {
       setIndex(0);
+      setResumeAt(0);
       setVideo(toVideo(queue.items[0]));
     }
   }
@@ -158,18 +164,21 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     if (index > 0) {
       setIndex(index - 1);
+      setResumeAt(0);
       setVideo(toVideo(queue.items[index - 1]));
       return;
     }
 
     if (repeat === "all" && queue.items.length > 0) {
       setIndex(queue.items.length - 1);
+      setResumeAt(0);
       setVideo(toVideo(queue.items[queue.items.length - 1]));
     }
   }
 
   function close() {
     setVideo(null);
+    setResumeAt(0);
     setQueue(null);
     setIndex(0);
   }
@@ -210,7 +219,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               : "grid-rows-[minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)]"
           } wide:grid-rows-1`}
         >
-          {video && <PlayerDock video={video} onClose={() => setVideo(null)} />}
+          {video && <PlayerDock video={video} resumeAt={resumeAt} onClose={() => setVideo(null)} />}
 
           <aside className="order-3 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
           <Link
