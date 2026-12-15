@@ -23,7 +23,7 @@ type RawChannel = {
   subscriber_count?: { toString(): string };
 };
 
-function toVideo(item: unknown): Video | null {
+export function toVideo(item: unknown): Video | null {
   const video = item as RawVideo;
   if (!video.video_id) return null;
 

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
+import { channels } from "./channels";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
 import { searchPage, suggestQueries } from "./youtube/search";
@@ -18,6 +19,7 @@ app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 
 app.route("/playlists", playlists);
 app.route("/likes", likes);
+app.route("/channels", channels);
 
 app.get("/search/suggest", async (c) => {
   const parsed = suggestQuerySchema.safeParse({ q: c.req.query("q") });
