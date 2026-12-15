@@ -476,8 +476,8 @@ export function SettingsDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-ink/40 transition-opacity duration-200" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 flex flex-col overflow-hidden bg-panel wide:inset-auto wide:left-1/2 wide:top-1/2 wide:h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl">
+        <Dialog.Backdrop className="fixed inset-0 bg-black/40 transition-opacity duration-200" />
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 flex flex-col overflow-hidden bg-panel wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl">
           <div className="flex shrink-0 items-center justify-between px-6 py-4 sm:px-8">
             <Dialog.Title className="font-serif text-2xl italic">Settings</Dialog.Title>
             <Dialog.Close
