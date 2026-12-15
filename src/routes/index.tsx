@@ -1,10 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { favouriteChannels, recentLikesQuery } from "../lib/home";
+import { toVideo, type LikedVideo } from "../lib/likes";
 import { usePlayer } from "../lib/player";
 import { playlistTone, playlistsQuery } from "../lib/playlists";
 import { useSession } from "../lib/session";
 import { readWatchProgress } from "../lib/watch-progress";
+
+const searchIdeas = ["lofi", "live sets", "documentaries", "piano"];
 
 function clock(seconds: number) {
   const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));
@@ -17,22 +21,60 @@ function clock(seconds: number) {
     : `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
+function CompactCard({ video }: { video: ReturnType<typeof toVideo> }) {
+  const { play } = usePlayer();
+
+  return (
+    <li className="w-56 shrink-0">
+      <button
+        type="button"
+        onClick={() => play(video)}
+        aria-label={`Play ${video.title}`}
+        className="block w-full rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        {video.thumbnail ? (
+          <img
+            src={video.thumbnail}
+            alt=""
+            width={224}
+            height={126}
+            loading="lazy"
+            className="aspect-video w-full rounded-lg bg-line object-cover"
+          />
+        ) : (
+          <div className="aspect-video w-full rounded-lg bg-line" />
+        )}
+      </button>
+      <p className="mt-2 line-clamp-2 text-[13px] font-semibold">{video.title}</p>
+      <p className="mt-1 truncate text-[12px] text-ink-soft">
+        {video.channel}
+        {video.duration && <span> · {video.duration}</span>}
+      </p>
+    </li>
+  );
+}
+
 function Home() {
   const { data: session } = useSession();
   const { play } = usePlayer();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
+  const likes = useQuery({ ...recentLikesQuery(), enabled: Boolean(session) });
   const [watch] = useState(readWatchProgress);
   const resumable =
     watch && watch.durationSeconds > 0 && watch.positionSeconds < watch.durationSeconds - 10
       ? watch
       : null;
+  const recent: LikedVideo[] = (likes.data?.likes ?? []).slice(0, 6);
+  const channels = favouriteChannels(likes.data?.likes ?? []);
+
+  const showEmpty = session ? playlists.data?.length === 0 : !resumable;
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
       <h1 className="font-serif text-4xl italic leading-tight">Home</h1>
 
       {resumable && (
-        <section className="mt-8 max-w-3xl">
+        <section aria-label="Continue watching" className="mt-8 max-w-3xl">
           <h2 className="text-[12px] font-semibold text-ink-soft">Continue watching</h2>
           <button
             type="button"
@@ -68,6 +110,70 @@ function Home() {
         </section>
       )}
 
+      {session && (likes.isPending || likes.isError || recent.length > 0) && (
+        <section aria-label="Recently liked" className="mt-8 max-w-3xl">
+          <h2 className="text-[12px] font-semibold text-ink-soft">Recently liked</h2>
+
+          {likes.isPending && (
+            <ul aria-label="Loading liked videos" className="mt-2 flex gap-3 motion-safe:animate-pulse">
+              {[0, 1].map((card) => (
+                <li key={card} className="w-56 shrink-0">
+                  <div className="aspect-video w-full rounded-lg bg-line" />
+                  <div className="mt-2 h-4 w-3/4 rounded bg-line" />
+                  <div className="mt-1 h-3 w-1/3 rounded bg-line" />
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {likes.isError && (
+            <div role="alert" className="mt-2 text-sm">
+              <p className="text-danger">{likes.error.message}</p>
+              <button
+                type="button"
+                onClick={() => likes.refetch()}
+                className="mt-3 rounded-lg border border-line px-3 py-1.5 font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {recent.length > 0 && (
+            <ul aria-label="Recently liked videos" className="mt-2 flex gap-3 overflow-x-auto pb-1">
+              {recent.map((video) => (
+                <CompactCard key={video.videoId} video={toVideo(video)} />
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {session && channels.length > 0 && (
+        <section aria-label="Channels you like" className="mt-8 max-w-3xl">
+          <h2 className="text-[12px] font-semibold text-ink-soft">Channels you like</h2>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {channels.map((channel) => (
+              <li key={channel.channelId}>
+                <Link
+                  to="/channel/$id"
+                  params={{ id: channel.channelId }}
+                  className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                >
+                  <span
+                    aria-hidden
+                    className="grid size-6 place-items-center rounded-full bg-frame text-[11px] font-semibold"
+                  >
+                    {channel.channel.charAt(0)}
+                  </span>
+                  <span className="max-w-40 truncate">{channel.channel}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {session && playlists.isPending && (
         <ul aria-label="Loading playlists" className="mt-8 max-w-3xl motion-safe:animate-pulse">
           {[0, 1].map((row) => (
@@ -80,7 +186,7 @@ function Home() {
       )}
 
       {session && playlists.isError && (
-        <div role="alert" className="mt-8 text-sm">
+        <div role="alert" className="mt-8 max-w-3xl text-sm">
           <p className="text-danger">{playlists.error.message}</p>
           <button
             type="button"
@@ -93,7 +199,7 @@ function Home() {
       )}
 
       {session && playlists.data && playlists.data.length > 0 && (
-        <section className="mt-8 max-w-3xl">
+        <section aria-label="Your playlists" className="mt-8 max-w-3xl">
           <h2 className="text-[12px] font-semibold text-ink-soft">Your playlists</h2>
           <ul className="mt-2 divide-y divide-line">
             {playlists.data.map((item) => (
@@ -118,7 +224,7 @@ function Home() {
         </section>
       )}
 
-      {(!session || (playlists.data && playlists.data.length === 0)) && (
+      {showEmpty && (
         <div className="flex flex-1 items-center justify-center py-12">
           <div className="max-w-[38ch]">
             <h2 className="text-base font-semibold">
@@ -137,6 +243,19 @@ function Home() {
                 Sign in
               </Link>
             )}
+            <ul aria-label="Search ideas" className="mt-4 flex flex-wrap gap-2">
+              {searchIdeas.map((term) => (
+                <li key={term}>
+                  <Link
+                    to="/search"
+                    search={{ q: term }}
+                    className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    {term}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}
