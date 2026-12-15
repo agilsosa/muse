@@ -317,6 +317,7 @@ function SessionsSection({ currentToken, userId }: { currentToken: string; userI
 
 function DeleteSection({ email, onDeleted }: { email: string; onDeleted: () => void }) {
   const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -340,6 +341,12 @@ function DeleteSection({ email, onDeleted }: { email: string; onDeleted: () => v
     }
   }
 
+  function cancel() {
+    setConfirming(false);
+    setValue("");
+    setError(null);
+  }
+
   return (
     <section>
       <h2 className="text-[12px] font-semibold text-danger">Delete account</h2>
@@ -348,29 +355,51 @@ function DeleteSection({ email, onDeleted }: { email: string; onDeleted: () => v
         This deletes your playlists, likes and sessions. It cannot be undone.
       </p>
 
-      <div className="mt-3 flex flex-wrap items-end gap-2">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor="delete-email" className="text-sm font-semibold">
-            Type your email to confirm
-          </label>
-          <input
-            id="delete-email"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            autoComplete="off"
-            className="h-9 w-64 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          />
-        </div>
-
+      {!confirming && (
         <button
           type="button"
-          onClick={remove}
-          disabled={!armed || pending}
-          className="h-9 rounded-lg border border-danger/50 px-4 text-sm font-semibold text-danger transition-colors duration-150 hover:bg-danger/10 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+          onClick={() => setConfirming(true)}
+          className="mt-3 h-9 rounded-lg border border-danger/50 px-4 text-sm font-semibold text-danger transition-colors duration-150 hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
         >
           Delete account
         </button>
-      </div>
+      )}
+
+      {confirming && (
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="delete-email" className="text-sm font-semibold">
+              Type your email to confirm
+            </label>
+            <input
+              id="delete-email"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              autoComplete="off"
+              autoFocus
+              className="h-9 w-64 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            />
+          </div>
+
+          <button
+            type="button"
+            onClick={remove}
+            disabled={!armed || pending}
+            className="h-9 rounded-lg bg-danger px-4 text-sm font-semibold text-panel transition-[filter] duration-150 hover:brightness-110 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+          >
+            Permanently delete account
+          </button>
+
+          <button
+            type="button"
+            onClick={cancel}
+            disabled={pending}
+            className="h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            Cancel
+          </button>
+        </div>
+      )}
 
       {error && (
         <p role="alert" className="mt-2 text-[13px] text-danger">
