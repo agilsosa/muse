@@ -6,9 +6,34 @@ import { likes } from "./likes";
 import { playlists } from "./playlists";
 import { searchPage, suggestQueries } from "./youtube/search";
 
+const searchFeatureSchema = z.enum([
+  "hd",
+  "4k",
+  "hdr",
+  "subtitles",
+  "live",
+  "cc",
+  "3d",
+  "360",
+  "vr180",
+  "location",
+  "purchased",
+]);
+
+const searchFeaturesSchema = z
+  .string()
+  .optional()
+  .transform((value) => [...new Set((value ?? "").split(",").map((part) => part.trim()).filter(Boolean))].sort())
+  .pipe(z.array(searchFeatureSchema));
+
 const searchSchema = z.object({
   q: z.string().trim().min(1).max(100),
   offset: z.coerce.number().int().min(0).max(500).default(0),
+  type: z.enum(["all", "video", "channel"]).default("all"),
+  date: z.enum(["any", "today", "week", "month", "year"]).default("any"),
+  duration: z.enum(["any", "short", "medium", "long"]).default("any"),
+  sort: z.enum(["relevance", "popularity"]).default("relevance"),
+  features: searchFeaturesSchema,
 });
 
 const suggestQuerySchema = z.object({ q: z.string().trim().min(1).max(100) });
@@ -29,13 +54,22 @@ app.get("/search/suggest", async (c) => {
 });
 
 app.get("/search", async (c) => {
-  const parsed = searchSchema.safeParse({ q: c.req.query("q"), offset: c.req.query("offset") });
+  const parsed = searchSchema.safeParse({
+    q: c.req.query("q"),
+    offset: c.req.query("offset"),
+    type: c.req.query("type"),
+    date: c.req.query("date"),
+    duration: c.req.query("duration"),
+    sort: c.req.query("sort"),
+    features: c.req.queries("features")?.join(","),
+  });
   if (!parsed.success) {
     return c.json({ error: "Enter a search term of 1 to 100 characters." }, 400);
   }
 
+  const { q, offset, type, date, duration, sort, features } = parsed.data;
   try {
-    return c.json(await searchPage(parsed.data.q, parsed.data.offset));
+    return c.json(await searchPage(q, offset, { type, date, duration, sort, features }));
   } catch (error) {
     console.error("search failed", error);
     return c.json({ error: "Search is unavailable right now. Try again." }, 502);

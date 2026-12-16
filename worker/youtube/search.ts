@@ -1,6 +1,6 @@
-import type { YT } from "youtubei.js";
+import type { Types, YT } from "youtubei.js";
 import { getClient } from "./client";
-import type { Channel, SearchPage, Video } from "./types";
+import type { Channel, SearchFilters, SearchPage, Video } from "./types";
 import { httpsUrl } from "./url";
 
 type SearchFeed = YT.Search;
@@ -74,11 +74,38 @@ type Entry = {
 const cache = new Map<string, Entry>();
 const ttl = 5 * 60_000;
 
-export async function searchPage(query: string, offset: number): Promise<SearchPage> {
-  const key = query.trim().toLowerCase();
+const durations = {
+  short: "under_three_mins",
+  medium: "three_to_twenty_mins",
+  long: "over_twenty_mins",
+} as const;
+
+export function toYouTubeFilters(filters: SearchFilters): Types.SearchFilters {
+  // YouTube rejects duration and feature filters on channel searches, returning nothing.
+  const channelOnly = filters.type === "channel";
+  return {
+    type: filters.type,
+    prioritize: filters.sort,
+    ...(filters.date === "any" ? {} : { upload_date: filters.date }),
+    ...(filters.duration === "any" || channelOnly ? {} : { duration: durations[filters.duration] }),
+    ...(filters.features.length === 0 || channelOnly
+      ? {}
+      : {
+          features: filters.features.map((feature) => (feature === "cc" ? "creative_commons" : feature)),
+        }),
+  };
+}
+
+function filterKey(filters: SearchFilters): string {
+  const features = [...new Set(filters.features)].sort().join(",");
+  return [filters.type, filters.date, filters.duration, filters.sort, features].join("|");
+}
+
+export async function searchPage(query: string, offset: number, filters: SearchFilters): Promise<SearchPage> {
+  const key = `${query.trim().toLowerCase()}\n${filterKey(filters)}`;
   let entry = cache.get(key);
   if (!entry || Date.now() - entry.at > ttl) {
-    const feed = await (await getClient()).search(query);
+    const feed = await (await getClient()).search(query, toYouTubeFilters(filters));
     const pool: Video[] = [];
     const ids = new Set<string>();
     for (const video of feed.videos.map(toVideo)) {
@@ -123,7 +150,11 @@ export async function searchPage(query: string, offset: number): Promise<SearchP
         ? offset + pageSize
         : null;
 
-  return { videos, channels: offset === 0 ? entry.channels : [], nextOffset };
+  return {
+    videos,
+    channels: offset === 0 && filters.type !== "video" ? entry.channels : [],
+    nextOffset,
+  };
 }
 
 const suggestCache = new Map<string, { at: number; items: string[] }>();
