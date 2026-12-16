@@ -20,6 +20,8 @@ the current local snapshot and local recent searches.
 - No Shorts, playlist, or movie result cards. Type offers All, Videos, Channels only.
 - No migration of a guest's local snapshot or recent searches on sign-in.
 - No offline queue or conflict resolution: newest write wins per row.
+- Signed-in activity is never written to `localStorage`; signing out clears the guest
+  snapshot and user query caches.
 - No changes to playback besides reading and writing server positions.
 
 ## Constraints
@@ -37,7 +39,7 @@ the current local snapshot and local recent searches.
 - **A. Inline filter bar under the search field (picked).** Five compact controls:
   Type, Date, Duration, Sort as single selects; Features as a popover with checkboxes.
   Filters live in the URL. On narrow screens the bar scrolls horizontally. A Clear button
-  appears when any filter is active.
+  appears when any filter is active. Filter changes replace the current history entry.
 - **B. All filters in one popover behind a Filters button.** Fewer visible controls, but
   hides active filters and adds clicks for common date/duration changes.
 
@@ -63,7 +65,7 @@ the current local snapshot and local recent searches.
 | `features` | comma list of `hd`, `4k`, `hdr`, `subtitles`, `live`, `cc`, `3d`, `360`, `vr180`, `location`, `purchased` | empty |
 
 Invalid filter values return 400 with a readable error, matching the existing search
-route. `worker/youtube/search.ts` maps these to `youtubei.js` `SearchFilters`:
+route. The `cc` feature is labelled "Creative Commons" (not captions). `worker/youtube/search.ts` maps these to `youtubei.js` `SearchFilters`:
 `type` to `type`, `date` to `upload_date` (`any` omitted), `duration` (`short` ->
 `under_three_mins`, `medium` -> `three_to_twenty_mins`, `long` -> `over_twenty_mins`,
 `any` omitted), `sort` to `prioritize`, and features to `Feature[]` using the library's
@@ -81,12 +83,17 @@ the first page only for `type` `all` or `channel`; `type` `video` returns no cha
 Filters are validated and normalized in the `/search` route's `validateSearch`; unknown
 values fall back to defaults. Non-default filters are written to the URL; defaults are
 omitted. `fetchSearch` sends all active filters; the infinite query key includes them.
-Changing a filter starts at offset 0 (new query key, no manual offset state).
+Changing a filter starts at offset 0 (new query key, no manual offset state) and uses
+`replace: true` so Back leaves the results page instead of replaying each filter change.
+Submitting a new search term keeps the active filters. Clear filters resets every filter
+to its default and omits them from the URL.
 
 The filter bar renders only when there is a query, directly under the search field and
 above results. Single selects use styled native `<select>` elements like the dock's
 speed control. Features uses a Base UI popover with checkboxes, an accessible button
-label showing the active count, and a Done/close path. Each control has a visible label
+label showing the active count, and a Done/close path. Single selects use native `<select>`
+elements styled like the dock's speed control; Features uses a Base UI popover with
+checkboxes. Each control has a visible label
 or an accessible name. "Clear filters" resets all filters and hides when none are active.
 Channels are hidden when `type=video`. Loading, error, empty, and Load more states keep
 working; empty-state copy does not mention filters unless needed.
@@ -114,7 +121,8 @@ New route modules, mounted under `/api`:
     `updatedAt = Date.now()`. Returns 204. Ignore positions `<= 0` or duration `<= 0`
     (400) so empty writes never create rows.
   - `DELETE /history/:videoId` — delete that user's row, 204 even if absent.
-  - `DELETE /history` — delete all rows for the user, 204.
+  - `DELETE /history` — delete all rows for the user, 204. The UI asks for confirmation
+    in a Base UI alert dialog before calling this.
 - `worker/recent-searches.ts`:
   - `GET /recent-searches` — session required, returns `{ terms: string[] }` newest first.
   - `POST /recent-searches` — body `{ term }`, trimmed 1..100 chars. Upsert by
@@ -137,10 +145,10 @@ adds types, queries, and writes:
   in. `deleteHistoryItem(videoId)` and `clearHistory()` invalidate history queries.
 - A row converts to `Video` like `liked.ts` does.
 
-`PlayerDock` receives whether a session exists (or reads session) and keeps its existing
-local save behavior for all viewers. When signed in, it also saves to the server on the
-same 5-second throttle and on pause/unmount. Writes use the current video id; late
-responses are ignored. No UI spinner for progress writes.
+`PlayerDock` receives whether a session exists (or reads session). Guests keep the
+existing local save behavior. Signed-in viewers save only to the server, on the same
+5-second throttle and on pause/unmount. Writes use the current video id; late responses
+are ignored. No UI spinner for progress writes.
 
 `AppShell` continues to pass `resumeAt`; Home's Continue watching and History's Resume
 both call `play(video, positionSeconds)`. The History route `src/routes/history.tsx`:
@@ -150,17 +158,23 @@ both call `play(video, positionSeconds)`. The History route `src/routes/history.
   watched videos appear here.
 - List rows like Liked: thumbnail, title, channel, progress bar with position/duration
   text, click to resume, and a remove button. A row within 10 seconds of its end starts
-  from 0 when clicked and still shows in History. Remove/clear show inline errors on
-  failure and invalidate queries on success. Clear history sits beside the heading and
-  is hidden when empty.
+  from 0 when clicked and still shows in History. Remove shows an inline error on failure;
+  Clear history opens a Base UI alert dialog with Cancel and Clear history, shows an
+  error if the delete fails, and invalidates queries on success. Clear history sits beside
+  the heading and is hidden when empty.
 - Sidebar gains a History link with a clock-style Phosphor icon, between Liked and
   Settings, matching existing links.
 
 Home's Continue watching: signed in uses server history (latest row). If the newest row is
 finished (within 10 seconds of end), show nothing rather than scanning older rows. Guests
 keep the local snapshot. Loading/error handling on Home keeps the rest of the page usable.
+When Continue watching is shown, suppress the "Your library is empty" state even if there
+are no likes or playlists.
 
 ### 5. Client: recent searches
+
+`src/components/app-shell.tsx` sign-out also calls `clearWatchProgress()` and removes the
+`["history"]` and `["recent-searches"]` query caches.
 
 `src/lib/recent-searches.ts` keeps the local functions for guests and adds server calls
 (`GET`, `POST`, `DELETE /recent-searches`). The search page uses a query for signed-in
