@@ -1,6 +1,7 @@
 import type { YT } from "youtubei.js";
 import { getClient } from "./client";
 import type { Channel, SearchPage, Video } from "./types";
+import { httpsUrl } from "./url";
 
 type SearchFeed = YT.Search;
 
@@ -32,7 +33,7 @@ export function toVideo(item: unknown): Video | null {
     title: video.title?.toString() ?? "Untitled",
     channel: video.author?.name ?? "",
     channelId: video.author?.id ?? null,
-    thumbnail: video.best_thumbnail?.url ?? null,
+    thumbnail: httpsUrl(video.best_thumbnail?.url),
     duration: video.duration?.text ?? null,
   };
 }
@@ -46,7 +47,7 @@ function toChannel(item: unknown): Channel | null {
     id,
     name: channel.author?.name ?? "",
     subscribers: (channel.subscribers ?? channel.subscriber_count)?.toString() ?? null,
-    thumbnail: channel.author?.thumbnails?.[0]?.url ?? null,
+    thumbnail: httpsUrl(channel.author?.thumbnails?.[0]?.url),
   };
 }
 

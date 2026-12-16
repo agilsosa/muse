@@ -30,7 +30,7 @@ function CompactCard({ video }: { video: ReturnType<typeof toVideo> }) {
         type="button"
         onClick={() => play(video)}
         aria-label={`Play ${video.title}`}
-        className="block w-full rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="block w-full cursor-pointer rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         {video.thumbnail ? (
           <img
@@ -82,7 +82,7 @@ function Home() {
             type="button"
             onClick={() => play(resumable.video, resumable.positionSeconds)}
             aria-label={`Continue watching ${resumable.video.title}`}
-            className="mt-2 flex w-full items-center gap-4 rounded-lg py-3 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="mt-2 flex w-full cursor-pointer items-center gap-4 rounded-lg py-3 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
           >
             {resumable.video.thumbnail ? (
               <img

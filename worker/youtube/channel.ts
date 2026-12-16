@@ -1,6 +1,7 @@
 import type { YT } from "youtubei.js";
 import { getClient } from "./client";
 import type { Video } from "./types";
+import { httpsUrl } from "./url";
 
 export type ChannelHeader = { id: string; name: string; thumbnail: string | null };
 export type ChannelPage = {
@@ -33,7 +34,7 @@ function toChannelVideo(item: unknown, header: ChannelHeader): Video | null {
     title: node.title?.toString() ?? node.metadata?.title?.toString() ?? "Untitled",
     channel: header.name,
     channelId: header.id,
-    thumbnail: node.content_image?.image?.[0]?.url ?? null,
+    thumbnail: httpsUrl(node.content_image?.image?.[0]?.url),
     duration: node.duration?.text ?? null,
   };
 }
@@ -80,7 +81,7 @@ export async function channelPage(id: string, offset: number): Promise<ChannelPa
     const channel: ChannelHeader = {
       id,
       name: root.metadata.title ?? "Channel",
-      thumbnail: root.metadata.avatar?.[0]?.url ?? null,
+      thumbnail: httpsUrl(root.metadata.avatar?.[0]?.url),
     };
     const pool: Video[] = [];
     const ids = new Set<string>();

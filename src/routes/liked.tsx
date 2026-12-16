@@ -99,7 +99,7 @@ function LikedPage() {
                 <button
                   type="button"
                   onClick={() => play(toVideo(item))}
-                  className="flex min-w-0 flex-1 gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="flex min-w-0 flex-1 cursor-pointer gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   {item.thumbnail ? (
                     <img

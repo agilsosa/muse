@@ -10,9 +10,9 @@ export function RecentSearches({
   if (terms.length === 0) return null;
 
   return (
-    <div className="mt-6 max-w-3xl">
+    <div className="flex max-w-3xl flex-col items-center">
       <p className="text-[12px] font-semibold text-ink-soft">Recent</p>
-      <ul aria-label="Recent searches" className="mt-2 flex flex-wrap gap-2">
+      <ul aria-label="Recent searches" className="mt-2 flex flex-wrap justify-center gap-2">
         {terms.map((term) => (
           <li key={term}>
             <button

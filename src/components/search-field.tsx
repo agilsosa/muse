@@ -7,10 +7,12 @@ export function SearchField({
   initial,
   recent,
   onSubmit,
+  large = false,
 }: {
   initial: string;
   recent: string[];
   onSubmit: (term: string) => void;
+  large?: boolean;
 }) {
   const [term, setTerm] = useState(initial);
   const [debounced, setDebounced] = useState(initial.trim());
@@ -82,7 +84,7 @@ export function SearchField({
         event.preventDefault();
         submit(term);
       }}
-      className="mt-6 flex max-w-3xl gap-2"
+      className={large ? "flex w-full max-w-xl gap-2" : "mt-6 flex max-w-3xl gap-2"}
     >
       <label htmlFor="search-term" className="sr-only">
         Search videos
@@ -112,7 +114,9 @@ export function SearchField({
           }}
           placeholder="Songs, talks, live sets"
           autoComplete="off"
-          className="h-10 w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className={`${
+            large ? "h-12 px-4 text-base" : "h-10 px-3 text-sm"
+          } w-full rounded-lg border border-line bg-transparent transition-[height,padding,font-size,color,border-color] duration-200 placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
         />
 
         {listOpen && (
@@ -146,7 +150,9 @@ export function SearchField({
 
       <button
         type="submit"
-        className="flex h-10 items-center gap-2 rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className={`${
+          large ? "h-12 px-5 text-base" : "h-10 px-4 text-sm"
+        } flex shrink-0 items-center gap-2 rounded-lg bg-frame font-semibold transition-[filter,height,padding,font-size] duration-200 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
       >
         <MagnifyingGlass size={16} aria-hidden />
         Search

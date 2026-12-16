@@ -11,7 +11,7 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
         type="button"
         onClick={() => play(video)}
         aria-label={`Play ${video.title}`}
-        className="shrink-0 rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="shrink-0 cursor-pointer rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
       >
         {video.thumbnail ? (
           <img
@@ -31,7 +31,7 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
         <button
           type="button"
           onClick={() => play(video)}
-          className="text-left transition-colors duration-150 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          className="cursor-pointer text-left transition-colors duration-150 hover:text-ink-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
         >
           <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
         </button>
