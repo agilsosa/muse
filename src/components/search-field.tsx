@@ -123,14 +123,12 @@ export function SearchField({
             className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-line bg-panel py-1 shadow-lg"
           >
             {items.map((item, index) => (
-              <li
-                key={`${index}-${item}`}
-                id={`search-option-${index}`}
-                role="option"
-                aria-selected={index === active}
-              >
+              <li key={`${index}-${item}`}>
                 <button
                   type="button"
+                  id={`search-option-${index}`}
+                  role="option"
+                  aria-selected={index === active}
                   tabIndex={-1}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(item)}

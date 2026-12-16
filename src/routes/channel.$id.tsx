@@ -3,12 +3,13 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LoadMore } from "../components/load-more";
 import { VideoRow } from "../components/video-row";
 import { channelQuery } from "../lib/channels";
+import { uniqueVideos } from "../lib/search";
 
 function ChannelPage() {
   const { id } = Route.useParams();
   const query = useInfiniteQuery(channelQuery(id));
   const header = query.data?.pages[0]?.channel;
-  const videos = query.data?.pages.flatMap((page) => page.videos) ?? [];
+  const videos = uniqueVideos(query.data?.pages.flatMap((page) => page.videos) ?? []);
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">

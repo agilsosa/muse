@@ -19,7 +19,11 @@ export function rememberSearch(term: string): string[] {
     clean,
     ...readRecentSearches().filter((item) => item.toLowerCase() !== clean.toLowerCase()),
   ].slice(0, max);
-  localStorage.setItem(key, JSON.stringify(next));
+  try {
+    localStorage.setItem(key, JSON.stringify(next));
+  } catch {
+    // Private mode or a full quota: keep the list in memory for this page.
+  }
   return next;
 }
 

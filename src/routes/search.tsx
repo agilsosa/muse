@@ -6,7 +6,7 @@ import { RecentSearches } from "../components/recent-searches";
 import { SearchField } from "../components/search-field";
 import { VideoRow } from "../components/video-row";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "../lib/recent-searches";
-import { fetchSearch } from "../lib/search";
+import { fetchSearch, uniqueVideos } from "../lib/search";
 import { useSession } from "../lib/session";
 
 function SearchPage() {
@@ -24,7 +24,7 @@ function SearchPage() {
     staleTime: 5 * 60_000,
   });
 
-  const videos = results.data?.pages.flatMap((page) => page.videos) ?? [];
+  const videos = uniqueVideos(results.data?.pages.flatMap((page) => page.videos) ?? []);
   const channels = results.data?.pages[0]?.channels ?? [];
 
   function submit(value: string) {

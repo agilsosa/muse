@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -106,7 +106,7 @@ likes.put("/:videoId", async (c) => {
       set: {
         title: parsed.data.title,
         channel: parsed.data.channel,
-        channelId: parsed.data.channelId ?? null,
+        channelId: sql`coalesce(excluded.channel_id, channel_id)`,
         thumbnail: parsed.data.thumbnail ?? null,
         duration: parsed.data.duration ?? null,
       },

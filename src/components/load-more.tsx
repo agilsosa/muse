@@ -12,6 +12,11 @@ export function LoadMore({
   onLoad: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const onLoadRef = useRef(onLoad);
+
+  useEffect(() => {
+    onLoadRef.current = onLoad;
+  }, [onLoad]);
 
   useEffect(() => {
     if (!hasMore || loading) return;
@@ -19,12 +24,12 @@ export function LoadMore({
     if (!element) return;
 
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) onLoad();
+      if (entries.some((entry) => entry.isIntersecting)) onLoadRef.current();
     });
 
     observer.observe(element);
     return () => observer.disconnect();
-  }, [hasMore, loading, onLoad]);
+  }, [hasMore, loading]);
 
   if (!hasMore) return null;
 

@@ -13,7 +13,7 @@ export function channelQuery(id: string) {
   return infiniteQueryOptions({
     queryKey: ["channel", id],
     queryFn: async ({ pageParam, signal }) =>
-      request<ChannelPageData>(`/channels/${id}?offset=${pageParam}`, { signal }),
+      request<ChannelPageData>(`/channels/${encodeURIComponent(id)}?offset=${pageParam}`, { signal }),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     staleTime: 5 * 60_000,

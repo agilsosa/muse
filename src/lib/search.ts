@@ -19,6 +19,19 @@ export async function fetchSearch(
   return { videos: body.videos, channels: body.channels ?? [], nextOffset: body.nextOffset ?? null };
 }
 
+export function uniqueVideos(videos: Video[]): Video[] {
+  const seen = new Set<string>();
+  const unique: Video[] = [];
+
+  for (const video of videos) {
+    if (seen.has(video.id)) continue;
+    seen.add(video.id);
+    unique.push(video);
+  }
+
+  return unique;
+}
+
 export async function fetchSuggestions(query: string, signal: AbortSignal): Promise<string[]> {
   const response = await fetch(`/api/search/suggest?q=${encodeURIComponent(query)}`, { signal });
   const body = (await response.json().catch(() => ({}))) as { suggestions?: string[] };

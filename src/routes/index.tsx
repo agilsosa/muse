@@ -67,7 +67,9 @@ function Home() {
   const recent: LikedVideo[] = (likes.data?.likes ?? []).slice(0, 6);
   const channels = favouriteChannels(likes.data?.likes ?? []);
 
-  const showEmpty = session ? playlists.data?.length === 0 : !resumable;
+  const showEmpty = session
+    ? playlists.data?.length === 0 && recent.length === 0 && channels.length === 0
+    : !resumable;
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">

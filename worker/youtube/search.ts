@@ -62,7 +62,14 @@ function toSuggestion(item: unknown): string | null {
 }
 
 const pageSize = 20;
-type Entry = { at: number; feed: SearchFeed; pool: Video[]; ids: Set<string>; channels: Channel[] };
+type Entry = {
+  at: number;
+  feed: SearchFeed;
+  pool: Video[];
+  ids: Set<string>;
+  channels: Channel[];
+  pending: Promise<void>;
+};
 const cache = new Map<string, Entry>();
 const ttl = 5 * 60_000;
 
@@ -84,25 +91,34 @@ export async function searchPage(query: string, offset: number): Promise<SearchP
       pool,
       ids,
       channels: feed.channels.map(toChannel).filter((channel): channel is Channel => channel !== null),
+      pending: Promise.resolve(),
     };
     if (cache.size >= 50) cache.delete(cache.keys().next().value!);
     cache.set(key, entry);
   }
 
-  while (entry.pool.length < offset + pageSize && entry.feed.has_continuation) {
-    entry.feed = await entry.feed.getContinuation();
-    for (const video of entry.feed.videos.map(toVideo)) {
-      if (!video || entry.ids.has(video.id)) continue;
-      entry.ids.add(video.id);
-      entry.pool.push(video);
+  // One request pages at a time: a continuation is a cursor shared by the cache entry.
+  const current = entry;
+  current.pending = current.pending.catch(() => {}).then(async () => {
+    let rounds = 0;
+    while (current.pool.length < offset + pageSize && current.feed.has_continuation && rounds < 10) {
+      current.feed = await current.feed.getContinuation();
+      rounds += 1;
+      for (const video of current.feed.videos.map(toVideo)) {
+        if (!video || current.ids.has(video.id)) continue;
+        current.ids.add(video.id);
+        current.pool.push(video);
+      }
     }
-  }
+  });
+  await current.pending;
 
-  const videos = entry.pool.slice(offset, offset + pageSize);
+  const videos = current.pool.slice(offset, offset + pageSize);
+  // The route refuses offsets above 500, so never advertise one.
   const nextOffset =
-    videos.length === 0
+    videos.length === 0 || offset + pageSize > 500
       ? null
-      : offset + pageSize < entry.pool.length || entry.feed.has_continuation
+      : offset + pageSize < current.pool.length || current.feed.has_continuation
         ? offset + pageSize
         : null;
 

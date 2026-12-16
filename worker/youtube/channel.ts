@@ -41,10 +41,11 @@ function toChannelVideo(item: unknown, header: ChannelHeader): Video | null {
 const pageSize = 20;
 type Entry = {
   at: number;
-  tab: YT.Channel;
+  tab: YT.Channel | null;
   pool: Video[];
   ids: Set<string>;
   channel: ChannelHeader;
+  pending: Promise<void>;
 };
 const cache = new Map<string, Entry>();
 const ttl = 5 * 60_000;
@@ -68,7 +69,14 @@ export async function channelPage(id: string, offset: number): Promise<ChannelPa
       return null;
     }
 
-    const tab = await root.getVideos();
+    // A real channel can have no Videos tab; that is an empty page, not a failure.
+    let tab: YT.Channel | null = null;
+    try {
+      tab = await root.getVideos();
+    } catch {
+      tab = null;
+    }
+
     const channel: ChannelHeader = {
       id,
       name: root.metadata.title ?? "Channel",
@@ -76,23 +84,30 @@ export async function channelPage(id: string, offset: number): Promise<ChannelPa
     };
     const pool: Video[] = [];
     const ids = new Set<string>();
-    collect(tab, channel, pool, ids);
+    if (tab) collect(tab, channel, pool, ids);
 
-    entry = { at: Date.now(), tab, pool, ids, channel };
+    entry = { at: Date.now(), tab, pool, ids, channel, pending: Promise.resolve() };
     if (cache.size >= 50) cache.delete(cache.keys().next().value!);
     cache.set(id, entry);
   }
 
-  while (entry.pool.length < offset + pageSize && entry.tab.has_continuation) {
-    entry.tab = (await entry.tab.getContinuation()) as YT.Channel;
-    collect(entry.tab, entry.channel, entry.pool, entry.ids);
-  }
+  // One request pages at a time: a continuation is a cursor shared by the cache entry.
+  const current = entry;
+  current.pending = current.pending.catch(() => {}).then(async () => {
+    let rounds = 0;
+    while (current.pool.length < offset + pageSize && current.tab?.has_continuation && rounds < 10) {
+      current.tab = (await current.tab.getContinuation()) as YT.Channel;
+      rounds += 1;
+      collect(current.tab, current.channel, current.pool, current.ids);
+    }
+  });
+  await current.pending;
 
-  const videos = entry.pool.slice(offset, offset + pageSize);
+  const videos = current.pool.slice(offset, offset + pageSize);
   const nextOffset =
-    videos.length === 0
+    videos.length === 0 || offset + pageSize > 500
       ? null
-      : offset + pageSize < entry.pool.length || entry.tab.has_continuation
+      : offset + pageSize < current.pool.length || Boolean(current.tab?.has_continuation)
         ? offset + pageSize
         : null;
 

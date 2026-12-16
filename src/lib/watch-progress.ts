@@ -27,5 +27,9 @@ export function readWatchProgress(): WatchProgress | null {
 
 export function saveWatchProgress(input: Omit<WatchProgress, "updatedAt">) {
   if (!input.video.id || !(input.durationSeconds > 0) || !(input.positionSeconds > 0)) return;
-  localStorage.setItem(key, JSON.stringify({ ...input, updatedAt: Date.now() }));
+  try {
+    localStorage.setItem(key, JSON.stringify({ ...input, updatedAt: Date.now() }));
+  } catch {
+    // Private mode or a full quota: resuming is a nicety, watching still works.
+  }
 }

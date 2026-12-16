@@ -153,7 +153,7 @@ export function PlayerDock({
     setTime(0);
     setDuration(0);
     setError(null);
-    playerRef.current?.loadVideoById(video.id);
+    playerRef.current?.loadVideoById(video.id, resumeRef.current || undefined);
   }, [video.id, ready]);
 
   useEffect(() => {
