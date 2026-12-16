@@ -14,6 +14,7 @@ export type PlaylistItem = {
   videoId: string;
   title: string;
   channel: string;
+  channelId: string | null;
   thumbnail: string | null;
   duration: string | null;
 };
@@ -25,6 +26,7 @@ export function toVideo(item: PlaylistItem): Video {
     id: item.videoId,
     title: item.title,
     channel: item.channel,
+    channelId: item.channelId,
     thumbnail: item.thumbnail,
     duration: item.duration,
   };

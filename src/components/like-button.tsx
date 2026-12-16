@@ -29,6 +29,7 @@ export function LikeButton({ video }: { video: Video }) {
       if (liked) await unlikeVideo(video.id);
       else await likeVideo(video);
       await queryClient.invalidateQueries({ queryKey: ["liked-videos"] });
+      await queryClient.invalidateQueries({ queryKey: ["likes", "recent"] });
     } catch (error) {
       await queryClient.invalidateQueries({ queryKey: ["likes"] });
       setMessage(error instanceof Error ? error.message : "Could not update the like.");

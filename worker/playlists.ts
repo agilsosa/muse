@@ -26,6 +26,7 @@ const videoSchema = z.object({
   id: z.string().regex(/^[\w-]{11}$/),
   title: z.string().trim().min(1).max(200),
   channel: z.string().trim().max(200),
+  channelId: z.string().regex(/^[\w-]{10,64}$/).nullable().optional(),
   thumbnail: z.string().max(500).nullable().optional(),
   duration: z.string().max(20).nullable().optional(),
 });
@@ -145,6 +146,7 @@ playlists.post("/:id/items", async (c) => {
       position: next?.position ?? 1,
       title: parsed.data.title,
       channel: parsed.data.channel,
+      channelId: parsed.data.channelId ?? null,
       thumbnail: parsed.data.thumbnail ?? null,
       duration: parsed.data.duration ?? null,
     })

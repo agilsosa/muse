@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
@@ -18,6 +18,7 @@ const pageSchema = z.object({
 const videoSchema = z.object({
   title: z.string().trim().min(1).max(200),
   channel: z.string().trim().max(200),
+  channelId: z.string().regex(/^[\w-]{10,64}$/).nullable().optional(),
   thumbnail: z.string().max(500).nullable().optional(),
   duration: z.string().max(20).nullable().optional(),
 });
@@ -48,6 +49,7 @@ likes.get("/", async (c) => {
       videoId: likedVideo.videoId,
       title: likedVideo.title,
       channel: likedVideo.channel,
+      channelId: likedVideo.channelId,
       thumbnail: likedVideo.thumbnail,
       duration: likedVideo.duration,
     })
@@ -94,11 +96,21 @@ likes.put("/:videoId", async (c) => {
       videoId: videoId.data,
       title: parsed.data.title,
       channel: parsed.data.channel,
+      channelId: parsed.data.channelId ?? null,
       thumbnail: parsed.data.thumbnail ?? null,
       duration: parsed.data.duration ?? null,
       createdAt: new Date(),
     })
-    .onConflictDoNothing();
+    .onConflictDoUpdate({
+      target: [likedVideo.userId, likedVideo.videoId],
+      set: {
+        title: parsed.data.title,
+        channel: parsed.data.channel,
+        channelId: sql`coalesce(excluded.channel_id, channel_id)`,
+        thumbnail: parsed.data.thumbnail ?? null,
+        duration: parsed.data.duration ?? null,
+      },
+    });
 
   return c.json({ liked: true });
 });

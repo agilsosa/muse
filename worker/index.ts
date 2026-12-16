@@ -1,13 +1,17 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
+import { channels } from "./channels";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
-import { searchVideos } from "./youtube/search";
+import { searchPage, suggestQueries } from "./youtube/search";
 
 const searchSchema = z.object({
   q: z.string().trim().min(1).max(100),
+  offset: z.coerce.number().int().min(0).max(500).default(0),
 });
+
+const suggestQuerySchema = z.object({ q: z.string().trim().min(1).max(100) });
 
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 
@@ -15,15 +19,23 @@ app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 
 app.route("/playlists", playlists);
 app.route("/likes", likes);
+app.route("/channels", channels);
+
+app.get("/search/suggest", async (c) => {
+  const parsed = suggestQuerySchema.safeParse({ q: c.req.query("q") });
+  if (!parsed.success) return c.json({ suggestions: [] });
+
+  return c.json({ suggestions: await suggestQueries(parsed.data.q) });
+});
 
 app.get("/search", async (c) => {
-  const parsed = searchSchema.safeParse({ q: c.req.query("q") });
+  const parsed = searchSchema.safeParse({ q: c.req.query("q"), offset: c.req.query("offset") });
   if (!parsed.success) {
     return c.json({ error: "Enter a search term of 1 to 100 characters." }, 400);
   }
 
   try {
-    return c.json({ videos: await searchVideos(parsed.data.q) });
+    return c.json(await searchPage(parsed.data.q, parsed.data.offset));
   } catch (error) {
     console.error("search failed", error);
     return c.json({ error: "Search is unavailable right now. Try again." }, 502);

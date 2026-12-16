@@ -6,6 +6,7 @@ export type LikedVideo = {
   videoId: string;
   title: string;
   channel: string;
+  channelId: string | null;
   thumbnail: string | null;
   duration: string | null;
 };
@@ -23,6 +24,7 @@ export function toVideo(item: LikedVideo): Video {
     id: item.videoId,
     title: item.title,
     channel: item.channel,
+    channelId: item.channelId,
     thumbnail: item.thumbnail,
     duration: item.duration,
   };
@@ -52,6 +54,7 @@ export async function likeVideo(video: Video) {
     body: JSON.stringify({
       title: video.title,
       channel: video.channel,
+      channelId: video.channelId ?? null,
       thumbnail: video.thumbnail ?? null,
       duration: video.duration ?? null,
     }),
