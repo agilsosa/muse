@@ -1,4 +1,12 @@
-import { Gear, Heart, House, MagnifyingGlass, SignIn, SignOut } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwise,
+  Gear,
+  Heart,
+  House,
+  MagnifyingGlass,
+  SignIn,
+  SignOut,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -260,6 +268,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Heart size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Liked</span>
+            </Link>
+            <Link
+              to="/history"
+              activeProps={{ className: "bg-frame-active text-ink" }}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <ClockCounterClockwise size={18} weight="regular" aria-hidden />
+              <span className="hidden text-sm font-semibold wide:inline">History</span>
             </Link>
             {session && (
               <button
