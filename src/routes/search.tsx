@@ -1,4 +1,4 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
@@ -7,7 +7,16 @@ import { RecentSearches } from "../components/recent-searches";
 import { SearchField } from "../components/search-field";
 import { SearchFiltersBar } from "../components/search-filters";
 import { VideoRow } from "../components/video-row";
-import { clearRecentSearches, readRecentSearches, rememberSearch } from "../lib/recent-searches";
+import {
+  addRecentTerm,
+  addServerSearch,
+  clearRecentSearches,
+  clearServerSearches,
+  readRecentSearches,
+  recentSearchesQuery,
+  rememberSearch,
+} from "../lib/recent-searches";
+import { useSession } from "../lib/session";
 import { fetchSearch, uniqueVideos } from "../lib/search";
 import {
   fromSearchFilters,
@@ -21,7 +30,11 @@ function SearchPage() {
   const filters = toSearchFilters(search);
   const navigate = Route.useNavigate();
   const reduceMotion = useReducedMotion();
-  const [recent, setRecent] = useState(readRecentSearches);
+  const queryClient = useQueryClient();
+  const { data: session } = useSession();
+  const [localRecent, setLocalRecent] = useState(readRecentSearches);
+  const serverRecent = useQuery({ ...recentSearchesQuery(), enabled: Boolean(session) });
+  const recent = session ? (serverRecent.data?.terms ?? []) : localRecent;
 
   const results = useInfiniteQuery({
     queryKey: ["search", q, filters],
@@ -54,7 +67,18 @@ function SearchPage() {
   function submit(value: string) {
     const clean = value.trim();
     if (!clean) return;
-    setRecent(rememberSearch(clean));
+
+    if (session) {
+      queryClient.setQueryData<{ terms: string[] }>(["recent-searches"], (old) => ({
+        terms: addRecentTerm(old?.terms ?? [], clean),
+      }));
+      void addServerSearch(clean).catch(() =>
+        queryClient.invalidateQueries({ queryKey: ["recent-searches"] }),
+      );
+    } else {
+      setLocalRecent(rememberSearch(clean));
+    }
+
     navigate({ search: { q: clean, ...fromSearchFilters(filters) } });
   }
 
@@ -63,8 +87,16 @@ function SearchPage() {
   }
 
   function clearRecent() {
+    if (session) {
+      queryClient.setQueryData<{ terms: string[] }>(["recent-searches"], { terms: [] });
+      void clearServerSearches().catch(() =>
+        queryClient.invalidateQueries({ queryKey: ["recent-searches"] }),
+      );
+      return;
+    }
+
     clearRecentSearches();
-    setRecent([]);
+    setLocalRecent([]);
   }
 
   return (
