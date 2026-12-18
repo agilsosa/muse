@@ -33,3 +33,11 @@ export function saveWatchProgress(input: Omit<WatchProgress, "updatedAt">) {
     // Private mode or a full quota: resuming is a nicety, watching still works.
   }
 }
+
+export function clearWatchProgress() {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Storage can throw in locked-down browsers; there is nothing to resume there anyway.
+  }
+}

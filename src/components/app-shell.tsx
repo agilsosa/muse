@@ -12,6 +12,7 @@ import {
 import { PlayerProvider, type RepeatMode } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
+import { clearWatchProgress } from "../lib/watch-progress";
 import { PlayerDock } from "./player-dock";
 import { SettingsDialog } from "./settings-dialog";
 
@@ -185,10 +186,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await authClient.signOut();
+    clearWatchProgress();
     queryClient.setQueryData(["session"], null);
     queryClient.removeQueries({ queryKey: ["playlists"] });
     queryClient.removeQueries({ queryKey: ["playlist"] });
     queryClient.removeQueries({ queryKey: ["likes"] });
+    queryClient.removeQueries({ queryKey: ["history"] });
+    queryClient.removeQueries({ queryKey: ["recent-searches"] });
     navigate({ to: "/sign-in" });
   }
 

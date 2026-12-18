@@ -15,8 +15,10 @@ import {
 } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { saveServerProgress } from "../lib/history";
 import { usePlayer } from "../lib/player";
 import type { Video } from "../lib/search";
+import { useSession } from "../lib/session";
 import { saveWatchProgress } from "../lib/watch-progress";
 import { loadYouTubeApi, type YouTubePlayer } from "../lib/youtube-api";
 import { SaveToPlaylist } from "./save-to-playlist";
@@ -43,6 +45,7 @@ export function PlayerDock({
   onClose: () => void;
 }) {
   const { queue, index, shuffle, repeat, next, previous, toggleShuffle, cycleRepeat } = usePlayer();
+  const { data: session } = useSession();
   const hostRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
@@ -56,6 +59,20 @@ export function PlayerDock({
   const timeRef = useRef(0);
   const durationRef = useRef(0);
   const lastSaved = useRef(0);
+  const signedInRef = useRef(false);
+
+  useEffect(() => {
+    signedInRef.current = Boolean(session);
+  }, [session]);
+
+  function saveCurrent(video: Video, positionSeconds: number, durationSeconds: number) {
+    if (!(positionSeconds > 0) || !(durationSeconds > 0) || durationSeconds > 24 * 60 * 60) return;
+    if (signedInRef.current) {
+      void saveServerProgress(video, positionSeconds, durationSeconds);
+      return;
+    }
+    saveWatchProgress({ video, positionSeconds, durationSeconds });
+  }
 
   useEffect(() => {
     nextRef.current = next;
@@ -118,6 +135,7 @@ export function PlayerDock({
           onStateChange: (event) => {
             setPlaying(event.data === 1);
             setBuffering(event.data === 3);
+            if (event.data === 2) saveCurrent(videoRef.current, timeRef.current, durationRef.current);
             if (event.data === 0) {
               if (repeatRef.current === "one") {
                 playerRef.current?.seekTo(0, true);
@@ -210,11 +228,7 @@ export function PlayerDock({
         nextTime > 0
       ) {
         lastSaved.current = Date.now();
-        saveWatchProgress({
-          video: videoRef.current,
-          positionSeconds: nextTime,
-          durationSeconds: nextDuration,
-        });
+        saveCurrent(videoRef.current, nextTime, nextDuration);
       }
       const state = player.getPlayerState();
       setPlaying(state === 1);
@@ -237,7 +251,7 @@ export function PlayerDock({
       const positionSeconds = timeRef.current;
       if (durationSeconds <= 0 || positionSeconds <= 0) return;
       if (durationSeconds > 24 * 60 * 60) return;
-      saveWatchProgress({ video: videoRef.current, positionSeconds, durationSeconds });
+      saveCurrent(videoRef.current, positionSeconds, durationSeconds);
     };
   }, [video.id]);
 
@@ -246,6 +260,7 @@ export function PlayerDock({
     if (!ready || !player) return;
 
     if (player.getPlayerState() === 1) {
+      saveCurrent(videoRef.current, player.getCurrentTime(), player.getDuration());
       player.pauseVideo();
       return;
     }
