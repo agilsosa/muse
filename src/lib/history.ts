@@ -40,20 +40,19 @@ export const historyQuery = () =>
       request<HistoryPage>(`/history?limit=${pageSize}&offset=${pageParam}`, { signal }),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset,
-    staleTime: 30_000,
   });
 
 export const latestHistoryQuery = () =>
   queryOptions({
     queryKey: ["history", "latest"],
     queryFn: async ({ signal }) => request<HistoryPage>("/history?limit=1", { signal }),
-    staleTime: 30_000,
   });
 
 export async function saveServerProgress(
   video: Video,
   positionSeconds: number,
   durationSeconds: number,
+  queryClient?: QueryClient,
 ): Promise<void> {
   if (!(positionSeconds > 0) || !(durationSeconds > 0) || durationSeconds > maxDurationSeconds) return;
 
@@ -70,6 +69,7 @@ export async function saveServerProgress(
         durationSeconds,
       }),
     });
+    await queryClient?.invalidateQueries({ queryKey: ["history"] });
   } catch (error) {
     // Progress is a nicety: a failed write must not interrupt playback.
     console.error("Could not save watch progress.", error);

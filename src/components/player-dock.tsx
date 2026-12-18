@@ -13,6 +13,7 @@ import {
   SpeakerSlash,
   X,
 } from "@phosphor-icons/react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { saveServerProgress } from "../lib/history";
@@ -46,6 +47,7 @@ export function PlayerDock({
 }) {
   const { queue, index, shuffle, repeat, next, previous, toggleShuffle, cycleRepeat } = usePlayer();
   const { data: session } = useSession();
+  const queryClient = useQueryClient();
   const hostRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
@@ -68,7 +70,7 @@ export function PlayerDock({
   function saveCurrent(video: Video, positionSeconds: number, durationSeconds: number) {
     if (!(positionSeconds > 0) || !(durationSeconds > 0) || durationSeconds > 24 * 60 * 60) return;
     if (signedInRef.current) {
-      void saveServerProgress(video, positionSeconds, durationSeconds);
+      void saveServerProgress(video, positionSeconds, durationSeconds, queryClient);
       return;
     }
     saveWatchProgress({ video, positionSeconds, durationSeconds });
