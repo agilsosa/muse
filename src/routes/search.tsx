@@ -1,27 +1,51 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LoadMore } from "../components/load-more";
 import { RecentSearches } from "../components/recent-searches";
 import { SearchField } from "../components/search-field";
+import { SearchFiltersBar } from "../components/search-filters";
 import { VideoRow } from "../components/video-row";
 import { clearRecentSearches, readRecentSearches, rememberSearch } from "../lib/recent-searches";
 import { fetchSearch, uniqueVideos } from "../lib/search";
+import {
+  fromSearchFilters,
+  parseSearchRoute,
+  toSearchFilters,
+} from "../lib/search-filters";
 
 function SearchPage() {
-  const { q } = Route.useSearch();
+  const search = Route.useSearch();
+  const { q } = search;
+  const filters = toSearchFilters(search);
   const navigate = Route.useNavigate();
   const reduceMotion = useReducedMotion();
   const [recent, setRecent] = useState(readRecentSearches);
 
   const results = useInfiniteQuery({
-    queryKey: ["search", q],
-    queryFn: ({ pageParam, signal }) => fetchSearch(q, pageParam, signal),
+    queryKey: ["search", q, filters],
+    queryFn: ({ pageParam, signal }) => fetchSearch(q, pageParam, filters, signal),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset ?? undefined,
     enabled: q.length > 0,
     staleTime: 5 * 60_000,
+  });
+
+  // Drop invalid or non-canonical params from the URL, since validateSearch keeps raw keys.
+  useEffect(() => {
+    if (!q) return;
+    const extra = fromSearchFilters(filters);
+    const canonical: Record<string, string> = { q };
+    for (const [key, value] of Object.entries(extra)) {
+      if (value !== undefined) canonical[key] = value;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const keys = [...params.keys()];
+    const dirty =
+      keys.length !== Object.keys(canonical).length ||
+      keys.some((key) => params.get(key) !== canonical[key]);
+    if (dirty) navigate({ search: { q, ...extra }, replace: true });
   });
 
   const videos = uniqueVideos(results.data?.pages.flatMap((page) => page.videos) ?? []);
@@ -31,7 +55,11 @@ function SearchPage() {
     const clean = value.trim();
     if (!clean) return;
     setRecent(rememberSearch(clean));
-    navigate({ search: { q: clean } });
+    navigate({ search: { q: clean, ...fromSearchFilters(filters) } });
+  }
+
+  function changeFilters(next: typeof filters) {
+    navigate({ search: { q, ...fromSearchFilters(next) }, replace: true });
   }
 
   function clearRecent() {
@@ -55,6 +83,12 @@ function SearchPage() {
         <SearchField initial={q} recent={recent} onSubmit={submit} large={!q} />
         {!q && <RecentSearches terms={recent} onPick={submit} onClear={clearRecent} />}
       </motion.div>
+
+      {q && (
+        <div className="max-w-3xl">
+          <SearchFiltersBar value={filters} onChange={changeFilters} />
+        </div>
+      )}
 
       {q && (
         <div className="mt-8 max-w-3xl flex-1">
@@ -150,8 +184,6 @@ function SearchPage() {
 }
 
 export const Route = createFileRoute("/search")({
-  validateSearch: (search: Record<string, unknown>) => ({
-    q: typeof search.q === "string" ? search.q : "",
-  }),
+  validateSearch: (search: Record<string, unknown>) => parseSearchRoute(search),
   component: SearchPage,
 });

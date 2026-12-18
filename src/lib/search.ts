@@ -1,15 +1,21 @@
 import type { Channel, SearchPage, Video } from "../../worker/youtube/types";
+import type { SearchFilters } from "../../worker/youtube/types";
 
 export type { Channel, SearchPage, Video };
 
 export async function fetchSearch(
   query: string,
   offset: number,
+  filters: SearchFilters,
   signal: AbortSignal,
 ): Promise<SearchPage> {
-  const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&offset=${offset}`, {
-    signal,
-  });
+  const params = new URLSearchParams({ q: query, offset: String(offset) });
+  if (filters.type !== "all") params.set("type", filters.type);
+  if (filters.date !== "any") params.set("date", filters.date);
+  if (filters.duration !== "any") params.set("duration", filters.duration);
+  if (filters.sort !== "relevance") params.set("sort", filters.sort);
+  if (filters.features.length > 0) params.set("features", [...filters.features].sort().join(","));
+  const response = await fetch(`/api/search?${params}`, { signal });
   const body = (await response.json()) as Partial<SearchPage> & { error?: string };
 
   if (!response.ok || !body.videos) {
