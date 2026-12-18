@@ -5,6 +5,7 @@ import { channels } from "./channels";
 import { history } from "./history";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
+import { recentSearches } from "./recent-searches";
 import { searchPage, suggestQueries } from "./youtube/search";
 
 const searchFeatureSchema = z.enum([
@@ -46,6 +47,7 @@ app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
 app.route("/playlists", playlists);
 app.route("/likes", likes);
 app.route("/history", history);
+app.route("/recent-searches", recentSearches);
 app.route("/channels", channels);
 
 app.get("/search/suggest", async (c) => {
