@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { historyToVideo, latestHistoryQuery } from "../lib/history";
 import { favouriteChannels, recentLikesQuery } from "../lib/home";
 import { toVideo, type LikedVideo } from "../lib/likes";
 import { usePlayer } from "../lib/player";
@@ -59,16 +60,28 @@ function Home() {
   const { play } = usePlayer();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
   const likes = useQuery({ ...recentLikesQuery(), enabled: Boolean(session) });
+  const latest = useQuery({ ...latestHistoryQuery(), enabled: Boolean(session) });
   const [watch] = useState(readWatchProgress);
-  const resumable =
+  const latestItem = latest.data?.items[0];
+  const serverResumable =
+    session && latestItem && latestItem.positionSeconds < latestItem.durationSeconds - 10
+      ? {
+          video: historyToVideo(latestItem),
+          positionSeconds: latestItem.positionSeconds,
+          durationSeconds: latestItem.durationSeconds,
+          updatedAt: latestItem.updatedAt,
+        }
+      : null;
+  const guestResumable =
     watch && watch.durationSeconds > 0 && watch.positionSeconds < watch.durationSeconds - 10
       ? watch
       : null;
+  const resumable = session ? serverResumable : guestResumable;
   const recent: LikedVideo[] = (likes.data?.likes ?? []).slice(0, 6);
   const channels = favouriteChannels(likes.data?.likes ?? []);
 
   const showEmpty = session
-    ? playlists.data?.length === 0 && recent.length === 0 && channels.length === 0
+    ? !resumable && playlists.data?.length === 0 && recent.length === 0 && channels.length === 0
     : !resumable;
 
   return (

@@ -1,4 +1,4 @@
-import { index, integer, primaryKey, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema";
 
 export * from "./auth-schema";
@@ -49,4 +49,39 @@ export const playlistItem = sqliteTable(
     duration: text("duration"),
   },
   (table) => [primaryKey({ columns: [table.playlistId, table.videoId] })],
+);
+
+export const watchHistory = sqliteTable(
+  "watch_history",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    videoId: text("video_id").notNull(),
+    title: text("title").notNull(),
+    channel: text("channel").notNull(),
+    channelId: text("channel_id"),
+    thumbnail: text("thumbnail"),
+    duration: text("duration"),
+    positionSeconds: real("position_seconds").notNull(),
+    durationSeconds: real("duration_seconds").notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.videoId] }),
+    index("watch_history_user_updated_idx").on(table.userId, table.updatedAt),
+  ],
+);
+
+export const recentSearch = sqliteTable(
+  "recent_search",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    termKey: text("term_key").notNull(),
+    term: text("term").notNull(),
+    searchedAt: integer("searched_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.termKey] })],
 );

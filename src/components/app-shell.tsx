@@ -1,4 +1,12 @@
-import { Gear, Heart, House, MagnifyingGlass, SignIn, SignOut } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwise,
+  Gear,
+  Heart,
+  House,
+  MagnifyingGlass,
+  SignIn,
+  SignOut,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
@@ -12,6 +20,7 @@ import {
 import { PlayerProvider, type RepeatMode } from "../lib/player";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
+import { clearWatchProgress } from "../lib/watch-progress";
 import { PlayerDock } from "./player-dock";
 import { SettingsDialog } from "./settings-dialog";
 
@@ -185,10 +194,13 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   async function signOut() {
     await authClient.signOut();
+    clearWatchProgress();
     queryClient.setQueryData(["session"], null);
     queryClient.removeQueries({ queryKey: ["playlists"] });
     queryClient.removeQueries({ queryKey: ["playlist"] });
     queryClient.removeQueries({ queryKey: ["likes"] });
+    queryClient.removeQueries({ queryKey: ["history"] });
+    queryClient.removeQueries({ queryKey: ["recent-searches"] });
     navigate({ to: "/sign-in" });
   }
 
@@ -256,6 +268,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Heart size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Liked</span>
+            </Link>
+            <Link
+              to="/history"
+              activeProps={{ className: "bg-frame-active text-ink" }}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <ClockCounterClockwise size={18} weight="regular" aria-hidden />
+              <span className="hidden text-sm font-semibold wide:inline">History</span>
             </Link>
             {session && (
               <button

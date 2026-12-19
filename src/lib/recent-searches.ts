@@ -1,5 +1,17 @@
+import { queryOptions } from "@tanstack/react-query";
+import { request } from "./api";
+
 const key = "muse-recent-searches";
 const max = 8;
+
+export function addRecentTerm(terms: string[], term: string): string[] {
+  const clean = term.trim();
+  if (!clean) return terms;
+  return [
+    clean,
+    ...terms.filter((item) => item.toLowerCase() !== clean.toLowerCase()),
+  ].slice(0, max);
+}
 
 export function readRecentSearches(): string[] {
   try {
@@ -13,12 +25,7 @@ export function readRecentSearches(): string[] {
 }
 
 export function rememberSearch(term: string): string[] {
-  const clean = term.trim();
-  if (!clean) return readRecentSearches();
-  const next = [
-    clean,
-    ...readRecentSearches().filter((item) => item.toLowerCase() !== clean.toLowerCase()),
-  ].slice(0, max);
+  const next = addRecentTerm(readRecentSearches(), term);
   try {
     localStorage.setItem(key, JSON.stringify(next));
   } catch {
@@ -29,4 +36,19 @@ export function rememberSearch(term: string): string[] {
 
 export function clearRecentSearches() {
   localStorage.removeItem(key);
+}
+
+export const recentSearchesQuery = () =>
+  queryOptions({
+    queryKey: ["recent-searches"],
+    queryFn: async ({ signal }) => request<{ terms: string[] }>("/recent-searches", { signal }),
+    staleTime: 30_000,
+  });
+
+export async function addServerSearch(term: string) {
+  await request("/recent-searches", { method: "POST", body: JSON.stringify({ term }) });
+}
+
+export async function clearServerSearches() {
+  await request("/recent-searches", { method: "DELETE" });
 }
