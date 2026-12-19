@@ -52,3 +52,92 @@
 :root[data-theme="plum"] {
   --frame: light-dark(#d6c4de, #3d3046);
 }
+
+@layer components {
+  .player-range {
+    --range-fill: 0%;
+    --range-track: color-mix(in oklab, var(--ink) 18%, transparent);
+    --range-fill-color: var(--ink);
+    --range-track-size: 4px;
+    --range-thumb-size: 10px;
+    appearance: none;
+    height: 16px;
+    cursor: pointer;
+    background: transparent;
+    border-radius: 9999px;
+  }
+
+  .player-range-dark {
+    --range-track: rgb(255 255 255 / 22%);
+    --range-fill-color: rgb(255 255 255 / 90%);
+    --range-track-size: 3px;
+    --range-thumb-size: 9px;
+  }
+
+  .player-range:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  .player-range:focus-visible {
+    outline: 2px solid var(--range-fill-color);
+    outline-offset: 2px;
+  }
+
+  .player-range::-webkit-slider-runnable-track {
+    height: var(--range-track-size);
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      var(--range-fill-color) var(--range-fill),
+      var(--range-track) var(--range-fill)
+    );
+  }
+
+  .player-range::-webkit-slider-thumb {
+    appearance: none;
+    width: var(--range-thumb-size);
+    height: var(--range-thumb-size);
+    margin-top: calc((var(--range-track-size) - var(--range-thumb-size)) / 2);
+    border: 0;
+    border-radius: 9999px;
+    background: var(--range-fill-color);
+    transition: transform 150ms ease;
+  }
+
+  .player-range::-moz-range-track {
+    height: var(--range-track-size);
+    border-radius: 9999px;
+    background: linear-gradient(
+      to right,
+      var(--range-fill-color) var(--range-fill),
+      var(--range-track) var(--range-fill)
+    );
+  }
+
+  .player-range::-moz-range-thumb {
+    width: var(--range-thumb-size);
+    height: var(--range-thumb-size);
+    border: 0;
+    border-radius: 9999px;
+    background: var(--range-fill-color);
+    transition: transform 150ms ease;
+  }
+
+  .player-range:not(:disabled):hover::-webkit-slider-thumb,
+  .player-range:not(:disabled):focus-visible::-webkit-slider-thumb {
+    transform: scale(1.2);
+  }
+
+  .player-range:not(:disabled):hover::-moz-range-thumb,
+  .player-range:not(:disabled):focus-visible::-moz-range-thumb {
+    transform: scale(1.2);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .player-range::-webkit-slider-thumb,
+    .player-range::-moz-range-thumb {
+      transition: none;
+    }
+  }
+}
