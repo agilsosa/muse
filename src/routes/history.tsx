@@ -26,6 +26,7 @@ function HistoryPage() {
   const items = history.data?.pages.flatMap((page) => page.items) ?? [];
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [clearError, setClearError] = useState<string | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function remove(videoId: string, title: string) {
@@ -43,13 +44,14 @@ function HistoryPage() {
 
   async function clear() {
     setBusy("clear");
-    setError(null);
+    setClearError(null);
 
     try {
       await clearHistory(queryClient);
       setConfirmOpen(false);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not clear history.");
+      // Keep the dialog open: the alert renders inside it, so it is announced.
+      setClearError(cause instanceof Error ? cause.message : "Could not clear history.");
     } finally {
       setBusy(null);
     }
@@ -61,7 +63,13 @@ function HistoryPage() {
         <h1 className="font-serif text-4xl italic leading-tight">History</h1>
 
         {session && items.length > 0 && (
-          <AlertDialog.Root open={confirmOpen} onOpenChange={setConfirmOpen}>
+          <AlertDialog.Root
+            open={confirmOpen}
+            onOpenChange={(next) => {
+              setConfirmOpen(next);
+              if (!next) setClearError(null);
+            }}
+          >
             <AlertDialog.Trigger
               disabled={busy !== null}
               className="h-9 shrink-0 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -77,6 +85,11 @@ function HistoryPage() {
                 <AlertDialog.Description className="mt-2 text-ink-soft">
                   Every video leaves your history. This cannot be undone.
                 </AlertDialog.Description>
+                {clearError && (
+                  <p role="alert" className="mt-3 text-[13px] text-danger">
+                    {clearError}
+                  </p>
+                )}
                 <div className="mt-6 flex justify-end gap-2">
                   <AlertDialog.Close className="h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
                     Cancel
