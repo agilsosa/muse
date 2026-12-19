@@ -7,6 +7,7 @@ export type Playlist = {
   name: string;
   color: string;
   itemCount: number;
+  thumbnails: string[];
   saved?: number;
 };
 

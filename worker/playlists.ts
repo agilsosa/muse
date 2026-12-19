@@ -51,7 +51,8 @@ playlists.get("/", async (c) => {
     return c.json({ error: "Unknown video." }, 400);
   }
 
-  const rows = await drizzle(c.env.DB)
+  const db = drizzle(c.env.DB);
+  const rows = await db
     .select({
       id: playlist.id,
       name: playlist.name,
@@ -70,7 +71,35 @@ playlists.get("/", async (c) => {
     .groupBy(playlist.id)
     .orderBy(desc(playlist.createdAt));
 
-  return c.json({ playlists: rows });
+  const covers = new Map<string, string[]>();
+  if (rows.length > 0) {
+    const thumbs = await db.all<{ playlistId: string; thumbnail: string }>(sql`
+      select playlist_id as playlistId, thumbnail
+      from (
+        select
+          pi.playlist_id,
+          pi.thumbnail,
+          row_number() over (partition by pi.playlist_id order by pi.position asc) as rn
+        from ${playlistItem} pi
+        inner join ${playlist} p on p.id = pi.playlist_id
+        where p.user_id = ${userId}
+          and pi.thumbnail is not null
+          and pi.thumbnail != ''
+      )
+      where rn <= 4
+      order by playlist_id, rn
+    `);
+
+    for (const thumb of thumbs) {
+      const list = covers.get(thumb.playlistId) ?? [];
+      list.push(thumb.thumbnail);
+      covers.set(thumb.playlistId, list);
+    }
+  }
+
+  return c.json({
+    playlists: rows.map((row) => ({ ...row, thumbnails: covers.get(row.id) ?? [] })),
+  });
 });
 
 playlists.post("/", async (c) => {
@@ -94,7 +123,7 @@ playlists.post("/", async (c) => {
     })
     .returning();
 
-  return c.json({ playlist: { ...row, itemCount: 0 } }, 201);
+  return c.json({ playlist: { ...row, itemCount: 0, thumbnails: [] } }, 201);
 });
 
 playlists.get("/:id", async (c) => {

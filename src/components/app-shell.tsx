@@ -1,7 +1,6 @@
 import {
-  ClockCounterClockwise,
+  Books,
   Gear,
-  Heart,
   House,
   MagnifyingGlass,
   SignIn,
@@ -262,20 +261,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="hidden text-sm font-semibold wide:inline">Search</span>
             </Link>
             <Link
-              to="/liked"
+              to="/library"
               activeProps={{ className: "bg-frame-active text-ink" }}
               className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
             >
-              <Heart size={18} weight="regular" aria-hidden />
-              <span className="hidden text-sm font-semibold wide:inline">Liked</span>
-            </Link>
-            <Link
-              to="/history"
-              activeProps={{ className: "bg-frame-active text-ink" }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <ClockCounterClockwise size={18} weight="regular" aria-hidden />
-              <span className="hidden text-sm font-semibold wide:inline">History</span>
+              <Books size={18} weight="regular" aria-hidden />
+              <span className="hidden text-sm font-semibold wide:inline">Library</span>
             </Link>
             {session && (
               <button

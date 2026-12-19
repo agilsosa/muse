@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, DotsSixVertical, PencilSimple, Trash, X } from "@ph
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { PlaylistCover } from "../components/playlist-cover";
 import {
   deletePlaylist,
   playlistColors,
@@ -180,98 +181,110 @@ function PlaylistPage() {
 
   return (
     <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        {editing ? (
-          <form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-            <label htmlFor="playlist-name" className="sr-only">
-              Playlist name
-            </label>
-            <input
-              id="playlist-name"
-              value={draftName}
-              onChange={(event) => setDraftName(event.target.value)}
-              maxLength={60}
-              autoFocus
-              className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-3 font-serif text-3xl italic leading-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            />
-            <button type="submit" disabled={busy === "name" || draftName.trim().length === 0} className={textButton}>
-              Save
-            </button>
-            <button type="button" onClick={() => setEditing(false)} className={textButton}>
-              Cancel
-            </button>
-          </form>
-        ) : (
-          <h1 className="min-w-0 font-serif text-4xl italic leading-tight">
-            {playlist.data?.name ?? "Playlist"}
-          </h1>
+      <div className="flex items-start gap-4">
+        {playlist.data && (
+          <PlaylistCover
+            thumbnails={playlist.data.items.map((item) => item.thumbnail)}
+            color={playlist.data.color}
+            className="size-20 shrink-0 sm:size-24"
+          />
         )}
 
-        {playlist.data && !editing && (
-          <div className="ml-auto flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setDraftName(playlist.data?.name ?? "");
-                setEditing(true);
-                setConfirmingDelete(false);
-                setError(null);
-              }}
-              aria-label="Rename playlist"
-              className={iconButton}
-            >
-              <PencilSimple size={18} aria-hidden />
-            </button>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            {editing ? (
+              <form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+                <label htmlFor="playlist-name" className="sr-only">
+                  Playlist name
+                </label>
+                <input
+                  id="playlist-name"
+                  value={draftName}
+                  onChange={(event) => setDraftName(event.target.value)}
+                  maxLength={60}
+                  autoFocus
+                  className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-3 font-serif text-3xl italic leading-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                />
+                <button type="submit" disabled={busy === "name" || draftName.trim().length === 0} className={textButton}>
+                  Save
+                </button>
+                <button type="button" onClick={() => setEditing(false)} className={textButton}>
+                  Cancel
+                </button>
+              </form>
+            ) : (
+              <h1 className="min-w-0 font-serif text-4xl italic leading-tight">
+                {playlist.data?.name ?? "Playlist"}
+              </h1>
+            )}
 
-            {confirmingDelete ? (
-              <>
+            {playlist.data && !editing && (
+              <div className="ml-auto flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={remove}
-                  disabled={busy === "delete"}
-                  className="h-8 rounded-lg px-2.5 text-[13px] font-semibold text-danger transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  onClick={() => {
+                    setDraftName(playlist.data?.name ?? "");
+                    setEditing(true);
+                    setConfirmingDelete(false);
+                    setError(null);
+                  }}
+                  aria-label="Rename playlist"
+                  className={iconButton}
                 >
-                  Delete playlist
+                  <PencilSimple size={18} aria-hidden />
                 </button>
-                <button type="button" onClick={() => setConfirmingDelete(false)} className={textButton}>
-                  Keep
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(true)}
-                aria-label="Delete playlist"
-                className={iconButton}
-              >
-                <Trash size={18} aria-hidden />
-              </button>
+
+                {confirmingDelete ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={remove}
+                      disabled={busy === "delete"}
+                      className="h-8 rounded-lg px-2.5 text-[13px] font-semibold text-danger transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      Delete playlist
+                    </button>
+                    <button type="button" onClick={() => setConfirmingDelete(false)} className={textButton}>
+                      Keep
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingDelete(true)}
+                    aria-label="Delete playlist"
+                    className={iconButton}
+                  >
+                    <Trash size={18} aria-hidden />
+                  </button>
+                )}
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      {playlist.data && (
-        <div className="mt-2 flex flex-wrap items-center gap-3">
-          <p className="text-[13px] text-ink-soft">
-            {count === 0 ? "No videos yet" : `${count} ${count === 1 ? "video" : "videos"}`}
-          </p>
+          {playlist.data && (
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <p className="text-[13px] text-ink-soft">
+                {count === 0 ? "No videos yet" : `${count} ${count === 1 ? "video" : "videos"}`}
+              </p>
 
-          <div role="group" aria-label="Playlist color" className="flex items-center gap-1.5">
-            {playlistColors.map((color) => (
-              <button
-                key={color}
-                type="button"
-                aria-label={`${color} color`}
-                aria-pressed={playlist.data.color === color}
-                disabled={busy === "color"}
-                onClick={() => changeColor(color)}
-                className={`size-4 rounded-full ring-1 ring-ink/25 ring-inset transition-transform duration-150 hover:scale-110 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel ${playlistTone[color]}`}
-              />
-            ))}
-          </div>
+              <div role="group" aria-label="Playlist color" className="flex items-center gap-1.5">
+                {playlistColors.map((color) => (
+                  <button
+                    key={color}
+                    type="button"
+                    aria-label={`${color} color`}
+                    aria-pressed={playlist.data.color === color}
+                    disabled={busy === "color"}
+                    onClick={() => changeColor(color)}
+                    className={`size-4 rounded-full ring-1 ring-ink/25 ring-inset transition-transform duration-150 hover:scale-110 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel ${playlistTone[color]}`}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </div>
 
       <div className="mt-8 max-w-3xl flex-1">
         {playlist.isPending && (
