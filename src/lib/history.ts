@@ -69,7 +69,7 @@ export async function saveServerProgress(
         durationSeconds,
       }),
     });
-    await queryClient?.invalidateQueries({ queryKey: ["history"] });
+    await queryClient?.invalidateQueries({ queryKey: ["history", "latest"] });
   } catch (error) {
     // Progress is a nicety: a failed write must not interrupt playback.
     console.error("Could not save watch progress.", error);
