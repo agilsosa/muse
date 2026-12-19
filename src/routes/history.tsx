@@ -171,12 +171,15 @@ function HistoryPage() {
               const finished = item.durationSeconds > 0 && item.positionSeconds >= item.durationSeconds - 10;
 
               return (
-                <li key={item.videoId} className="flex items-center gap-1.5 py-4">
-                  <button
-                    type="button"
-                    onClick={() => play(historyToVideo(item), finished ? 0 : item.positionSeconds)}
-                    className="flex min-w-0 flex-1 cursor-pointer gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                  >
+                <li key={item.videoId} className="py-2">
+                  <div className="relative -mx-2 flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-ink/[0.04]">
+                    <button
+                      type="button"
+                      onClick={() => play(historyToVideo(item), finished ? 0 : item.positionSeconds)}
+                      aria-label={`${finished ? "Play" : "Resume"} ${item.title}`}
+                      className="absolute inset-0 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    />
+
                     {item.thumbnail ? (
                       <img
                         src={item.thumbnail}
@@ -190,33 +193,37 @@ function HistoryPage() {
                       <span className="block aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
                     )}
                     <span className="min-w-0 flex-1 self-center">
-                      <span className="line-clamp-2 block text-sm font-semibold">{item.title}</span>
-                      <span className="mt-1 block truncate text-[13px] text-ink-soft">{item.channel}</span>
+                      <span className="line-clamp-1 block text-sm font-semibold leading-5 sm:line-clamp-2">
+                        {item.title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[13px] leading-4 text-ink-soft">
+                        {item.channel}
+                      </span>
                       {item.durationSeconds > 0 && (
-                        <>
+                        <span className="mt-1.5 flex items-center gap-2">
                           <progress
                             aria-label={`Watch progress for ${item.title}`}
                             value={item.positionSeconds}
                             max={item.durationSeconds}
-                            className="mt-2 h-1 w-full accent-ink"
+                            className="h-1 min-w-0 flex-1 accent-ink"
                           />
-                          <span className="mt-1 block text-[12px] tabular-nums text-ink-soft">
+                          <span className="shrink-0 text-[12px] leading-4 tabular-nums text-ink-soft">
                             {clock(item.positionSeconds)} of {clock(item.durationSeconds)}
                           </span>
-                        </>
+                        </span>
                       )}
                     </span>
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => remove(item.videoId, item.title)}
-                    disabled={busy === item.videoId}
-                    aria-label={`Remove ${item.title} from history`}
-                    className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                  >
-                    <X size={16} aria-hidden />
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => remove(item.videoId, item.title)}
+                      disabled={busy === item.videoId}
+                      aria-label={`Remove ${item.title} from history`}
+                      className="relative z-10 grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    >
+                      <X size={16} aria-hidden />
+                    </button>
+                  </div>
                 </li>
               );
             })}

@@ -95,12 +95,15 @@ function LikedPage() {
         <div className="mt-8 max-w-3xl flex-1">
           <ul aria-label="Liked videos" className="divide-y divide-line">
             {items.map((item) => (
-              <li key={item.videoId} className="flex items-center gap-1.5 py-4">
-                <button
-                  type="button"
-                  onClick={() => play(toVideo(item))}
-                  className="flex min-w-0 flex-1 cursor-pointer gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
+              <li key={item.videoId} className="py-2">
+                <div className="relative -mx-2 flex cursor-pointer items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-ink/[0.04]">
+                  <button
+                    type="button"
+                    onClick={() => play(toVideo(item))}
+                    aria-label={`Play ${item.title}`}
+                    className="absolute inset-0 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  />
+
                   {item.thumbnail ? (
                     <img
                       src={item.thumbnail}
@@ -113,24 +116,24 @@ function LikedPage() {
                   ) : (
                     <span className="block aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
                   )}
-                  <span className="min-w-0 self-center">
+                  <span className="min-w-0 flex-1 self-center">
                     <span className="line-clamp-2 block text-sm font-semibold">{item.title}</span>
                     <span className="mt-1 block truncate text-[13px] text-ink-soft">
                       {item.channel}
                       {item.duration && <span> · {item.duration}</span>}
                     </span>
                   </span>
-                </button>
 
-                <button
-                  type="button"
-                  onClick={() => remove(item.videoId, item.title)}
-                  disabled={busy === item.videoId}
-                  aria-label={`Remove ${item.title} from likes`}
-                  className="grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  <X size={16} aria-hidden />
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => remove(item.videoId, item.title)}
+                    disabled={busy === item.videoId}
+                    aria-label={`Remove ${item.title} from likes`}
+                    className="relative z-10 grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  >
+                    <X size={16} aria-hidden />
+                  </button>
+                </div>
               </li>
             ))}
           </ul>

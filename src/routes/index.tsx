@@ -26,12 +26,12 @@ function CompactCard({ video }: { video: ReturnType<typeof toVideo> }) {
   const { play } = usePlayer();
 
   return (
-    <li className="w-56 shrink-0">
+    <li className="w-60 shrink-0">
       <button
         type="button"
         onClick={() => play(video)}
         aria-label={`Play ${video.title}`}
-        className="block w-full cursor-pointer rounded-lg transition-opacity duration-150 hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="flex h-full w-full cursor-pointer flex-col rounded-lg p-2 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
       >
         {video.thumbnail ? (
           <img
@@ -43,14 +43,14 @@ function CompactCard({ video }: { video: ReturnType<typeof toVideo> }) {
             className="aspect-video w-full rounded-lg bg-line object-cover"
           />
         ) : (
-          <div className="aspect-video w-full rounded-lg bg-line" />
+          <span className="block aspect-video w-full rounded-lg bg-line" />
         )}
+        <span className="mt-2 line-clamp-2 w-full text-[13px] font-semibold">{video.title}</span>
+        <span className="mt-1 w-full truncate text-[12px] text-ink-soft">
+          {video.channel}
+          {video.duration && <span> · {video.duration}</span>}
+        </span>
       </button>
-      <p className="mt-2 line-clamp-2 text-[13px] font-semibold">{video.title}</p>
-      <p className="mt-1 truncate text-[12px] text-ink-soft">
-        {video.channel}
-        {video.duration && <span> · {video.duration}</span>}
-      </p>
     </li>
   );
 }
@@ -155,7 +155,7 @@ function Home() {
           )}
 
           {recent.length > 0 && (
-            <ul aria-label="Recently liked videos" className="mt-2 flex gap-3 overflow-x-auto pb-1">
+            <ul aria-label="Recently liked videos" className="-mx-2 mt-2 flex overflow-x-auto pb-1">
               {recent.map((video) => (
                 <CompactCard key={video.videoId} video={toVideo(video)} />
               ))}
