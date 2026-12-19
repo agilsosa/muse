@@ -1,5 +1,6 @@
 import { Popover } from "@base-ui/react/popover";
-import { X } from "@phosphor-icons/react";
+import { Select } from "@base-ui/react/select";
+import { CaretDown, Check, X } from "@phosphor-icons/react";
 import type {
   SearchDateFilter,
   SearchDurationFilter,
@@ -15,16 +16,15 @@ import {
   searchFeatureLabels,
 } from "../lib/search-filters";
 
-const selectClass =
-  "h-8 rounded-lg border border-line bg-transparent px-2 text-[13px] text-ink transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+type Option<T extends string> = { value: T; label: string };
 
-const typeOptions: { value: SearchTypeFilter; label: string }[] = [
+const typeOptions: Option<SearchTypeFilter>[] = [
   { value: "all", label: "All" },
   { value: "video", label: "Videos" },
   { value: "channel", label: "Channels" },
 ];
 
-const dateOptions: { value: SearchDateFilter; label: string }[] = [
+const dateOptions: Option<SearchDateFilter>[] = [
   { value: "any", label: "Any time" },
   { value: "today", label: "Today" },
   { value: "week", label: "This week" },
@@ -32,17 +32,69 @@ const dateOptions: { value: SearchDateFilter; label: string }[] = [
   { value: "year", label: "This year" },
 ];
 
-const durationOptions: { value: SearchDurationFilter; label: string }[] = [
+const durationOptions: Option<SearchDurationFilter>[] = [
   { value: "any", label: "Any length" },
   { value: "short", label: "Under 3 min" },
   { value: "medium", label: "3–20 min" },
   { value: "long", label: "Over 20 min" },
 ];
 
-const sortOptions: { value: SearchSortFilter; label: string }[] = [
+const sortOptions: Option<SearchSortFilter>[] = [
   { value: "relevance", label: "Relevance" },
   { value: "popularity", label: "Popularity" },
 ];
+
+function FilterSelect<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly Option<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <Select.Root
+      items={options}
+      value={value}
+      onValueChange={(next) => {
+        if (next !== null && next !== value) onChange(next);
+      }}
+    >
+      <div className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+        <Select.Label>{label}</Select.Label>
+        <Select.Trigger className="flex h-8 min-w-24 items-center justify-between gap-2 rounded-lg border border-line bg-transparent pl-2 pr-1.5 text-left text-[13px] text-ink transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-popup-open:bg-ink/5">
+          <Select.Value />
+          <Select.Icon className="flex text-ink-soft">
+            <CaretDown size={12} aria-hidden />
+          </Select.Icon>
+        </Select.Trigger>
+      </div>
+      <Select.Portal>
+        <Select.Positioner sideOffset={6} align="start" className="z-50">
+          <Select.Popup className="min-w-[var(--anchor-width)] rounded-xl border border-line bg-panel p-1 text-ink transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+            <Select.List>
+              {options.map((option) => (
+                <Select.Item
+                  key={option.value}
+                  value={option.value}
+                  className="flex cursor-default items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] outline-none data-highlighted:bg-ink/5 data-selected:font-semibold"
+                >
+                  <Select.ItemText>{option.label}</Select.ItemText>
+                  <Select.ItemIndicator className="flex text-ink-soft">
+                    <Check size={12} aria-hidden />
+                  </Select.ItemIndicator>
+                </Select.Item>
+              ))}
+            </Select.List>
+          </Select.Popup>
+        </Select.Positioner>
+      </Select.Portal>
+    </Select.Root>
+  );
+}
 
 export function SearchFiltersBar({
   value,
@@ -66,73 +118,33 @@ export function SearchFiltersBar({
       aria-label="Search filters"
       className="mt-3 flex flex-wrap items-center gap-2"
     >
-      <label className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-        Type
-        <select
-          value={value.type}
-          onChange={(event) =>
-            onChange({ ...value, type: event.target.value as SearchTypeFilter })
-          }
-          className={selectClass}
-        >
-          {typeOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterSelect
+        label="Type"
+        value={value.type}
+        options={typeOptions}
+        onChange={(next) => onChange({ ...value, type: next })}
+      />
 
-      <label className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-        Date
-        <select
-          value={value.date}
-          onChange={(event) =>
-            onChange({ ...value, date: event.target.value as SearchDateFilter })
-          }
-          className={selectClass}
-        >
-          {dateOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterSelect
+        label="Date"
+        value={value.date}
+        options={dateOptions}
+        onChange={(next) => onChange({ ...value, date: next })}
+      />
 
-      <label className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-        Duration
-        <select
-          value={value.duration}
-          onChange={(event) =>
-            onChange({ ...value, duration: event.target.value as SearchDurationFilter })
-          }
-          className={selectClass}
-        >
-          {durationOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterSelect
+        label="Duration"
+        value={value.duration}
+        options={durationOptions}
+        onChange={(next) => onChange({ ...value, duration: next })}
+      />
 
-      <label className="flex items-center gap-1.5 text-[13px] text-ink-soft">
-        Sort
-        <select
-          value={value.sort}
-          onChange={(event) =>
-            onChange({ ...value, sort: event.target.value as SearchSortFilter })
-          }
-          className={selectClass}
-        >
-          {sortOptions.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterSelect
+        label="Sort"
+        value={value.sort}
+        options={sortOptions}
+        onChange={(next) => onChange({ ...value, sort: next })}
+      />
 
       <Popover.Root>
         <Popover.Trigger className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
