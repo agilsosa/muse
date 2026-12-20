@@ -40,6 +40,17 @@ function parsePresenceVideo(videoJson: string | null): Video | null {
   }
 }
 
+function safeDisplayUsername(
+  username: string | null,
+  displayUsername: string | null,
+): string | null {
+  if (!username) return null;
+  if (displayUsername && displayUsername.toLowerCase() === username) {
+    return displayUsername;
+  }
+  return username;
+}
+
 function toPersonSummary(row: {
   id: string;
   name: string;
@@ -49,7 +60,7 @@ function toPersonSummary(row: {
   return {
     id: row.id,
     name: row.name,
-    username: row.displayUsername ?? row.username ?? "",
+    username: safeDisplayUsername(row.username, row.displayUsername) ?? "",
   };
 }
 
@@ -241,7 +252,7 @@ friends.get("/", async (c) => {
 
   const meRow = meRows[0];
   const response: FriendsResponse = {
-    username: meRow?.username ? (meRow.displayUsername ?? meRow.username) : null,
+    username: meRow ? safeDisplayUsername(meRow.username, meRow.displayUsername) : null,
     friends: friendSummaries,
     incomingFriendRequests,
     outgoingFriendRequests,
@@ -541,22 +552,39 @@ friends.post("/room-requests", async (c) => {
   }
 
   const id = crypto.randomUUID();
-  const expiresAt = new Date(nowMs + ROOM_REQUEST_TTL_MS);
+  const expiresAtMs = nowMs + ROOM_REQUEST_TTL_MS;
 
-  await db.insert(roomRequest).values({
-    id,
-    fromUserId: meId,
-    toUserId: friendId,
-    source,
-    createdAt: now,
-    expiresAt,
-  });
+  const insertResult = await c.env.DB.prepare(
+    `INSERT INTO room_request (id, from_user_id, to_user_id, source, created_at, expires_at)
+     SELECT ?, ?, ?, ?, ?, ?
+     WHERE NOT EXISTS (
+       SELECT 1 FROM room_request
+       WHERE from_user_id = ?
+         AND ((room_id IS NULL AND expires_at > ?) OR (room_id IS NOT NULL AND accepted_at > ?))
+     )`,
+  )
+    .bind(
+      id,
+      meId,
+      friendId,
+      source,
+      nowMs,
+      expiresAtMs,
+      meId,
+      nowMs,
+      nowMs - ROOM_REQUEST_ACCEPTED_MS,
+    )
+    .run();
+
+  if ((insertResult.meta?.changes ?? 0) === 0) {
+    return c.json({ error: "You already have a room request waiting." }, 409);
+  }
 
   const request: OutgoingRoomRequest = {
     id,
     to: toPersonSummary(friendRow),
     source,
-    expiresAt: expiresAt.getTime(),
+    expiresAt: expiresAtMs,
     roomId: null,
   };
 
@@ -662,21 +690,25 @@ friends.post("/room-requests/:id/accept", async (c) => {
     return c.json({ error: "Could not start a room. Try again." }, 500);
   }
 
-  await db.batch([
-    db
-      .update(roomRequest)
-      .set({ roomId, acceptedAt: now })
-      .where(eq(roomRequest.id, row.id)),
-    db
-      .delete(roomRequest)
-      .where(
-        and(
-          eq(roomRequest.toUserId, meId),
-          ne(roomRequest.id, row.id),
-          isNull(roomRequest.roomId),
-        ),
-      ),
+  const [updateResult] = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `UPDATE room_request
+       SET room_id = ?, accepted_at = ?
+       WHERE id = ? AND to_user_id = ? AND room_id IS NULL AND expires_at > ?`,
+    ).bind(roomId, nowMs, row.id, meId, nowMs),
+    c.env.DB.prepare(
+      `DELETE FROM room_request
+       WHERE to_user_id = ? AND id != ? AND room_id IS NULL
+         AND EXISTS (SELECT 1 FROM room_request WHERE id = ? AND room_id = ?)`,
+    ).bind(meId, row.id, row.id, roomId),
   ]);
+
+  if ((updateResult?.meta?.changes ?? 0) === 0) {
+    await c.env.ROOM.getByName(roomId)
+      .closeByHost(row.fromUserId)
+      .catch(() => {});
+    return c.json({ error: "That request was already handled." }, 409);
+  }
 
   return c.json({ roomId }, 200);
 });

@@ -217,11 +217,11 @@ function AppShellContent({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
-    leaveRoom();
     await clearPresence();
     await authClient.signOut();
-    clearWatchProgress();
     queryClient.setQueryData(["session"], null);
+    leaveRoom();
+    clearWatchProgress();
     queryClient.removeQueries({ queryKey: ["playlists"] });
     queryClient.removeQueries({ queryKey: ["playlist"] });
     queryClient.removeQueries({ queryKey: ["likes"] });
@@ -252,7 +252,6 @@ function AppShellContent({ children }: { children: ReactNode }) {
         }}
       >
         <div className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 wide:grid-cols-[220px_minmax(0,1fr)] wide:grid-rows-1">
-          {inRoom && <RoomDock />}
           {!inRoom && soloDockVisible && (
             <PlayerDock video={video!} resumeAt={resumeAt} onClose={() => setVideo(null)} />
           )}
@@ -423,16 +422,19 @@ function AppShellContent({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <main
-          className={`order-2 min-h-0 overflow-y-auto rounded-xl bg-panel ${
-            roomFullPage ? "hidden" : ""
-          }`}
-        >
-          {children}
-        </main>
+        <div className="order-2 flex min-h-0 flex-col gap-2">
+          <RoomRequestAlerts />
+          {inRoom && <RoomDock />}
+          <main
+            className={`min-h-0 flex-1 overflow-y-auto rounded-xl bg-panel ${
+              roomFullPage ? "hidden" : ""
+            }`}
+          >
+            {children}
+          </main>
+        </div>
         </div>
 
-        <RoomRequestAlerts />
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       </PlayerProvider>
     </div>

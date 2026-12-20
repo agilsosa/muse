@@ -33,9 +33,11 @@ export function RoomRequestAlerts() {
       if (!ackedRef.current.has(id)) {
         ackedRef.current.add(id);
         void deleteRoomRequest(id)
-          .catch(() => {})
-          .finally(() => {
+          .then(() => {
             void queryClient.invalidateQueries({ queryKey: ["friends"] });
+          })
+          .catch(() => {
+            ackedRef.current.delete(id);
           });
       }
       return;
@@ -53,20 +55,20 @@ export function RoomRequestAlerts() {
 
   if (!current) return null;
 
-  const isPending = pendingId === current.id;
+  const isPending = pendingId !== null;
   const errorMessage = errorState?.id === current.id ? errorState.message : null;
 
   async function handleAccept(id: string) {
+    if (pendingId !== null) return;
     setPendingId(id);
     setErrorState(null);
-    setHiddenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
     try {
       const { roomId } = await acceptRoomRequest(id);
+      setHiddenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
       await queryClient.invalidateQueries({ queryKey: ["friends"] });
       void navigate({ to: "/rooms/$id", params: { id: roomId } });
     } catch (cause) {
-      setHiddenIds((prev) => prev.filter((item) => item !== id));
       setErrorState({
         id,
         message: cause instanceof Error ? cause.message : "Could not accept request.",
@@ -78,15 +80,15 @@ export function RoomRequestAlerts() {
   }
 
   async function handleDecline(id: string) {
+    if (pendingId !== null) return;
     setPendingId(id);
     setErrorState(null);
-    setHiddenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
 
     try {
       await deleteRoomRequest(id);
+      setHiddenIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
       await queryClient.invalidateQueries({ queryKey: ["friends"] });
     } catch (cause) {
-      setHiddenIds((prev) => prev.filter((item) => item !== id));
       setErrorState({
         id,
         message: cause instanceof Error ? cause.message : "Could not decline request.",
@@ -100,7 +102,7 @@ export function RoomRequestAlerts() {
     <aside
       role="region"
       aria-label="Room invitation"
-      className="fixed bottom-20 left-2 right-2 z-50 rounded-xl border border-line bg-panel px-4 py-3 text-ink transition-opacity duration-150 wide:bottom-auto wide:left-1/2 wide:right-auto wide:top-4 wide:w-[26rem] wide:-translate-x-1/2"
+      className="shrink-0 rounded-xl border border-line bg-panel px-4 py-3 text-ink"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1">

@@ -9,7 +9,8 @@ export const auth = betterAuth({
     username({
       minUsernameLength: 3,
       maxUsernameLength: 24,
-      usernameValidator: (value) => /^[A-Za-z0-9_]+$/.test(value),
+      usernameValidator: (value) => /^[A-Za-z0-9_]{3,24}$/.test(value),
+      displayUsernameValidator: (value) => /^[A-Za-z0-9_]{3,24}$/.test(value),
     }),
   ],
 });

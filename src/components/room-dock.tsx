@@ -794,7 +794,7 @@ export function RoomDock() {
             : session.error ?? "Room ended.";
 
   const rootClass = onRoomPage
-    ? "order-2 flex min-h-0 flex-col overflow-hidden rounded-xl bg-panel"
+    ? "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl bg-panel"
     : expanded
       ? "fixed left-2 right-2 bottom-16 z-40 flex max-h-[calc(100dvh_-_5rem)] flex-col overflow-y-auto rounded-xl border border-line bg-panel wide:bottom-4 wide:left-auto wide:right-4 wide:w-[380px] wide:max-h-[calc(100dvh_-_2rem)]"
       : "fixed right-2 bottom-16 z-40 flex w-44 flex-col overflow-hidden rounded-xl border border-line bg-panel wide:bottom-4 wide:right-4 wide:w-56";
