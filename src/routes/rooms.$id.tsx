@@ -9,6 +9,7 @@ import { RoomPanel } from "../components/room-panel";
 import { SaveToPlaylist } from "../components/save-to-playlist";
 import { StageControls } from "../components/stage-controls";
 import { Badge, Button } from "../components/ui";
+import { usePlayerSession } from "../lib/player-session";
 import type { RoomConnectionStatus } from "../lib/room-connection";
 import { useRoomSession } from "../lib/room-session";
 import { endRoom } from "../lib/rooms";
@@ -22,6 +23,7 @@ function statusLabel(status: RoomConnectionStatus) {
 function RoomPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { close } = usePlayerSession();
   const {
     activeRoomId,
     status: sessionStatus,
@@ -56,6 +58,7 @@ function RoomPage() {
 
   function goHome() {
     leaveRoom();
+    close();
     navigate({ to: "/" });
   }
 
@@ -77,6 +80,7 @@ function RoomPage() {
     try {
       await endRoom(room.id);
       leaveRoom();
+      close();
       navigate({ to: "/" });
     } catch (cause) {
       setEndError(cause instanceof Error ? cause.message : "Could not end the room. Try again.");

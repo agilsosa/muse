@@ -56,6 +56,22 @@ function Wordmark() {
   );
 }
 
+function useIsWideViewport() {
+  const [isWide, setIsWide] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 900px)").matches : true,
+  );
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 900px)");
+    const onChange = () => setIsWide(media.matches);
+    onChange();
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  return isWide;
+}
+
 function MobileMiniBar() {
   const { video, inRoom, canControl, player, togglePlayback, close } = usePlayerSession();
   const { room, leaveRoom } = useRoomSession();
@@ -110,7 +126,10 @@ function MobileMiniBar() {
         </IconButton>
         <IconButton
           size="sm"
-          onClick={() => (inRoom ? leaveRoom() : close())}
+          onClick={() => {
+            if (inRoom) leaveRoom();
+            close();
+          }}
           aria-label={inRoom ? "Leave room" : "Close player"}
         >
           {inRoom ? <DoorOpen size={14} aria-hidden /> : <X size={14} aria-hidden />}
@@ -152,9 +171,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     retry: false,
   });
 
+  const isWide = useIsWideViewport();
   const collapsed = preferences.sidebarCollapsed;
   const onStageRoute = pathname.startsWith("/rooms/") || pathname.startsWith("/watch");
-  const showMobileMini = Boolean(video) && !onStageRoute;
+  const showMobileMini = !isWide && Boolean(video) && !onStageRoute;
 
   usePresenceHeartbeat({ video, inRoom });
 

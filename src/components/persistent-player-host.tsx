@@ -148,8 +148,9 @@ export function PersistentPlayerHost() {
   if (!video) return null;
 
   const isFullscreen = player.fullscreen;
-  const isDockedToSlot = !isFullscreen && Boolean(slotElement && slotRect);
-  const isDesktopMini = !isFullscreen && !slotElement;
+  const isDockedToSlot =
+    !isFullscreen && Boolean(slotElement && slotRect && slotRect.width > 0 && slotRect.height > 0);
+  const isDesktopMini = !isFullscreen && !isDockedToSlot;
 
   const queueControls =
     !inRoom && queue
@@ -186,9 +187,8 @@ export function PersistentPlayerHost() {
   function handleDismiss() {
     if (inRoom) {
       roomSession.leaveRoom();
-    } else {
-      close();
     }
+    close();
   }
 
   function handleExpand() {
