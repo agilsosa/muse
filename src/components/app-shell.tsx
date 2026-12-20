@@ -363,6 +363,11 @@ function AppShellContent({ children }: { children: ReactNode }) {
                       <Menu.Popup className="min-w-52 rounded-xl border border-line bg-panel p-1 text-ink transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
                         <div className="px-2.5 py-2">
                           <p className="truncate text-[13px] font-semibold">{session.user.name}</p>
+                          {(session.user.displayUsername ?? session.user.username) && (
+                            <p className="truncate text-[12px] text-ink-soft">
+                              @{session.user.displayUsername ?? session.user.username}
+                            </p>
+                          )}
                           <p className="truncate text-[11px] text-ink-soft">
                             {session.user.email}
                           </p>

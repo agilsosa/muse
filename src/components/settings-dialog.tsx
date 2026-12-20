@@ -4,7 +4,7 @@ import { Moon, Sun, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { authClient } from "../lib/auth";
+import { authClient, mapUsernameError } from "../lib/auth";
 import { useSession } from "../lib/session";
 import { saveTheme, themes, type Mode, type Theme } from "../lib/theme";
 
@@ -70,7 +70,17 @@ function AppearanceSection() {
   );
 }
 
-function ProfileSection({ name, email }: { name: string; email: string }) {
+function ProfileSection({
+  name,
+  email,
+  username,
+  displayUsername,
+}: {
+  name: string;
+  email: string;
+  username?: string | null;
+  displayUsername?: string | null;
+}) {
   const queryClient = useQueryClient();
   const [value, setValue] = useState(name);
   const [saved, setSaved] = useState(name);
@@ -78,8 +88,19 @@ function ProfileSection({ name, email }: { name: string; email: string }) {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const initialUsername = displayUsername ?? username ?? "";
+  const [usernameValue, setUsernameValue] = useState(initialUsername);
+  const [savedUsername, setSavedUsername] = useState(initialUsername);
+  const [usernamePending, setUsernamePending] = useState(false);
+  const [usernameMessage, setUsernameMessage] = useState<string | null>(null);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+
   const trimmed = value.trim();
   const disabled = pending || trimmed.length === 0 || trimmed === saved;
+
+  const trimmedUsername = usernameValue.trim();
+  const usernameDisabled =
+    usernamePending || trimmedUsername.length === 0 || trimmedUsername === savedUsername;
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,47 +123,134 @@ function ProfileSection({ name, email }: { name: string; email: string }) {
     }
   }
 
-  return (
-    <section>
-      <form onSubmit={save} className="flex flex-col gap-2">
-        <label htmlFor="display-name" className="text-sm font-semibold">
-          Display name
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="display-name"
-            value={value}
-            onChange={(event) => setValue(event.target.value)}
-            maxLength={60}
-            autoComplete="name"
-            className="h-9 w-64 min-w-0 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          />
-          <button
-            type="submit"
-            disabled={disabled}
-            className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
-            Save name
-          </button>
-        </div>
-      </form>
+  async function saveUsername(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (usernameDisabled) return;
 
-      <p className="mt-3 text-[13px] text-ink-soft">
+    if (!/^[A-Za-z0-9_]{3,24}$/.test(trimmedUsername)) {
+      setUsernameError("Use 3 to 24 letters, numbers, or underscores.");
+      setUsernameMessage(null);
+      return;
+    }
+
+    setUsernamePending(true);
+    setUsernameMessage(null);
+    setUsernameError(null);
+
+    try {
+      const result = await authClient.updateUser({
+        username: trimmedUsername.toLowerCase(),
+        displayUsername: trimmedUsername,
+      });
+      if (result.error) {
+        const mapped = mapUsernameError(result.error.message, result.error.code);
+        throw new Error(mapped ?? result.error.message ?? "Could not save your username.");
+      }
+      setSavedUsername(trimmedUsername);
+      setUsernameMessage("Username saved.");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["session"] }),
+        queryClient.invalidateQueries({ queryKey: ["friends"] }),
+      ]);
+    } catch (cause) {
+      setUsernameError(
+        cause instanceof Error ? cause.message : "Could not save your username.",
+      );
+    } finally {
+      setUsernamePending(false);
+    }
+  }
+
+  return (
+    <section className="flex flex-col gap-6">
+      <div>
+        <form onSubmit={save} className="flex flex-col gap-2">
+          <label htmlFor="display-name" className="text-sm font-semibold">
+            Display name
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="display-name"
+              value={value}
+              onChange={(event) => setValue(event.target.value)}
+              maxLength={60}
+              autoComplete="name"
+              className="h-9 w-64 min-w-0 max-w-full rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            />
+            <button
+              type="submit"
+              disabled={disabled}
+              className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Save name
+            </button>
+          </div>
+        </form>
+
+        {message && (
+          <p role="status" className="mt-2 text-[13px] text-ink-soft">
+            {message}
+          </p>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-2 text-[13px] text-danger">
+            {error}
+          </p>
+        )}
+      </div>
+
+      <div>
+        <form onSubmit={saveUsername} className="flex flex-col gap-2">
+          <label htmlFor="profile-username" className="text-sm font-semibold">
+            Username
+          </label>
+          <div className="flex gap-2">
+            <div className="flex h-9 w-64 min-w-0 max-w-full items-center rounded-lg border border-line bg-transparent px-3 text-sm transition-colors duration-150 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ink">
+              <span aria-hidden className="select-none text-ink-soft">
+                @
+              </span>
+              <input
+                id="profile-username"
+                value={usernameValue}
+                onChange={(event) => setUsernameValue(event.target.value)}
+                minLength={3}
+                maxLength={24}
+                autoComplete="username"
+                className="min-w-0 flex-1 bg-transparent pl-0.5 text-sm outline-none"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={usernameDisabled}
+              className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Save username
+            </button>
+          </div>
+        </form>
+
+        <p className="mt-2 text-[13px] text-ink-soft">
+          Friends use your username to find and add you.
+        </p>
+
+        {usernameMessage && (
+          <p role="status" className="mt-2 text-[13px] text-ink-soft">
+            {usernameMessage}
+          </p>
+        )}
+
+        {usernameError && (
+          <p role="alert" className="mt-2 text-[13px] text-danger">
+            {usernameError}
+          </p>
+        )}
+      </div>
+
+      <p className="text-[13px] text-ink-soft">
         {email}
         <span className="block">Email changes need email delivery, which muse does not have yet.</span>
       </p>
-
-      {message && (
-        <p role="status" className="mt-2 text-[13px] text-ink-soft">
-          {message}
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="mt-2 text-[13px] text-danger">
-          {error}
-        </p>
-      )}
     </section>
   );
 }
@@ -470,7 +578,12 @@ function SettingsBody({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8">
         <Tabs.Panel value="profile">
-          <ProfileSection name={session.user.name} email={session.user.email} />
+          <ProfileSection
+            name={session.user.name}
+            email={session.user.email}
+            username={session.user.username}
+            displayUsername={session.user.displayUsername}
+          />
         </Tabs.Panel>
         <Tabs.Panel value="appearance">
           <AppearanceSection />

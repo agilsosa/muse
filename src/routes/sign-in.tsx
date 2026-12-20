@@ -2,7 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { frameSurface } from "../components/app-shell";
-import { authClient } from "../lib/auth";
+import { authClient, mapUsernameError } from "../lib/auth";
 
 function SignIn() {
   const navigate = useNavigate();
@@ -17,18 +17,29 @@ function SignIn() {
     const email = String(form.get("email") ?? "");
     const password = String(form.get("password") ?? "");
     const name = String(form.get("name") ?? "");
+    const username = String(form.get("username") ?? "").trim();
 
     setPending(true);
     setError(null);
 
     const result = creating
-      ? await authClient.signUp.email({ name, email, password })
+      ? await authClient.signUp.email({
+          name,
+          email,
+          password,
+          username,
+          displayUsername: username,
+        })
       : await authClient.signIn.email({ email, password });
 
     setPending(false);
 
     if (result.error) {
-      setError(result.error.message ?? "Something went wrong. Try again.");
+      setError(
+        mapUsernameError(result.error.message, result.error.code) ??
+          result.error.message ??
+          "Something went wrong. Try again.",
+      );
       return;
     }
 
@@ -55,10 +66,27 @@ function SignIn() {
 
             <form className="mt-8 flex flex-col gap-4" onSubmit={submit}>
               {creating && (
-                <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-                  Name
-                  <input className={field} type="text" name="name" autoComplete="name" required />
-                </label>
+                <>
+                  <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+                    Name
+                    <input className={field} type="text" name="name" autoComplete="name" required />
+                  </label>
+
+                  <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+                    Username
+                    <input
+                      className={field}
+                      type="text"
+                      name="username"
+                      autoComplete="username"
+                      minLength={3}
+                      maxLength={24}
+                      pattern="[A-Za-z0-9_]{3,24}"
+                      title="Use 3 to 24 letters, numbers, or underscores."
+                      required
+                    />
+                  </label>
+                </>
               )}
 
               <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
