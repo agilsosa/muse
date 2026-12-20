@@ -85,3 +85,46 @@ export const recentSearch = sqliteTable(
   },
   (table) => [primaryKey({ columns: [table.userId, table.termKey] })],
 );
+
+export const friendship = sqliteTable(
+  "friendship",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    friendId: text("friend_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.friendId] }),
+    index("friendship_friendId_idx").on(table.friendId),
+  ],
+);
+
+export const friendRequest = sqliteTable(
+  "friend_request",
+  {
+    fromUserId: text("from_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toUserId: text("to_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.fromUserId, table.toUserId] }),
+    index("friend_request_toUserId_idx").on(table.toUserId),
+  ],
+);
+
+export const userPresence = sqliteTable("user_presence", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  videoJson: text("video_json"),
+  inRoom: integer("in_room", { mode: "boolean" }).notNull().default(false),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});

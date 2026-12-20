@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
 import { channels } from "./channels";
+import { friends } from "./friends";
 import { history } from "./history";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
@@ -52,6 +53,7 @@ app.route("/likes", likes);
 app.route("/history", history);
 app.route("/recent-searches", recentSearches);
 app.route("/channels", channels);
+app.route("/friends", friends);
 app.route("/rooms", rooms);
 
 app.get("/search/suggest", async (c) => {
