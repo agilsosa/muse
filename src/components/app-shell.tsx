@@ -1,5 +1,7 @@
+import { Menu } from "@base-ui/react/menu";
 import {
   Books,
+  CaretDown,
   Gear,
   House,
   MagnifyingGlass,
@@ -291,17 +293,6 @@ function AppShellContent({ children }: { children: ReactNode }) {
               <Books size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Library</span>
             </Link>
-            {session && (
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                aria-label="Settings"
-                className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                <Gear size={18} weight="regular" aria-hidden />
-                <span className="hidden text-sm font-semibold wide:inline">Settings</span>
-              </button>
-            )}
           </nav>
 
           <div className="mt-8 hidden wide:block">
@@ -351,20 +342,60 @@ function AppShellContent({ children }: { children: ReactNode }) {
           <div className="ml-auto flex items-center gap-3 wide:ml-0 wide:mt-auto wide:flex-col wide:items-stretch wide:gap-4 wide:border-t wide:border-line wide:pt-4">
             <div className="flex items-center gap-3 wide:order-first">
               {session ? (
-                <>
-                  <div className="hidden min-w-0 wide:block">
-                    <p className="truncate text-sm font-semibold">{session.user.name}</p>
-                    <p className="truncate text-[12px] text-ink-soft">{session.user.email}</p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={signOut}
-                    aria-label="Sign out"
-                    className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                <Menu.Root>
+                  <Menu.Trigger
+                    aria-label="Account menu"
+                    className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 text-left text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-popup-open:bg-ink/5 data-popup-open:text-ink wide:w-full"
                   >
-                    <SignOut size={18} aria-hidden />
-                  </button>
-                </>
+                    <span
+                      aria-hidden
+                      className="grid size-8 shrink-0 place-items-center rounded-full bg-frame text-sm font-semibold text-ink"
+                    >
+                      {(session.user.name || session.user.email || "?").slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="hidden min-w-0 flex-1 wide:block">
+                      <span className="block truncate text-sm font-semibold text-ink">
+                        {session.user.name}
+                      </span>
+                      <span className="block truncate text-[12px] text-ink-soft">
+                        {session.user.email}
+                      </span>
+                    </span>
+                    <CaretDown
+                      size={13}
+                      className="hidden shrink-0 wide:block"
+                      aria-hidden
+                    />
+                  </Menu.Trigger>
+
+                  <Menu.Portal>
+                    <Menu.Positioner side="top" align="end" sideOffset={6} className="z-50">
+                      <Menu.Popup className="min-w-52 rounded-xl border border-line bg-panel p-1 text-ink transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+                        <div className="px-2.5 py-2">
+                          <p className="truncate text-[13px] font-semibold">{session.user.name}</p>
+                          <p className="truncate text-[11px] text-ink-soft">
+                            {session.user.email}
+                          </p>
+                        </div>
+                        <div role="separator" className="my-1 h-px bg-line" />
+                        <Menu.Item
+                          onClick={() => setSettingsOpen(true)}
+                          className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-ink outline-none data-highlighted:bg-ink/5 focus-visible:bg-ink/5"
+                        >
+                          <Gear size={16} weight="regular" aria-hidden />
+                          Settings
+                        </Menu.Item>
+                        <Menu.Item
+                          onClick={signOut}
+                          className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-ink outline-none data-highlighted:bg-ink/5 focus-visible:bg-ink/5"
+                        >
+                          <SignOut size={16} aria-hidden />
+                          Sign out
+                        </Menu.Item>
+                      </Menu.Popup>
+                    </Menu.Positioner>
+                  </Menu.Portal>
+                </Menu.Root>
               ) : (
                 <Link
                   to="/sign-in"
