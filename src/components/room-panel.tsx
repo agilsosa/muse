@@ -18,6 +18,7 @@ import {
 } from "../../worker/room-types";
 import { useRoomSession } from "../lib/room-session";
 import type { RoomParticipant, RoomQueueItem, RoomSnapshot } from "../lib/rooms";
+import { RoomChatMessageContent } from "./room-chat-message";
 import { RoomVideoPicker } from "./room-video-picker";
 import { Button, IconButton } from "./ui";
 
@@ -57,12 +58,24 @@ function ChatTab({ room }: { room: RoomSnapshot }) {
   const { status, sendChat } = useRoomSession();
   const [draft, setDraft] = useState("");
   const messagesRef = useRef<HTMLDivElement>(null);
+  const pinnedRef = useRef(true);
   const messageCount = room.messages.length;
 
   useEffect(() => {
     const list = messagesRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    if (list && pinnedRef.current) list.scrollTop = list.scrollHeight;
   }, [messageCount]);
+
+  function handleScroll() {
+    const list = messagesRef.current;
+    if (!list) return;
+    pinnedRef.current = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
+  }
+
+  function scrollToBottomIfPinned() {
+    const list = messagesRef.current;
+    if (list && pinnedRef.current) list.scrollTop = list.scrollHeight;
+  }
 
   function submitChat(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -75,6 +88,7 @@ function ChatTab({ room }: { room: RoomSnapshot }) {
     <>
       <div
         ref={messagesRef}
+        onScroll={handleScroll}
         role="log"
         aria-live="polite"
         aria-label="Room chat"
@@ -106,7 +120,10 @@ function ChatTab({ room }: { room: RoomSnapshot }) {
                     />
                   )}
                 </div>
-                <p className="whitespace-pre-wrap break-words text-primary/90">{message.text}</p>
+                <RoomChatMessageContent
+                  text={message.text}
+                  onMediaLoad={scrollToBottomIfPinned}
+                />
               </li>
             ))}
           </ul>

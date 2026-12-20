@@ -3,6 +3,7 @@ import { z } from "zod";
 import { createAuth } from "./auth";
 import { channels } from "./channels";
 import { friends } from "./friends";
+import { gifs } from "./gif-resolve";
 import { history } from "./history";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
@@ -57,6 +58,7 @@ app.route("/history", history);
 app.route("/recent-searches", recentSearches);
 app.route("/channels", channels);
 app.route("/friends", friends);
+app.route("/gifs", gifs);
 app.route("/home", home);
 app.route("/rooms", rooms);
 
