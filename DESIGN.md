@@ -1,53 +1,48 @@
 # muse design
 
 ## Idea
-The calm of Zen Browser with the familiar layout of Spotify and Apple Music. The twist: no bottom player bar. Video sits in a right-hand dock that becomes the room when friends join.
+A calm, studio-grade YouTube interface with persistent uninterrupted playback, native watch rooms, and ambient friend presence. Familiar to any YouTube user within a minute, without algorithmic clutter or harsh chrome.
 
 ## Layout
-- A tinted **frame** holds everything, with 8px gaps.
-- Left: library sidebar (220px), directly on the frame.
-- Middle: main panel, inset, 12px radius.
-- Right: video dock (about 360px), inset. Hidden until something plays. The player is never smaller than 200 x 200.
-- Under 900px: dock moves to the top, sidebar becomes a bottom tab bar.
-- Compact mode: the sidebar hides and slides in on hover or keyboard focus.
+- Full-bleed neutral surface hierarchy (`bg-canvas`, `bg-sidebar`, `bg-surface`, `bg-elevated`) separated by crisp 1px `--border-subtle` hairlines. No outer tinted frame.
+- **Desktop (`>= 900px`):**
+  - Top bar (`52px`) with sidebar toggle, global search bar, active room pill, and account menu.
+  - Collapsible left sidebar (`240px` expanded / `64px` icon rail): Home, Library, Friends, Playlists, and collapsible online Friends presence.
+  - **Watch / Room stage:** 16:9 video stage + custom transport controls + metadata/actions on the left (`1fr`), paired with a `360px` right panel (Playlist Queue + Related Videos when solo; Chat, Queue, People, and future Activities when in a Room).
+  - **Mini-player:** Navigating away from Watch/Room docks the same YouTube IFrame into a user-chosen corner (`bottom-right`, `bottom-left`, or `top-right`) without reloading.
+- **Mobile (`< 900px`):**
+  - Watch / Room pins the full-width 16:9 video at the top while metadata/tabs scroll below.
+  - Browsing away docks the player into an in-flow pinned top strip (`200px` wide 16:9 video + controls) above content so it never covers lists or the bottom nav bar.
+  - Bottom navigation bar (`56px` + safe area) with icons and short labels.
 
-## Color
-Users pick a frame theme. Panels and text stay neutral.
+## Color & Customization
+All colors live in semantic CSS variables (`src/styles.css`) driven by orthogonal `<html>` attributes:
+- `data-mode`: `light` | `dark` (resolved from `system` | `light` | `dark`)
+- `data-surface`: `warm` (Warm Studio default) | `crisp` (Neutral Crisp) | `midnight` (deep dark)
+- `data-accent`: curated OKLCH-tuned accessible accents (`terracotta`, `amber`, `sage`, `teal`, `cobalt`, `plum`, `mono`) with guaranteed >= 4.5:1 `--accent-fg`
+- `data-density`: `comfortable` | `compact`
 
-| Theme | Light frame | Dark frame |
-|---|---|---|
-| Coral (default) | `#e9c3b4` | `#4a322b` |
-| Sage | `#c3d3b8` | `#2f3b2c` |
-| Mist | `#bccbe0` | `#2b3548` |
-| Plum | `#d6c4de` | `#3d3046` |
+Components never use raw hex values. Media/fullscreen surfaces use `--player-bg` and `--player-fg`.
 
-| Token | Light | Dark |
-|---|---|---|
-| panel | `#f7f4ee` | `#242220` |
-| text | `#2b2624` | `#eeeae4` |
-| text-soft | `#57504b` | `#bdb6ae` |
+## Typography
+- **Instrument Sans Variable** for all UI, headings, and wordmark.
+- Sentence case everywhere. Tabular numerals (`tabular-nums`) for timestamps, durations, and counts.
+- Page title (`h1`): `24px`, weight `600`, tight tracking (`-0.025em`).
+- Video title: `20px`, weight `600`, tracking (`-0.015em`).
+- Body: `14px`, weights `400` and `600`. Meta: `12px`.
 
-- Define these as CSS variables. Components never use raw hex.
-- Selected row and primary button take the frame color.
-- The frame may have a soft two-tone gradient and fine grain. Nothing else does.
-- Playlist colors appear as a small bar or square, never as large text.
-
-## Type
-- Newsreader italic: wordmark and page titles only.
-- Figtree: everything else. 14px base, weights 400 and 600.
-
-## Shape and motion
-- Radius: 12px panels, 8px controls and thumbnails.
-- No drop shadows on panels. Separate with the frame.
-- Transitions of 150 to 250ms. Respect reduced motion.
+## Shape, Elevation & Motion
+- Radii: `12px` (`--radius-lg`) for stages/dialogs/cards, `8px` (`--radius-md`) for controls/thumbnails, `6px` (`--radius-sm`) for badges/chips.
+- Flat by default; soft shadow (`--shadow-float`) only on true floating layers (desktop mini-player, popovers, dialogs).
+- Transitions of `150–200ms` (`[0.2, 0, 0, 1]`). Always respect `prefers-reduced-motion`.
 
 ## Do not
-- Purple-blue gradients, glass blur, glow
-- Grids of identical cards with icon, heading and blurb
-- All-caps eyebrow labels, emoji as icons
-- Gradient text
+- Purple-blue gradients, neon glow, glassmorphism (`backdrop-blur`)
+- Uniform card grids with soft shadows everywhere
+- All-caps eyebrow labels, emoji as icons, gradient text
+- Overlays drawn on top of the YouTube iframe
 
 ## Always
-- Visible focus ring, full keyboard use
-- Text contrast of at least 4.5:1
-- Sentence case
+- Visible focus ring (`outline-accent`), full keyboard navigation
+- Text contrast >= 4.5:1 across all surface × mode × accent combinations
+- Single stable YouTube IFrame mount across all navigation and solo ↔ room transitions

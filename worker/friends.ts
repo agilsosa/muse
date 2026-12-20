@@ -131,6 +131,7 @@ friends.get("/", async (c) => {
         id: roomRequest.id,
         source: roomRequest.source,
         expiresAt: roomRequest.expiresAt,
+        roomId: roomRequest.roomId,
         fromId: user.id,
         fromName: user.name,
         fromUsername: user.username,
@@ -141,7 +142,7 @@ friends.get("/", async (c) => {
       .where(
         and(
           eq(roomRequest.toUserId, meId),
-          isNull(roomRequest.roomId),
+          isNull(roomRequest.acceptedAt),
           gt(roomRequest.expiresAt, now),
         ),
       )
@@ -152,6 +153,7 @@ friends.get("/", async (c) => {
         source: roomRequest.source,
         expiresAt: roomRequest.expiresAt,
         roomId: roomRequest.roomId,
+        acceptedAt: roomRequest.acceptedAt,
         toId: user.id,
         toName: user.name,
         toUsername: user.username,
@@ -163,8 +165,8 @@ friends.get("/", async (c) => {
         and(
           eq(roomRequest.fromUserId, meId),
           or(
-            and(isNull(roomRequest.roomId), gt(roomRequest.expiresAt, now)),
-            and(isNotNull(roomRequest.roomId), gt(roomRequest.acceptedAt, acceptedCutoff)),
+            and(isNull(roomRequest.acceptedAt), gt(roomRequest.expiresAt, now)),
+            and(isNotNull(roomRequest.acceptedAt), gt(roomRequest.acceptedAt, acceptedCutoff)),
           ),
         ),
       )
@@ -235,6 +237,7 @@ friends.get("/", async (c) => {
     }),
     source: row.source,
     expiresAt: row.expiresAt.getTime(),
+    roomId: row.roomId ?? null,
   }));
 
   const outgoingRoomRequests: OutgoingRoomRequest[] = outgoingRoomRows.map((row) => ({
@@ -247,7 +250,7 @@ friends.get("/", async (c) => {
     }),
     source: row.source,
     expiresAt: row.expiresAt.getTime(),
-    roomId: row.roomId ?? null,
+    roomId: row.acceptedAt ? (row.roomId ?? null) : null,
   }));
 
   const meRow = meRows[0];
@@ -498,7 +501,7 @@ friends.post("/room-requests", async (c) => {
 
   const db = drizzle(c.env.DB);
   const meId = session.user.id;
-  const { friendId, source } = parsed.data;
+  const { friendId, source, roomId: existingRoomId } = parsed.data;
   const nowMs = Date.now();
   const now = new Date(nowMs);
   const freshCutoff = new Date(nowMs - FRIEND_PRESENCE_FRESH_MS);
@@ -530,8 +533,8 @@ friends.post("/room-requests", async (c) => {
         and(
           eq(roomRequest.fromUserId, meId),
           or(
-            and(isNull(roomRequest.roomId), gt(roomRequest.expiresAt, now)),
-            and(isNotNull(roomRequest.roomId), gt(roomRequest.acceptedAt, acceptedCutoff)),
+            and(isNull(roomRequest.acceptedAt), gt(roomRequest.expiresAt, now)),
+            and(isNotNull(roomRequest.acceptedAt), gt(roomRequest.acceptedAt, acceptedCutoff)),
           ),
         ),
       )
@@ -555,12 +558,12 @@ friends.post("/room-requests", async (c) => {
   const expiresAtMs = nowMs + ROOM_REQUEST_TTL_MS;
 
   const insertResult = await c.env.DB.prepare(
-    `INSERT INTO room_request (id, from_user_id, to_user_id, source, created_at, expires_at)
-     SELECT ?, ?, ?, ?, ?, ?
+    `INSERT INTO room_request (id, from_user_id, to_user_id, source, created_at, expires_at, room_id)
+     SELECT ?, ?, ?, ?, ?, ?, ?
      WHERE NOT EXISTS (
        SELECT 1 FROM room_request
        WHERE from_user_id = ?
-         AND ((room_id IS NULL AND expires_at > ?) OR (room_id IS NOT NULL AND accepted_at > ?))
+         AND ((accepted_at IS NULL AND expires_at > ?) OR (accepted_at IS NOT NULL AND accepted_at > ?))
      )`,
   )
     .bind(
@@ -570,6 +573,7 @@ friends.post("/room-requests", async (c) => {
       source,
       nowMs,
       expiresAtMs,
+      existingRoomId ?? null,
       meId,
       nowMs,
       nowMs - ROOM_REQUEST_ACCEPTED_MS,
@@ -619,7 +623,7 @@ friends.post("/room-requests/:id/accept", async (c) => {
     return c.json({ error: "Only the invited friend can accept." }, 403);
   }
 
-  if (row.roomId !== null) {
+  if (row.acceptedAt !== null) {
     return c.json({ error: "That request was already accepted." }, 409);
   }
 
@@ -653,6 +657,28 @@ friends.post("/room-requests/:id/accept", async (c) => {
   if (!requesterPresence[0]) {
     await db.delete(roomRequest).where(eq(roomRequest.id, row.id));
     return c.json({ error: "That request expired." }, 410);
+  }
+
+  // If inviting into an existing active room, just mark accepted and return its roomId.
+  if (row.roomId) {
+    const [updateExisting] = await c.env.DB.batch([
+      c.env.DB.prepare(
+        `UPDATE room_request
+         SET accepted_at = ?
+         WHERE id = ? AND to_user_id = ? AND accepted_at IS NULL AND expires_at > ?`,
+      ).bind(nowMs, row.id, meId, nowMs),
+      c.env.DB.prepare(
+        `DELETE FROM room_request
+         WHERE to_user_id = ? AND id != ? AND accepted_at IS NULL
+           AND EXISTS (SELECT 1 FROM room_request WHERE id = ? AND accepted_at IS NOT NULL)`,
+      ).bind(meId, row.id, row.id),
+    ]);
+
+    if ((updateExisting?.meta?.changes ?? 0) === 0) {
+      return c.json({ error: "That request was already handled." }, 409);
+    }
+
+    return c.json({ roomId: row.roomId }, 200);
   }
 
   let video: Video | null = null;
@@ -694,13 +720,13 @@ friends.post("/room-requests/:id/accept", async (c) => {
     c.env.DB.prepare(
       `UPDATE room_request
        SET room_id = ?, accepted_at = ?
-       WHERE id = ? AND to_user_id = ? AND room_id IS NULL AND expires_at > ?`,
+       WHERE id = ? AND to_user_id = ? AND accepted_at IS NULL AND expires_at > ?`,
     ).bind(roomId, nowMs, row.id, meId, nowMs),
     c.env.DB.prepare(
       `DELETE FROM room_request
-       WHERE to_user_id = ? AND id != ? AND room_id IS NULL
-         AND EXISTS (SELECT 1 FROM room_request WHERE id = ? AND room_id = ?)`,
-    ).bind(meId, row.id, row.id, roomId),
+       WHERE to_user_id = ? AND id != ? AND accepted_at IS NULL
+         AND EXISTS (SELECT 1 FROM room_request WHERE id = ? AND accepted_at IS NOT NULL)`,
+    ).bind(meId, row.id, row.id),
   ]);
 
   if ((updateResult?.meta?.changes ?? 0) === 0) {

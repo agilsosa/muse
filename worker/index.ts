@@ -9,6 +9,7 @@ import { playlists } from "./playlists";
 import { recentSearches } from "./recent-searches";
 import { rooms } from "./rooms";
 import { searchPage, suggestQueries } from "./youtube/search";
+import { getVideoDetail } from "./youtube/video";
 
 export { Room } from "./room";
 
@@ -43,6 +44,7 @@ const searchSchema = z.object({
 });
 
 const suggestQuerySchema = z.object({ q: z.string().trim().min(1).max(100) });
+const videoIdSchema = z.string().regex(/^[A-Za-z0-9_-]{6,20}$/);
 
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 
@@ -55,6 +57,20 @@ app.route("/recent-searches", recentSearches);
 app.route("/channels", channels);
 app.route("/friends", friends);
 app.route("/rooms", rooms);
+
+app.get("/videos/:id", async (c) => {
+  const parsed = videoIdSchema.safeParse(c.req.param("id"));
+  if (!parsed.success) {
+    return c.json({ error: "Invalid video id." }, 400);
+  }
+
+  try {
+    return c.json(await getVideoDetail(parsed.data));
+  } catch (error) {
+    console.error("video detail failed", error);
+    return c.json({ error: "Could not load video details right now." }, 502);
+  }
+});
 
 app.get("/search/suggest", async (c) => {
   const parsed = suggestQuerySchema.safeParse({ q: c.req.query("q") });

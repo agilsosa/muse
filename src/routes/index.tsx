@@ -1,6 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
+import { Play, UsersThree } from "@phosphor-icons/react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { Badge, Button, Skeleton, buttonClassName } from "../components/ui";
+import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
 import { historyToVideo, latestHistoryQuery } from "../lib/history";
 import { favouriteChannels, recentLikesQuery } from "../lib/home";
 import { toVideo, type LikedVideo } from "../lib/likes";
@@ -22,46 +25,57 @@ function clock(seconds: number) {
     : `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
-function CompactCard({ video }: { video: ReturnType<typeof toVideo> }) {
+function VideoGridCard({ video }: { video: ReturnType<typeof toVideo> }) {
   const { play } = usePlayer();
 
   return (
-    <li className="w-60 shrink-0">
+    <li>
       <button
         type="button"
         onClick={() => play(video)}
         aria-label={`Play ${video.title}`}
-        className="flex h-full w-full cursor-pointer flex-col rounded-lg p-2 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+        className="group flex h-full w-full cursor-pointer flex-col rounded-xl p-1.5 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
-        {video.thumbnail ? (
-          <img
-            src={video.thumbnail}
-            alt=""
-            width={224}
-            height={126}
-            loading="lazy"
-            className="aspect-video w-full rounded-lg bg-line object-cover"
-          />
-        ) : (
-          <span className="block aspect-video w-full rounded-lg bg-line" />
-        )}
-        <span className="mt-2 line-clamp-2 w-full text-[13px] font-semibold">{video.title}</span>
-        <span className="mt-1 w-full truncate text-[12px] text-ink-soft">
-          {video.channel}
-          {video.duration && <span> · {video.duration}</span>}
+        <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-hover">
+          {video.thumbnail && (
+            <img
+              src={video.thumbnail}
+              alt=""
+              width={320}
+              height={180}
+              loading="lazy"
+              className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none"
+            />
+          )}
+          {video.duration && (
+            <span className="absolute bottom-1.5 right-1.5 rounded bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
+              {video.duration}
+            </span>
+          )}
+        </div>
+        <span className="mt-2 line-clamp-2 w-full text-[13px] font-semibold leading-snug text-primary">
+          {video.title}
         </span>
+        {video.channel && (
+          <span className="mt-1 w-full truncate text-[12px] text-secondary">{video.channel}</span>
+        )}
       </button>
     </li>
   );
 }
 
 function Home() {
+  const queryClient = useQueryClient();
   const { data: session } = useSession();
   const { play } = usePlayer();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
   const likes = useQuery({ ...recentLikesQuery(), enabled: Boolean(session) });
   const latest = useQuery({ ...latestHistoryQuery(), enabled: Boolean(session) });
+  const friends = useFriendsQuery();
   const [watch] = useState(readWatchProgress);
+  const [invitingId, setInvitingId] = useState<string | null>(null);
+  const [invitedIds, setInvitedIds] = useState<string[]>([]);
+
   const latestItem = latest.data?.items[0];
   const serverResumable =
     session && latestItem && latestItem.positionSeconds < latestItem.durationSeconds - 10
@@ -79,45 +93,71 @@ function Home() {
   const resumable = session ? serverResumable : guestResumable;
   const recent: LikedVideo[] = (likes.data?.likes ?? []).slice(0, 6);
   const channels = favouriteChannels(likes.data?.likes ?? []);
+  const friendsWatching = (friends.data?.friends ?? []).filter((f) => f.online && f.video);
 
   const showEmpty = session
-    ? !resumable && playlists.data?.length === 0 && recent.length === 0 && channels.length === 0
+    ? !resumable &&
+      friendsWatching.length === 0 &&
+      playlists.data?.length === 0 &&
+      recent.length === 0 &&
+      channels.length === 0
     : !resumable;
 
+  async function inviteFriend(friendId: string) {
+    setInvitingId(friendId);
+    try {
+      await sendRoomRequest(friendId, "accepter");
+      setInvitedIds((prev) => (prev.includes(friendId) ? prev : [...prev, friendId]));
+      await queryClient.invalidateQueries({ queryKey: ["friends"] });
+    } finally {
+      setInvitingId(null);
+    }
+  }
+
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
-      <h1 className="font-serif text-4xl italic leading-tight">Home</h1>
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
+      <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">Home</h1>
 
       {resumable && (
-        <section aria-label="Continue watching" className="mt-8">
-          <h2 className="text-[12px] font-semibold text-ink-soft">Continue watching</h2>
+        <section aria-label="Continue watching" className="mt-6">
+          <h2 className="text-[13px] font-semibold text-secondary">Continue watching</h2>
           <button
             type="button"
             onClick={() => play(resumable.video, resumable.positionSeconds)}
             aria-label={`Continue watching ${resumable.video.title}`}
-            className="mt-2 flex w-full cursor-pointer items-center gap-4 rounded-lg py-3 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            className="mt-2.5 flex w-full cursor-pointer items-center gap-4 rounded-xl border border-subtle bg-surface p-3 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
-            {resumable.video.thumbnail ? (
-              <img
-                src={resumable.video.thumbnail}
-                alt=""
-                width={160}
-                height={90}
-                className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
-              />
-            ) : (
-              <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
-            )}
+            <div className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-lg bg-hover sm:w-48">
+              {resumable.video.thumbnail && (
+                <img
+                  src={resumable.video.thumbnail}
+                  alt=""
+                  width={192}
+                  height={108}
+                  className="size-full object-cover"
+                />
+              )}
+              <span
+                aria-hidden
+                className="absolute bottom-2 left-2 grid size-7 place-items-center rounded-full bg-accent text-accent-fg"
+              >
+                <Play size={12} weight="fill" />
+              </span>
+            </div>
             <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-semibold">{resumable.video.title}</p>
-              <p className="mt-1 truncate text-[13px] text-ink-soft">{resumable.video.channel}</p>
-              <progress
-                aria-label="Watch progress"
-                value={resumable.positionSeconds}
-                max={resumable.durationSeconds}
-                className="mt-2 h-1 w-full accent-ink"
-              />
-              <p className="mt-1 text-[12px] tabular-nums text-ink-soft">
+              <p className="line-clamp-2 text-sm font-semibold text-primary">
+                {resumable.video.title}
+              </p>
+              <p className="mt-1 truncate text-[13px] text-secondary">{resumable.video.channel}</p>
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-hover">
+                <div
+                  className="h-full rounded-full bg-accent"
+                  style={{
+                    width: `${Math.min(100, Math.round((resumable.positionSeconds / resumable.durationSeconds) * 100))}%`,
+                  }}
+                />
+              </div>
+              <p className="mt-1.5 text-[12px] tabular-nums text-muted">
                 {clock(resumable.positionSeconds)} of {clock(resumable.durationSeconds)}
               </p>
             </div>
@@ -125,39 +165,123 @@ function Home() {
         </section>
       )}
 
+      {session && friendsWatching.length > 0 && (
+        <section aria-label="Friends watching now" className="mt-8">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[13px] font-semibold text-secondary">Friends watching now</h2>
+            <Link to="/friends" className="text-[12px] font-semibold text-accent hover:underline">
+              All friends
+            </Link>
+          </div>
+          <ul className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {friendsWatching.slice(0, 3).map((friend) => {
+              const video = friend.video!;
+              const invited = invitedIds.includes(friend.id);
+              return (
+                <li
+                  key={friend.id}
+                  className="flex flex-col justify-between gap-3 rounded-xl border border-subtle bg-surface p-3"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="relative grid size-7 shrink-0 place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-primary">
+                      {(friend.name || friend.username || "?").slice(0, 1).toUpperCase()}
+                      <span
+                        aria-hidden
+                        className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-online ring-2 ring-surface"
+                      />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-primary">
+                      {friend.name}
+                    </span>
+                    <Badge variant="online">Live</Badge>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => play(video)}
+                    className="flex items-center gap-2.5 rounded-lg p-1 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    {video.thumbnail ? (
+                      <img
+                        src={video.thumbnail}
+                        alt=""
+                        width={88}
+                        height={50}
+                        loading="lazy"
+                        className="aspect-video w-20 shrink-0 rounded-md bg-hover object-cover"
+                      />
+                    ) : (
+                      <span className="aspect-video w-20 shrink-0 rounded-md bg-hover" />
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="line-clamp-2 block text-[12px] font-semibold leading-4 text-primary">
+                        {video.title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11px] text-secondary">
+                        {video.channel}
+                      </span>
+                    </span>
+                  </button>
+
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    disabled={invitingId !== null || invited}
+                    onClick={() => inviteFriend(friend.id)}
+                    className="w-full"
+                  >
+                    <UsersThree size={13} aria-hidden />
+                    {invited ? "Invite sent" : invitingId === friend.id ? "Inviting…" : "Watch together"}
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {session && (likes.isPending || likes.isError || recent.length > 0) && (
         <section aria-label="Recently liked" className="mt-8">
-          <h2 className="text-[12px] font-semibold text-ink-soft">Recently liked</h2>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[13px] font-semibold text-secondary">Recently liked</h2>
+            {recent.length > 0 && (
+              <Link to="/liked" className="text-[12px] font-semibold text-accent hover:underline">
+                View all
+              </Link>
+            )}
+          </div>
 
           {likes.isPending && (
-            <ul aria-label="Loading liked videos" className="mt-2 flex gap-3 motion-safe:animate-pulse">
-              {[0, 1].map((card) => (
-                <li key={card} className="w-56 shrink-0">
-                  <div className="aspect-video w-full rounded-lg bg-line" />
-                  <div className="mt-2 h-4 w-3/4 rounded bg-line" />
-                  <div className="mt-1 h-3 w-1/3 rounded bg-line" />
+            <ul
+              aria-label="Loading liked videos"
+              className="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {[0, 1, 2].map((card) => (
+                <li key={card}>
+                  <Skeleton className="aspect-video w-full" />
+                  <Skeleton className="mt-2 h-4 w-3/4" />
+                  <Skeleton className="mt-1 h-3 w-1/3" />
                 </li>
               ))}
             </ul>
           )}
 
           {likes.isError && (
-            <div role="alert" className="mt-2 text-sm">
+            <div role="alert" className="mt-2.5 text-sm">
               <p className="text-danger">{likes.error.message}</p>
-              <button
-                type="button"
-                onClick={() => likes.refetch()}
-                className="mt-3 rounded-lg border border-line px-3 py-1.5 font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
+              <Button size="sm" variant="secondary" onClick={() => likes.refetch()} className="mt-2">
                 Try again
-              </button>
+              </Button>
             </div>
           )}
 
           {recent.length > 0 && (
-            <ul aria-label="Recently liked videos" className="-mx-2 mt-2 flex overflow-x-auto pb-1">
+            <ul
+              aria-label="Recently liked videos"
+              className="-mx-1.5 mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3"
+            >
               {recent.map((video) => (
-                <CompactCard key={video.videoId} video={toVideo(video)} />
+                <VideoGridCard key={video.videoId} video={toVideo(video)} />
               ))}
             </ul>
           )}
@@ -166,18 +290,18 @@ function Home() {
 
       {session && channels.length > 0 && (
         <section aria-label="Channels you like" className="mt-8">
-          <h2 className="text-[12px] font-semibold text-ink-soft">Channels you like</h2>
-          <ul className="mt-2 flex flex-wrap gap-2">
+          <h2 className="text-[13px] font-semibold text-secondary">Channels you like</h2>
+          <ul className="mt-2.5 flex flex-wrap gap-2">
             {channels.map((channel) => (
               <li key={channel.channelId}>
                 <Link
                   to="/channel/$id"
                   params={{ id: channel.channelId }}
-                  className="flex items-center gap-2 rounded-lg border border-line px-3 py-1.5 text-sm transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="flex items-center gap-2 rounded-lg border border-subtle bg-surface px-3 py-1.5 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <span
                     aria-hidden
-                    className="grid size-6 place-items-center rounded-full bg-frame text-[11px] font-semibold"
+                    className="grid size-6 place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-primary"
                   >
                     {channel.channel.charAt(0)}
                   </span>
@@ -190,11 +314,11 @@ function Home() {
       )}
 
       {session && playlists.isPending && (
-        <ul aria-label="Loading playlists" className="mt-8 motion-safe:animate-pulse">
+        <ul aria-label="Loading playlists" className="mt-8 flex flex-col gap-2.5">
           {[0, 1].map((row) => (
-            <li key={row} className="flex items-center gap-3 py-3">
-              <div className="h-4 w-1 rounded-full bg-line" />
-              <div className="h-4 w-48 rounded bg-line" />
+            <li key={row} className="flex items-center gap-3 py-2">
+              <Skeleton className="h-4 w-1 rounded-full" />
+              <Skeleton className="h-4 w-48" />
             </li>
           ))}
         </ul>
@@ -203,33 +327,36 @@ function Home() {
       {session && playlists.isError && (
         <div role="alert" className="mt-8 text-sm">
           <p className="text-danger">{playlists.error.message}</p>
-          <button
-            type="button"
-            onClick={() => playlists.refetch()}
-            className="mt-3 rounded-lg border border-line px-3 py-1.5 font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
+          <Button size="sm" variant="secondary" onClick={() => playlists.refetch()} className="mt-2">
             Try again
-          </button>
+          </Button>
         </div>
       )}
 
       {session && playlists.data && playlists.data.length > 0 && (
         <section aria-label="Your playlists" className="mt-8">
-          <h2 className="text-[12px] font-semibold text-ink-soft">Your playlists</h2>
-          <ul className="mt-2 divide-y divide-line">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-[13px] font-semibold text-secondary">Your playlists</h2>
+            <Link to="/library" className="text-[12px] font-semibold text-accent hover:underline">
+              Open library
+            </Link>
+          </div>
+          <ul className="mt-2.5 divide-y divide-subtle overflow-hidden rounded-xl border border-subtle bg-surface">
             {playlists.data.map((item) => (
               <li key={item.id}>
                 <Link
                   to="/playlist/$id"
                   params={{ id: item.id }}
-                  className="flex items-center gap-3 py-3 text-sm transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="flex items-center gap-3 px-4 py-3 text-sm transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
                 >
                   <span
                     aria-hidden
-                    className={`h-4 w-1 shrink-0 rounded-full ring-1 ring-ink/25 ring-inset ${playlistTone[item.color] ?? "bg-frame"}`}
+                    className={`h-4 w-1 shrink-0 rounded-full ${playlistTone[item.color] ?? "bg-accent"}`}
                   />
-                  <span className="min-w-0 flex-1 truncate font-semibold">{item.name}</span>
-                  <span className="text-[12px] tabular-nums text-ink-soft">
+                  <span className="min-w-0 flex-1 truncate font-semibold text-primary">
+                    {item.name}
+                  </span>
+                  <span className="text-[12px] tabular-nums text-muted">
                     {item.itemCount} {item.itemCount === 1 ? "video" : "videos"}
                   </span>
                 </Link>
@@ -241,19 +368,19 @@ function Home() {
 
       {showEmpty && (
         <div className="flex flex-1 items-center justify-center py-12">
-          <div className="max-w-[38ch]">
-            <h2 className="text-base font-semibold">
-              {session ? "Your library is empty" : "Nothing saved yet"}
+          <div className="max-w-[40ch] rounded-xl border border-subtle bg-surface p-6">
+            <h2 className="text-base font-semibold text-primary">
+              {session ? "Your library is empty" : "Welcome to muse"}
             </h2>
-            <p className="mt-2 text-ink-soft">
+            <p className="mt-2 text-sm leading-6 text-secondary">
               {session
-                ? "Search to find something to watch, then save it to a playlist. Your playlists show up on this page."
-                : "Browse and watch without an account. Sign in when you want to like videos and build playlists."}
+                ? "Search to find something to watch, save videos to playlists, or invite a friend to watch together."
+                : "Browse and watch without an account. Sign in when you want playlists, likes, watch history, and rooms."}
             </p>
             {!session && (
               <Link
                 to="/sign-in"
-                className="mt-4 inline-flex h-9 items-center rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className={buttonClassName({ variant: "primary", className: "mt-4" })}
               >
                 Sign in
               </Link>
@@ -264,7 +391,7 @@ function Home() {
                   <Link
                     to="/search"
                     search={{ q: term }}
-                    className="inline-flex h-9 items-center rounded-lg border border-line px-3 text-sm transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                    className={buttonClassName({ variant: "secondary", size: "sm" })}
                   >
                     {term}
                   </Link>

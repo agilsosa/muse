@@ -177,7 +177,7 @@ export function PlayerControls({
         className={
           fullscreen
             ? iconButton
-            : "grid size-10 shrink-0 place-items-center rounded-full bg-frame text-ink transition-[filter,background-color,color] duration-150 hover:brightness-95 disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            : "grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         }
       >
         {buffering ? (

@@ -46,7 +46,7 @@ export function LikeButton({ video }: { video: Video }) {
         disabled={pending}
         aria-label={liked ? "Remove like" : "Like video"}
         aria-pressed={liked}
-        className="flex h-8 w-fit items-center gap-2 rounded-lg border border-line px-2.5 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:border-ink/30 aria-pressed:bg-ink/5"
+        className="flex h-[var(--control-h-sm)] w-fit items-center gap-2 rounded-lg border border-strong bg-surface px-2.5 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:border-accent aria-pressed:bg-accent-subtle"
       >
         <Heart size={16} weight={liked ? "fill" : "regular"} aria-hidden />
         {liked ? "Liked" : "Like"}

@@ -7,6 +7,15 @@ export type Video = {
   duration: string | null;
 };
 
+export type VideoDetail = {
+  video: Video;
+  description: string | null;
+  viewCount: string | null;
+  publishedText: string | null;
+  channelThumbnail: string | null;
+  related: Video[];
+};
+
 export type Channel = {
   id: string;
   name: string;

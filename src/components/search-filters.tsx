@@ -1,6 +1,8 @@
+import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { Select } from "@base-ui/react/select";
-import { CaretDown, Check, X } from "@phosphor-icons/react";
+import { CaretDown, Check, SlidersHorizontal, X } from "@phosphor-icons/react";
+import { useState } from "react";
 import type {
   SearchDateFilter,
   SearchDurationFilter,
@@ -15,6 +17,7 @@ import {
   searchFeatureKeys,
   searchFeatureLabels,
 } from "../lib/search-filters";
+import { Button, IconButton } from "./ui";
 
 type Option<T extends string> = { value: T; label: string };
 
@@ -44,6 +47,16 @@ const sortOptions: Option<SearchSortFilter>[] = [
   { value: "popularity", label: "Popularity" },
 ];
 
+function countActiveFilters(value: SearchFilters) {
+  let count = 0;
+  if (value.type !== "all") count += 1;
+  if (value.date !== "any") count += 1;
+  if (value.duration !== "any") count += 1;
+  if (value.sort !== "relevance") count += 1;
+  count += value.features.length;
+  return count;
+}
+
 function FilterSelect<T extends string>({
   label,
   value,
@@ -63,28 +76,28 @@ function FilterSelect<T extends string>({
         if (next !== null && next !== value) onChange(next);
       }}
     >
-      <div className="flex items-center gap-1.5 text-[13px] text-ink-soft">
+      <div className="flex items-center gap-1.5 text-[12px] text-secondary">
         <Select.Label>{label}</Select.Label>
-        <Select.Trigger className="flex h-8 min-w-24 items-center justify-between gap-2 rounded-lg border border-line bg-transparent pl-2 pr-1.5 text-left text-[13px] text-ink transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-popup-open:bg-ink/5">
+        <Select.Trigger className="flex h-8 min-w-24 items-center justify-between gap-2 rounded-lg border border-strong bg-surface pl-2.5 pr-2 text-left text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover">
           <Select.Value />
-          <Select.Icon className="flex text-ink-soft">
+          <Select.Icon className="flex text-secondary">
             <CaretDown size={12} aria-hidden />
           </Select.Icon>
         </Select.Trigger>
       </div>
       <Select.Portal>
         <Select.Positioner sideOffset={6} align="start" className="z-50">
-          <Select.Popup className="min-w-[var(--anchor-width)] rounded-xl border border-line bg-panel p-1 text-ink transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+          <Select.Popup className="min-w-[var(--anchor-width)] rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
             <Select.List>
               {options.map((option) => (
                 <Select.Item
                   key={option.value}
                   value={option.value}
-                  className="flex cursor-default items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[13px] outline-none data-highlighted:bg-ink/5 data-selected:font-semibold"
+                  className="flex cursor-default items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] outline-none data-highlighted:bg-hover data-selected:font-semibold"
                 >
                   <Select.ItemText>{option.label}</Select.ItemText>
-                  <Select.ItemIndicator className="flex text-ink-soft">
-                    <Check size={12} aria-hidden />
+                  <Select.ItemIndicator className="flex text-accent">
+                    <Check size={12} weight="bold" aria-hidden />
                   </Select.ItemIndicator>
                 </Select.Item>
               ))}
@@ -96,6 +109,44 @@ function FilterSelect<T extends string>({
   );
 }
 
+function MobileOptionGroup<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: readonly Option<T>[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <section>
+      <h3 className="text-[12px] font-semibold text-secondary">{label}</h3>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {options.map((option) => {
+          const selected = value === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => onChange(option.value)}
+              className={`h-8 rounded-lg border px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                selected
+                  ? "border-accent bg-accent-subtle text-primary"
+                  : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
+              }`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 export function SearchFiltersBar({
   value,
   onChange,
@@ -103,7 +154,9 @@ export function SearchFiltersBar({
   value: SearchFilters;
   onChange: (next: SearchFilters) => void;
 }) {
+  const [sheetOpen, setSheetOpen] = useState(false);
   const active = isSearchFilterActive(value);
+  const activeCount = countActiveFilters(value);
 
   function toggleFeature(feature: SearchFeature, checked: boolean) {
     const features = checked
@@ -112,89 +165,192 @@ export function SearchFiltersBar({
     onChange({ ...value, features });
   }
 
+  function resetAll() {
+    onChange({ ...defaultSearchFilters, features: [] });
+  }
+
   return (
-    <div
-      role="group"
-      aria-label="Search filters"
-      className="mt-3 flex flex-wrap items-center gap-2"
-    >
-      <FilterSelect
-        label="Type"
-        value={value.type}
-        options={typeOptions}
-        onChange={(next) => onChange({ ...value, type: next })}
-      />
-
-      <FilterSelect
-        label="Date"
-        value={value.date}
-        options={dateOptions}
-        onChange={(next) => onChange({ ...value, date: next })}
-      />
-
-      <FilterSelect
-        label="Duration"
-        value={value.duration}
-        options={durationOptions}
-        onChange={(next) => onChange({ ...value, duration: next })}
-      />
-
-      <FilterSelect
-        label="Sort"
-        value={value.sort}
-        options={sortOptions}
-        onChange={(next) => onChange({ ...value, sort: next })}
-      />
-
-      <Popover.Root>
-        <Popover.Trigger className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-          Features
-          {value.features.length > 0 && ` (${value.features.length})`}
-        </Popover.Trigger>
-        <Popover.Portal>
-          <Popover.Positioner sideOffset={6} align="start" className="z-50">
-            <Popover.Popup className="w-56 rounded-xl border border-line bg-panel p-2 transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
-              <div className="flex items-center justify-between px-2 pb-1">
-                <Popover.Title className="text-[12px] font-semibold text-ink-soft">
-                  Features
-                </Popover.Title>
-                <Popover.Close
-                  aria-label="Close features"
-                  className="grid size-6 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                >
-                  <X size={14} aria-hidden />
-                </Popover.Close>
+    <>
+      {/* Mobile: discreet Filters trigger + bottom sheet */}
+      <div className="mt-3 flex items-center gap-2 wide:hidden">
+        <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
+          <Dialog.Trigger
+            render={
+              <Button size="sm" variant={active ? "primary" : "secondary"}>
+                <SlidersHorizontal size={14} aria-hidden />
+                Filters
+                {activeCount > 0 && (
+                  <span className="tabular-nums opacity-90">({activeCount})</span>
+                )}
+              </Button>
+            }
+          />
+          <Dialog.Portal>
+            <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+            <Dialog.Popup className="fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col overflow-hidden rounded-t-2xl border-t border-subtle bg-elevated shadow-[var(--shadow-float)]">
+              <div className="flex shrink-0 items-center justify-between border-b border-subtle px-4 py-3">
+                <Dialog.Title className="text-base font-semibold text-primary">
+                  Filters
+                </Dialog.Title>
+                <Dialog.Close
+                  render={
+                    <IconButton size="sm" aria-label="Close filters">
+                      <X size={16} aria-hidden />
+                    </IconButton>
+                  }
+                />
               </div>
 
-              <ul className="flex flex-col">
-                {searchFeatureKeys.map((feature) => (
-                  <li key={feature}>
-                    <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] transition-colors duration-150 hover:bg-ink/5">
-                      <input
-                        type="checkbox"
-                        checked={value.features.includes(feature)}
-                        onChange={(event) => toggleFeature(feature, event.target.checked)}
-                        className="size-4 accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                      />
-                      {searchFeatureLabels[feature]}
-                    </label>
-                  </li>
-                ))}
-              </ul>
-            </Popover.Popup>
-          </Popover.Positioner>
-        </Popover.Portal>
-      </Popover.Root>
+              <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-4">
+                <MobileOptionGroup
+                  label="Type"
+                  value={value.type}
+                  options={typeOptions}
+                  onChange={(next) => onChange({ ...value, type: next })}
+                />
+                <MobileOptionGroup
+                  label="Upload date"
+                  value={value.date}
+                  options={dateOptions}
+                  onChange={(next) => onChange({ ...value, date: next })}
+                />
+                <MobileOptionGroup
+                  label="Duration"
+                  value={value.duration}
+                  options={durationOptions}
+                  onChange={(next) => onChange({ ...value, duration: next })}
+                />
+                <MobileOptionGroup
+                  label="Sort by"
+                  value={value.sort}
+                  options={sortOptions}
+                  onChange={(next) => onChange({ ...value, sort: next })}
+                />
 
-      {active && (
-        <button
-          type="button"
-          onClick={() => onChange({ ...defaultSearchFilters, features: [] })}
-          className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-          Clear filters
-        </button>
-      )}
-    </div>
+                <section>
+                  <h3 className="text-[12px] font-semibold text-secondary">Features</h3>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {searchFeatureKeys.map((feature) => {
+                      const checked = value.features.includes(feature);
+                      return (
+                        <button
+                          key={feature}
+                          type="button"
+                          aria-pressed={checked}
+                          onClick={() => toggleFeature(feature, !checked)}
+                          className={`h-8 rounded-lg border px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                            checked
+                              ? "border-accent bg-accent-subtle text-primary"
+                              : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
+                          }`}
+                        >
+                          {searchFeatureLabels[feature]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+
+              <div className="flex shrink-0 items-center justify-between gap-2 border-t border-subtle px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <Button size="sm" variant="ghost" onClick={resetAll} disabled={!active}>
+                  Reset
+                </Button>
+                <Button size="sm" variant="primary" onClick={() => setSheetOpen(false)}>
+                  Done
+                </Button>
+              </div>
+            </Dialog.Popup>
+          </Dialog.Portal>
+        </Dialog.Root>
+
+        {active && (
+          <Button size="sm" variant="ghost" onClick={resetAll}>
+            Clear
+          </Button>
+        )}
+      </div>
+
+      {/* Desktop: compact inline filter bar */}
+      <div
+        role="group"
+        aria-label="Search filters"
+        className="mt-3 hidden flex-wrap items-center gap-2 wide:flex"
+      >
+        <FilterSelect
+          label="Type"
+          value={value.type}
+          options={typeOptions}
+          onChange={(next) => onChange({ ...value, type: next })}
+        />
+
+        <FilterSelect
+          label="Date"
+          value={value.date}
+          options={dateOptions}
+          onChange={(next) => onChange({ ...value, date: next })}
+        />
+
+        <FilterSelect
+          label="Duration"
+          value={value.duration}
+          options={durationOptions}
+          onChange={(next) => onChange({ ...value, duration: next })}
+        />
+
+        <FilterSelect
+          label="Sort"
+          value={value.sort}
+          options={sortOptions}
+          onChange={(next) => onChange({ ...value, sort: next })}
+        />
+
+        <Popover.Root>
+          <Popover.Trigger className="h-8 rounded-lg border border-strong bg-surface px-3 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+            Features
+            {value.features.length > 0 && ` (${value.features.length})`}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner sideOffset={6} align="start" className="z-50">
+              <Popover.Popup className="w-56 rounded-xl border border-subtle bg-elevated p-2 shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+                <div className="flex items-center justify-between px-2 pb-1">
+                  <Popover.Title className="text-[12px] font-semibold text-secondary">
+                    Features
+                  </Popover.Title>
+                  <Popover.Close
+                    aria-label="Close features"
+                    className="grid size-6 place-items-center rounded-lg text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <X size={14} aria-hidden />
+                  </Popover.Close>
+                </div>
+
+                <ul className="flex flex-col">
+                  {searchFeatureKeys.map((feature) => (
+                    <li key={feature}>
+                      <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-primary transition-colors duration-150 hover:bg-hover">
+                        <input
+                          type="checkbox"
+                          checked={value.features.includes(feature)}
+                          onChange={(event) => toggleFeature(feature, event.target.checked)}
+                          className="size-4 accent-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        />
+                        {searchFeatureLabels[feature]}
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+
+        {active && (
+          <Button size="sm" variant="ghost" onClick={resetAll}>
+            Clear filters
+          </Button>
+        )}
+      </div>
+    </>
   );
 }

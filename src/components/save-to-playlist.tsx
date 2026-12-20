@@ -76,14 +76,14 @@ export function SaveToPlaylist({ video }: { video: Video }) {
         }}
         aria-expanded={open}
         aria-label={saved ? "Saved to playlist" : "Save to playlist"}
-        className="flex h-8 w-fit items-center gap-2 rounded-lg border border-line px-2.5 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+        className="flex h-[var(--control-h-sm)] w-fit items-center gap-2 rounded-lg border border-strong bg-surface px-2.5 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <BookmarkSimple size={16} weight={saved ? "fill" : "regular"} aria-hidden />
         Save to playlist
       </button>
 
       {open && (
-        <div className="w-full rounded-lg border border-line p-3 text-left">
+        <div className="w-full rounded-xl border border-subtle bg-elevated p-3 text-left shadow-[var(--shadow-float)]">
           <p className="text-[12px] font-semibold text-ink-soft">Save to playlist</p>
 
           {lists.isPending && <p className="mt-2 text-[13px] text-ink-soft">Loading playlists…</p>}
@@ -170,7 +170,7 @@ export function SaveToPlaylist({ video }: { video: Video }) {
                 <button
                   type="submit"
                   disabled={pending || name.trim().length === 0}
-                  className="h-8 rounded-lg bg-frame px-2.5 text-[13px] font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-8 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   Create
                 </button>

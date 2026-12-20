@@ -1,3 +1,4 @@
+import { UsersThree } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -7,6 +8,7 @@ import {
   useFriendsQuery,
 } from "../lib/friends";
 import { useRoomSession } from "../lib/room-session";
+import { Button } from "./ui";
 
 export function RoomRequestAlerts() {
   const queryClient = useQueryClient();
@@ -57,6 +59,7 @@ export function RoomRequestAlerts() {
 
   const isPending = pendingId !== null;
   const errorMessage = errorState?.id === current.id ? errorState.message : null;
+  const isActiveRoomInvite = Boolean(current.roomId);
 
   async function handleAccept(id: string) {
     if (pendingId !== null) return;
@@ -102,40 +105,53 @@ export function RoomRequestAlerts() {
     <aside
       role="region"
       aria-label="Room invitation"
-      className="shrink-0 rounded-xl border border-line bg-panel px-4 py-3 text-ink"
+      className="fixed inset-x-3 top-14 z-50 rounded-xl border border-subtle bg-elevated p-3.5 text-primary shadow-[var(--shadow-float)] wide:left-auto wide:right-4 wide:top-16 wide:w-96"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold">
-            {current.from.name} wants to watch together
-          </p>
-          <p className="mt-0.5 text-[13px] text-ink-soft">
-            {current.source === "accepter" ? "Using your video" : "Using their video"}
-          </p>
-        </div>
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-subtle text-accent"
+        >
+          <UsersThree size={16} weight="fill" />
+        </span>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleAccept(current.id)}
-            className="h-8 rounded-lg bg-frame px-3 text-[13px] font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
-            Accept
-          </button>
-          <button
-            type="button"
-            disabled={isPending}
-            onClick={() => handleDecline(current.id)}
-            className="h-8 rounded-lg border border-line px-3 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
-            Decline
-          </button>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold">
+            {isActiveRoomInvite
+              ? `${current.from.name} invited you to their room`
+              : `${current.from.name} wants to watch together`}
+          </p>
+          <p className="mt-0.5 text-[12px] text-secondary">
+            {isActiveRoomInvite
+              ? "Join their live room right now."
+              : current.source === "accepter"
+                ? "Using your current video"
+                : "Using their current video"}
+          </p>
+
+          <div className="mt-2.5 flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="primary"
+              disabled={isPending}
+              onClick={() => handleAccept(current.id)}
+            >
+              {isActiveRoomInvite ? "Join room" : "Accept"}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={isPending}
+              onClick={() => handleDecline(current.id)}
+            >
+              Decline
+            </Button>
+          </div>
         </div>
       </div>
 
       {errorMessage && (
-        <p role="alert" className="mt-2 text-[13px] text-danger">
+        <p role="alert" className="mt-2 text-[12px] text-danger">
           {errorMessage}
         </p>
       )}

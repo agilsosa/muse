@@ -1,0 +1,472 @@
+import { useNavigate } from "@tanstack/react-router";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import type { PlaylistDetail, PlaylistItem } from "./playlists";
+import { toVideo } from "./playlists";
+import { usePreferences } from "./preferences";
+import { useRoomSession } from "./room-session";
+import { playbackPositionAt } from "./rooms";
+import type { Video } from "./search";
+import { useYouTubePlayer } from "./use-youtube-player";
+
+export type RepeatMode = "off" | "all" | "one";
+
+export type PlaybackQueue = {
+  playlistId: string;
+  name: string;
+  items: PlaylistItem[];
+  originalItems: PlaylistItem[];
+} | null;
+
+export type PlayerSlotKind = "stage" | "mobile-mini";
+
+export type RegisteredSlot = {
+  id: string;
+  kind: PlayerSlotKind;
+  element: HTMLElement;
+};
+
+function shuffleItems<T>(items: T[]) {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function usePlayerSessionValue() {
+  const navigate = useNavigate();
+  const { preferences } = usePreferences();
+  const roomSession = useRoomSession();
+  const room = roomSession.room;
+  const inRoom = Boolean(room);
+
+  // Solo playback state
+  const [soloVideo, setSoloVideo] = useState<Video | null>(null);
+  const [resumeAt, setResumeAt] = useState(0);
+  const [queue, setQueue] = useState<PlaybackQueue>(null);
+  const [index, setIndex] = useState(0);
+  const [shuffle, setShuffle] = useState(false);
+  const [repeat, setRepeat] = useState<RepeatMode>("off");
+
+  // Layout mode state
+  const [theater, setTheater] = useState(() => preferences.defaultTheater);
+  const [slots, setSlots] = useState<RegisteredSlot[]>([]);
+
+  useEffect(() => {
+    setTheater(preferences.defaultTheater);
+  }, [preferences.defaultTheater]);
+
+  // Once connected to a room, clear solo queue so leaving the room doesn't resume an old solo video.
+  useEffect(() => {
+    if (!inRoom) return;
+    setSoloVideo(null);
+    setQueue(null);
+    setIndex(0);
+    setResumeAt(0);
+  }, [inRoom]);
+
+  const registerSlot = useCallback(
+    (id: string, kind: PlayerSlotKind, element: HTMLElement | null) => {
+      setSlots((prev) => {
+        const filtered = prev.filter((s) => s.id !== id);
+        if (!element) return filtered;
+        return [...filtered, { id, kind, element }];
+      });
+    },
+    [],
+  );
+
+  // Stage slot always takes precedence over mobile-mini slot
+  const activeSlot = useMemo(() => {
+    const stage = slots.find((s) => s.kind === "stage");
+    if (stage) return stage;
+    return slots.find((s) => s.kind === "mobile-mini") ?? null;
+  }, [slots]);
+
+  const activeVideo = inRoom ? (room?.playback.video ?? null) : soloVideo;
+  const canControl = inRoom ? Boolean(room?.you.canControl) : true;
+
+  // Refs for room sync callbacks
+  const roomRef = useRef(room);
+  roomRef.current = room;
+  const roomSessionRef = useRef(roomSession);
+  roomSessionRef.current = roomSession;
+  const inRoomRef = useRef(inRoom);
+  inRoomRef.current = inRoom;
+  const toggleRef = useRef<() => void>(() => {});
+  const nextRef = useRef<() => void>(() => {});
+
+  const next = useCallback(() => {
+    if (!queue) return;
+    const target = queue.items[index + 1];
+    if (target) {
+      setIndex(index + 1);
+      setResumeAt(0);
+      setSoloVideo(toVideo(target));
+      return;
+    }
+    if (repeat === "all" && queue.items.length > 0) {
+      setIndex(0);
+      setResumeAt(0);
+      setSoloVideo(toVideo(queue.items[0]));
+    }
+  }, [queue, index, repeat]);
+
+  nextRef.current = next;
+
+  const player = useYouTubePlayer({
+    video: activeVideo,
+    resumeAt: () => {
+      if (inRoomRef.current && roomRef.current) {
+        return playbackPositionAt(roomRef.current.playback, Date.now());
+      }
+      return resumeAt;
+    },
+    autoPlay: inRoom ? Boolean(room?.playback.playing) : true,
+    repeatOne: !inRoom && repeat === "one",
+    trackHistory: !inRoom,
+    onEnded: ({ time, duration }) => {
+      if (inRoomRef.current) {
+        const currentRoom = roomRef.current;
+        if (!currentRoom || !currentRoom.you.canControl) return;
+        const nextQueued = currentRoom.queue[0];
+        if (nextQueued && roomSessionRef.current.sendQueuePlay(nextQueued.id)) return;
+        if (!currentRoom.playback.video) return;
+        roomSessionRef.current.sendPlayback({
+          video: currentRoom.playback.video,
+          playing: false,
+          positionSeconds: Number.isFinite(duration) && duration > 0 ? duration : time,
+          rate: currentRoom.playback.rate,
+        });
+        return;
+      }
+      nextRef.current();
+    },
+    keyboardToggle: () => toggleRef.current(),
+  });
+
+  // Sync room playback updates into the single YT player
+  const loadedId = player.loadedVideoId;
+  const ready = player.ready;
+  const roomVideoId = room?.playback.video?.id;
+  const roomPlayback = room?.playback;
+
+  useEffect(() => {
+    if (!inRoom || !roomPlayback || !ready || !loadedId || !roomVideoId || loadedId !== roomVideoId) {
+      return;
+    }
+
+    const target = playbackPositionAt(roomPlayback, Date.now());
+    const actualRate = player.getPlaybackRate();
+    const actualTime = player.getCurrentTime();
+
+    if (Math.abs(actualRate - roomPlayback.rate) > 0.01) {
+      player.changeRate(roomPlayback.rate);
+    }
+    if (Math.abs(actualTime - target) > 1.25) {
+      player.seek(target);
+    }
+
+    if (roomPlayback.playing) player.play();
+    else player.pause();
+  }, [inRoom, loadedId, ready, roomVideoId, roomPlayback]);
+
+  // Periodic drift correction while in a room
+  useEffect(() => {
+    if (!inRoom || !ready || !loadedId || !roomVideoId) return;
+
+    const interval = setInterval(() => {
+      const currentRoom = roomRef.current;
+      if (!currentRoom || !currentRoom.playback.playing || !currentRoom.playback.video) return;
+      const state = player.getPlayerState();
+      if (state === 3 || state !== 1) return;
+
+      const target = playbackPositionAt(currentRoom.playback, Date.now());
+      if (Math.abs(player.getCurrentTime() - target) > 2.5) {
+        player.seek(target);
+      }
+    }, 2000);
+
+    return () => clearInterval(interval);
+  }, [inRoom, loadedId, ready, roomVideoId]);
+
+  const togglePlayback = useCallback(() => {
+    if (!inRoomRef.current) {
+      player.togglePlayback();
+      return;
+    }
+
+    const currentRoom = roomRef.current;
+    if (!currentRoom || !currentRoom.you.canControl) return;
+    const currentVideo = currentRoom.playback.video;
+    if (!currentVideo) return;
+
+    const playingNow = player.getPlayerState() === 1;
+    const nextPlaying = !playingNow;
+    const duration = player.getDuration();
+    let position = Math.max(0, player.getCurrentTime());
+
+    if (nextPlaying) {
+      if (Number.isFinite(duration) && duration > 0 && position >= duration - 0.5) {
+        position = 0;
+        player.seek(0);
+      }
+      player.play();
+    } else {
+      player.pause();
+    }
+
+    roomSessionRef.current.sendPlayback({
+      video: currentVideo,
+      playing: nextPlaying,
+      positionSeconds: position,
+      rate: currentRoom.playback.rate,
+    });
+  }, [player]);
+
+  toggleRef.current = togglePlayback;
+
+  const seek = useCallback(
+    (value: number) => {
+      if (!inRoomRef.current) {
+        player.seek(value);
+        return;
+      }
+
+      const currentRoom = roomRef.current;
+      if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      player.seek(value);
+      roomSessionRef.current.sendPlayback({
+        video: currentRoom.playback.video,
+        playing: currentRoom.playback.playing,
+        positionSeconds: value,
+        rate: currentRoom.playback.rate,
+      });
+    },
+    [player],
+  );
+
+  const changeRate = useCallback(
+    (value: number) => {
+      if (!inRoomRef.current) {
+        player.changeRate(value);
+        return;
+      }
+
+      const currentRoom = roomRef.current;
+      if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      player.changeRate(value);
+      roomSessionRef.current.sendPlayback({
+        video: currentRoom.playback.video,
+        playing: currentRoom.playback.playing,
+        positionSeconds: Math.max(0, player.getCurrentTime()),
+        rate: value,
+      });
+    },
+    [player],
+  );
+
+  const resumeBlocked = useCallback(() => {
+    const currentRoom = roomRef.current;
+    if (inRoomRef.current && currentRoom?.playback.playing) {
+      const target = playbackPositionAt(currentRoom.playback, Date.now());
+      const duration = player.getDuration();
+      player.seek(Number.isFinite(duration) && duration > 0 ? Math.min(target, duration) : target);
+    }
+    player.play();
+  }, [player]);
+
+  // Solo playback actions
+  const play = useCallback(
+    (item: Video, startAt = 0, options?: { openWatch?: boolean }) => {
+      setQueue(null);
+      setIndex(0);
+      setResumeAt(startAt);
+      setSoloVideo(item);
+      if (options?.openWatch !== false && !inRoomRef.current) {
+        void navigate({ to: "/watch", search: { v: item.id } });
+      }
+    },
+    [navigate],
+  );
+
+  const playPlaylist = useCallback(
+    (playlist: PlaylistDetail, videoId?: string) => {
+      if (playlist.items.length === 0) return;
+
+      const found = videoId ? playlist.items.findIndex((item) => item.videoId === videoId) : 0;
+      const start = found >= 0 ? found : 0;
+      const current = playlist.items[start];
+      const items = shuffle
+        ? [current, ...shuffleItems(playlist.items.filter((item) => item.videoId !== current.videoId))]
+        : playlist.items;
+
+      setQueue({
+        playlistId: playlist.id,
+        name: playlist.name,
+        items,
+        originalItems: playlist.items,
+      });
+      setIndex(shuffle ? 0 : start);
+      setResumeAt(0);
+      setSoloVideo(toVideo(current));
+      if (!inRoomRef.current) {
+        void navigate({ to: "/watch", search: { v: current.videoId } });
+      }
+    },
+    [shuffle, navigate],
+  );
+
+  const syncPlaylist = useCallback(
+    (playlist: PlaylistDetail) => {
+      if (!queue || queue.playlistId !== playlist.id) return;
+
+      const currentId = queue.items[index]?.videoId;
+      let items: PlaylistDetail["items"];
+
+      if (shuffle) {
+        const known = new Map(playlist.items.map((item) => [item.videoId, item]));
+        items = queue.items
+          .filter((item) => known.has(item.videoId))
+          .map((item) => known.get(item.videoId)!);
+        for (const item of playlist.items) {
+          if (!items.some((entry) => entry.videoId === item.videoId)) items.push(item);
+        }
+      } else {
+        items = playlist.items;
+      }
+
+      const found = items.findIndex((item) => item.videoId === currentId);
+      if (found >= 0) {
+        setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
+        setIndex(found);
+        return;
+      }
+
+      if (items.length > 0) {
+        setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
+        setIndex(0);
+        setResumeAt(0);
+        setSoloVideo(toVideo(items[0]));
+        return;
+      }
+
+      setQueue(null);
+      setIndex(0);
+    },
+    [queue, index, shuffle],
+  );
+
+  const clearQueue = useCallback(() => {
+    setQueue(null);
+    setIndex(0);
+  }, []);
+
+  const toggleShuffle = useCallback(() => {
+    if (!queue) return;
+
+    const current = queue.items[index];
+    setShuffle((prev) => !prev);
+
+    if (shuffle) {
+      const items = queue.originalItems;
+      setQueue({ ...queue, items });
+      setIndex(Math.max(0, items.findIndex((item) => item.videoId === current?.videoId)));
+    } else {
+      const rest = queue.originalItems.filter((item) => item.videoId !== current?.videoId);
+      const items = current ? [current, ...shuffleItems(rest)] : shuffleItems(rest);
+      setQueue({ ...queue, items });
+      setIndex(0);
+    }
+  }, [queue, index, shuffle]);
+
+  const cycleRepeat = useCallback(() => {
+    setRepeat((prev) => (prev === "off" ? "all" : prev === "all" ? "one" : "off"));
+  }, []);
+
+  const previous = useCallback(() => {
+    if (!queue) return;
+
+    if (index > 0) {
+      setIndex(index - 1);
+      setResumeAt(0);
+      setSoloVideo(toVideo(queue.items[index - 1]));
+      return;
+    }
+
+    if (repeat === "all" && queue.items.length > 0) {
+      setIndex(queue.items.length - 1);
+      setResumeAt(0);
+      setSoloVideo(toVideo(queue.items[queue.items.length - 1]));
+    }
+  }, [queue, index, repeat]);
+
+  const close = useCallback(() => {
+    setSoloVideo(null);
+    setResumeAt(0);
+    setQueue(null);
+    setIndex(0);
+  }, []);
+
+  const toggleTheater = useCallback(() => {
+    setTheater((prev) => !prev);
+  }, []);
+
+  return {
+    // Active unified state
+    video: activeVideo,
+    soloVideo,
+    inRoom,
+    canControl,
+    theater,
+    toggleTheater,
+    // Slot registry
+    activeSlot,
+    registerSlot,
+    // Solo queue state & actions
+    queue,
+    index,
+    shuffle,
+    repeat,
+    play,
+    playPlaylist,
+    syncPlaylist,
+    clearQueue,
+    toggleShuffle,
+    cycleRepeat,
+    next,
+    previous,
+    close,
+    // Unified YT player & transport
+    player,
+    togglePlayback,
+    seek,
+    changeRate,
+    resumeBlocked,
+  };
+}
+
+export type PlayerSession = ReturnType<typeof usePlayerSessionValue>;
+
+const PlayerSessionContext = createContext<PlayerSession | null>(null);
+
+export function PlayerSessionProvider({ children }: { children: ReactNode }) {
+  const value = usePlayerSessionValue();
+  return <PlayerSessionContext.Provider value={value}>{children}</PlayerSessionContext.Provider>;
+}
+
+export function usePlayerSession() {
+  const session = useContext(PlayerSessionContext);
+  if (!session) throw new Error("usePlayerSession must be used inside PlayerSessionProvider");
+  return session;
+}

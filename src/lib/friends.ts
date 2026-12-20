@@ -71,10 +71,11 @@ export async function removeFriend(userId: string): Promise<void> {
 export async function sendRoomRequest(
   friendId: string,
   source: RoomRequestSource,
+  roomId?: string,
 ): Promise<{ request: OutgoingRoomRequest }> {
   return request<{ request: OutgoingRoomRequest }>("/friends/room-requests", {
     method: "POST",
-    body: JSON.stringify({ friendId, source }),
+    body: JSON.stringify({ friendId, source, ...(roomId ? { roomId } : {}) }),
   });
 }
 

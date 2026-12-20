@@ -1,12 +1,19 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { Moon, Sun, X } from "@phosphor-icons/react";
+import { Check, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { authClient, mapUsernameError } from "../lib/auth";
+import {
+  accents,
+  colorModes,
+  densities,
+  miniPlayerCorners,
+  surfaces,
+  usePreferences,
+} from "../lib/preferences";
 import { useSession } from "../lib/session";
-import { saveTheme, themes, type Mode, type Theme } from "../lib/theme";
 
 export const settingsTabIds = ["profile", "appearance", "sessions", "account"] as const;
 
@@ -20,53 +27,183 @@ const tabs: { id: SettingsTab; label: string }[] = [
 ];
 
 function AppearanceSection() {
-  const [theme, setTheme] = useState<Theme>(
-    () => (document.documentElement.dataset.theme as Theme) ?? "coral",
-  );
-  const [mode, setMode] = useState<Mode>(
-    () => (document.documentElement.dataset.mode as Mode) ?? "light",
-  );
+  const { preferences, updatePreferences } = usePreferences();
 
-  function pickTheme(next: Theme) {
-    setTheme(next);
-    saveTheme(next, mode);
-  }
-
-  function toggleMode() {
-    const next = mode === "dark" ? "light" : "dark";
-    setMode(next);
-    saveTheme(theme, next);
-  }
+  const optionButton =
+    "h-[var(--control-h-sm)] rounded-lg border px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
   return (
-    <section>
-      <h2 className="text-[12px] font-semibold text-ink-soft">Frame color</h2>
-
-      <div className="mt-3 flex items-center gap-3">
-        <div role="group" aria-label="Frame color" className="flex items-center gap-2">
-          {themes.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              data-theme={item.id}
-              aria-label={`${item.label} frame`}
-              aria-pressed={theme === item.id}
-              onClick={() => pickTheme(item.id)}
-              className={`size-[18px] rounded-full ${item.tone} ring-1 ring-ink/20 ring-inset transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel`}
-            />
-          ))}
+    <div className="flex flex-col gap-6">
+      <section>
+        <h2 className="text-[12px] font-semibold text-secondary">Color mode</h2>
+        <div role="group" aria-label="Color mode" className="mt-2.5 flex flex-wrap gap-2">
+          {colorModes.map((item) => {
+            const active = preferences.mode === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => updatePreferences({ mode: item.id })}
+                className={`${optionButton} ${
+                  active
+                    ? "border-accent bg-accent-subtle text-primary"
+                    : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
         </div>
+      </section>
 
-        <button
-          type="button"
-          onClick={toggleMode}
-          aria-label={mode === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-          className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      <section>
+        <h2 className="text-[12px] font-semibold text-secondary">Surface palette</h2>
+        <div
+          role="group"
+          aria-label="Surface palette"
+          className="mt-2.5 grid grid-cols-1 gap-2 sm:grid-cols-3"
         >
-          {mode === "dark" ? <Sun size={18} aria-hidden /> : <Moon size={18} aria-hidden />}
-        </button>
-      </div>
-    </section>
+          {surfaces.map((item) => {
+            const active = preferences.surface === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => updatePreferences({ surface: item.id })}
+                className={`flex flex-col rounded-lg border p-3 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  active
+                    ? "border-accent bg-accent-subtle text-primary"
+                    : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
+                }`}
+              >
+                <span className="text-[13px] font-semibold text-primary">{item.label}</span>
+                <span className="mt-0.5 text-[12px] text-secondary">{item.description}</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-[12px] font-semibold text-secondary">Accent color</h2>
+        <div role="group" aria-label="Accent color" className="mt-2.5 flex flex-wrap items-center gap-2.5">
+          {accents.map((item) => {
+            const active = preferences.accent === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-label={item.label}
+                aria-pressed={active}
+                title={item.label}
+                onClick={() => updatePreferences({ accent: item.id })}
+                style={{ backgroundColor: item.swatch }}
+                className={`grid size-7 place-items-center rounded-full text-white ring-1 ring-black/15 ring-inset transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                  active ? "ring-2 ring-primary ring-offset-2 ring-offset-canvas" : ""
+                }`}
+              >
+                {active && <Check size={13} weight="bold" aria-hidden />}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section>
+        <h2 className="text-[12px] font-semibold text-secondary">Density</h2>
+        <div role="group" aria-label="Interface density" className="mt-2.5 flex flex-wrap gap-2">
+          {densities.map((item) => {
+            const active = preferences.density === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => updatePreferences({ density: item.id })}
+                className={`${optionButton} ${
+                  active
+                    ? "border-accent bg-accent-subtle text-primary"
+                    : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="border-t border-subtle pt-5">
+        <h2 className="text-[12px] font-semibold text-secondary">Player &amp; layout defaults</h2>
+
+        <div className="mt-3 flex flex-col gap-3">
+          <div>
+            <p className="text-[13px] font-semibold text-primary">Desktop mini-player position</p>
+            <div
+              role="group"
+              aria-label="Desktop mini-player position"
+              className="mt-2 flex flex-wrap gap-2"
+            >
+              {miniPlayerCorners.map((item) => {
+                const active = preferences.miniPlayerCorner === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => updatePreferences({ miniPlayerCorner: item.id })}
+                    className={`${optionButton} ${
+                      active
+                        ? "border-accent bg-accent-subtle text-primary"
+                        : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-subtle bg-surface px-3 py-2.5">
+            <span>
+              <span className="block text-[13px] font-semibold text-primary">
+                Start watch view in theater mode
+              </span>
+              <span className="block text-[12px] text-secondary">
+                Use the wide stage by default on desktop.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={preferences.defaultTheater}
+              onChange={(event) => updatePreferences({ defaultTheater: event.target.checked })}
+              className="size-4 accent-accent"
+            />
+          </label>
+
+          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-subtle bg-surface px-3 py-2.5">
+            <span>
+              <span className="block text-[13px] font-semibold text-primary">
+                Collapse sidebar by default
+              </span>
+              <span className="block text-[12px] text-secondary">
+                Keep the desktop navigation rail compact until expanded.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={preferences.sidebarCollapsed}
+              onChange={(event) => updatePreferences({ sidebarCollapsed: event.target.checked })}
+              className="size-4 accent-accent"
+            />
+          </label>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -180,7 +317,7 @@ function ProfileSection({
             <button
               type="submit"
               disabled={disabled}
-              className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Save name
             </button>
@@ -223,7 +360,7 @@ function ProfileSection({
             <button
               type="submit"
               disabled={usernameDisabled}
-              className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="h-9 shrink-0 whitespace-nowrap rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Save username
             </button>
@@ -622,10 +759,10 @@ export function SettingsDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Backdrop className="fixed inset-0 bg-black/40 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 flex flex-col overflow-hidden bg-panel transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl">
+        <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 z-50 flex flex-col overflow-hidden bg-elevated transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl wide:border wide:border-subtle wide:shadow-[var(--shadow-float)]">
           <div className="flex shrink-0 items-center justify-between px-6 py-4 sm:px-8">
-            <Dialog.Title className="font-serif text-2xl italic">Settings</Dialog.Title>
+            <Dialog.Title className="text-xl font-semibold tracking-tight">Settings</Dialog.Title>
             <Dialog.Close
               aria-label="Close settings"
               className="grid size-8 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"

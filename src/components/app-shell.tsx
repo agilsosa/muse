@@ -1,220 +1,238 @@
 import { Menu } from "@base-ui/react/menu";
 import {
+  ArrowLeft,
   Books,
-  CaretDown,
+  DoorOpen,
   Gear,
   House,
   MagnifyingGlass,
+  Pause,
+  Play,
+  SidebarSimple,
   SignIn,
   SignOut,
   UsersThree,
+  X,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "../lib/auth";
 import { clearPresence, usePresenceHeartbeat } from "../lib/friends";
+import { usePlayerSession } from "../lib/player-session";
+import { playlistTone, playlistsQuery } from "../lib/playlists";
+import { usePreferences } from "../lib/preferences";
 import {
-  playlistTone,
-  playlistsQuery,
-  toVideo,
-  type PlaylistDetail,
-} from "../lib/playlists";
-import { PlayerProvider, type RepeatMode } from "../lib/player";
-import type { Video } from "../lib/search";
-import { RoomSessionProvider, useRoomSession } from "../lib/room-session";
+  addRecentTerm,
+  addServerSearch,
+  readRecentSearches,
+  recentSearchesQuery,
+  rememberSearch,
+} from "../lib/recent-searches";
+import { useRoomSession } from "../lib/room-session";
+import { fetchSuggestions } from "../lib/search";
 import { useSession } from "../lib/session";
 import { clearWatchProgress } from "../lib/watch-progress";
-import { PlayerDock } from "./player-dock";
-import { RoomDock } from "./room-dock";
+import { FriendsMobileDrawerButton, FriendsSidebarSection } from "./friends-sidebar";
+import { PlayerSlot } from "./player-slot";
 import { RoomRequestAlerts } from "./room-request-prompt";
 import { SettingsDialog } from "./settings-dialog";
+import { Badge, IconButton } from "./ui";
 
-export const frameSurface =
-  "min-h-dvh bg-[linear-gradient(165deg,var(--frame),color-mix(in_oklab,var(--frame)_88%,black))] font-sans text-ink";
-
-function shuffleItems<T>(items: T[]) {
-  const copy = [...items];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  return copy;
-}
-
-export function AppShell({ children }: { children: ReactNode }) {
+function Wordmark() {
   return (
-    <RoomSessionProvider>
-      <AppShellContent>{children}</AppShellContent>
-    </RoomSessionProvider>
+    <Link
+      to="/"
+      className="flex items-center gap-2 rounded-lg px-1.5 py-1 text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+    >
+      <span
+        aria-hidden
+        className="grid size-6 place-items-center rounded-md bg-accent text-accent-fg"
+      >
+        <Play size={12} weight="fill" />
+      </span>
+      <span className="text-[19px] font-bold tracking-[-0.04em] leading-none">muse</span>
+    </Link>
   );
 }
 
-function AppShellContent({ children }: { children: ReactNode }) {
-  const { data: session } = useSession();
+function MobileMiniBar() {
+  const { video, inRoom, canControl, player, togglePlayback, close } = usePlayerSession();
   const { room, leaveRoom } = useRoomSession();
+  const navigate = useNavigate();
+
+  if (!video) return null;
+
+  function openStage() {
+    if (inRoom && room) {
+      navigate({ to: "/rooms/$id", params: { id: room.id } });
+    } else if (video) {
+      navigate({ to: "/watch", search: { v: video.id } });
+    }
+  }
+
+  return (
+    <div
+      aria-label="Active playback"
+      className="flex shrink-0 items-center gap-2.5 border-b border-subtle bg-surface pr-2 wide:hidden"
+    >
+      <PlayerSlot
+        kind="mobile-mini"
+        className="aspect-video w-[180px] shrink-0 sm:w-[200px]"
+      />
+      <button
+        type="button"
+        onClick={openStage}
+        className="min-w-0 flex-1 py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        <p className="line-clamp-2 text-[12px] font-semibold leading-4 text-primary">
+          {video.title}
+        </p>
+        <p className="mt-0.5 truncate text-[11px] text-secondary">
+          {inRoom && room
+            ? `${room.hostName || "Host"}'s room · ${room.participants.length}`
+            : video.channel}
+        </p>
+      </button>
+      <div className="flex shrink-0 items-center gap-1">
+        <IconButton
+          variant="accent"
+          size="sm"
+          onClick={togglePlayback}
+          disabled={!player.ready || !canControl}
+          aria-label={player.playing ? "Pause" : "Play"}
+        >
+          {player.playing ? (
+            <Pause size={14} weight="fill" aria-hidden />
+          ) : (
+            <Play size={14} weight="fill" aria-hidden />
+          )}
+        </IconButton>
+        <IconButton
+          size="sm"
+          onClick={() => (inRoom ? leaveRoom() : close())}
+          aria-label={inRoom ? "Leave room" : "Close player"}
+        >
+          {inRoom ? <DoorOpen size={14} aria-hidden /> : <X size={14} aria-hidden />}
+        </IconButton>
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const { data: session } = useSession();
+  const { preferences, updatePreferences } = usePreferences();
+  const { room, leaveRoom } = useRoomSession();
+  const { video, inRoom } = usePlayerSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
-  const [video, setVideo] = useState<Video | null>(null);
-  const [resumeAt, setResumeAt] = useState(0);
-  const [queue, setQueue] = useState<{
-    playlistId: string;
-    name: string;
-    items: PlaylistDetail["items"];
-    originalItems: PlaylistDetail["items"];
-  } | null>(null);
-  const [index, setIndex] = useState(0);
-  const [shuffle, setShuffle] = useState(false);
-  const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [searchDraft, setSearchDraft] = useState("");
+  const [debouncedDraft, setDebouncedDraft] = useState("");
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [localRecent, setLocalRecent] = useState(readRecentSearches);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const mobileSearchInputRef = useRef<HTMLInputElement>(null);
+  const blurTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const href = useRouterState({ select: (state) => state.location.href });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const inRoom = Boolean(room);
-  const roomFullPage = Boolean(room && pathname === `/rooms/${room.id}`);
-  const soloDockVisible = Boolean(video) && !pathname.startsWith("/rooms/") && !inRoom;
+  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
 
-  usePresenceHeartbeat({
-    video: room ? room.playback.video : video,
-    inRoom,
+  const serverRecent = useQuery({ ...recentSearchesQuery(), enabled: Boolean(session) });
+  const recentTerms = session ? (serverRecent.data?.terms ?? []) : localRecent;
+
+  const suggestions = useQuery({
+    queryKey: ["suggest", debouncedDraft],
+    queryFn: ({ signal }) => fetchSuggestions(debouncedDraft, signal),
+    enabled: suggestOpen && debouncedDraft.length > 0,
+    staleTime: 60_000,
+    retry: false,
   });
 
-  // Back or a link while the dialog is open should close it with the page change.
+  const collapsed = preferences.sidebarCollapsed;
+  const onStageRoute = pathname.startsWith("/rooms/") || pathname.startsWith("/watch");
+  const showMobileMini = Boolean(video) && !onStageRoute;
+
+  usePresenceHeartbeat({ video, inRoom });
+
   useEffect(() => {
     setSettingsOpen(false);
+    setSuggestOpen(false);
   }, [href]);
 
-  function play(item: Video, startAt = 0) {
-    setQueue(null);
-    setIndex(0);
-    setResumeAt(startAt);
-    setVideo(item);
-  }
+  // Keep top search bar synced with /search?q=...
+  useEffect(() => {
+    if (pathname !== "/search") return;
+    const params = new URLSearchParams(searchStr);
+    const q = params.get("q") ?? "";
+    setSearchDraft(q);
+  }, [pathname, searchStr]);
 
-  function playPlaylist(playlist: PlaylistDetail, videoId?: string) {
-    if (playlist.items.length === 0) return;
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedDraft(searchDraft.trim()), 180);
+    return () => clearTimeout(id);
+  }, [searchDraft]);
 
-    const found = videoId ? playlist.items.findIndex((item) => item.videoId === videoId) : 0;
-    const start = found >= 0 ? found : 0;
-    const current = playlist.items[start];
-    const items = shuffle
-      ? [current, ...shuffleItems(playlist.items.filter((item) => item.videoId !== current.videoId))]
-      : playlist.items;
+  useEffect(() => () => clearTimeout(blurTimerRef.current), []);
 
-    setQueue({
-      playlistId: playlist.id,
-      name: playlist.name,
-      items,
-      originalItems: playlist.items,
-    });
-    setIndex(shuffle ? 0 : start);
-    setResumeAt(0);
-    setVideo(toVideo(current));
-  }
+  useEffect(() => {
+    if (mobileSearchOpen) {
+      mobileSearchInputRef.current?.focus();
+    }
+  }, [mobileSearchOpen]);
 
-  function syncPlaylist(playlist: PlaylistDetail) {
-    if (!queue || queue.playlistId !== playlist.id) return;
+  // Global "/" shortcut to focus top search bar
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+      if (!searchInputRef.current) return;
+      event.preventDefault();
+      searchInputRef.current.focus();
+      searchInputRef.current.select();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
-    const currentId = queue.items[index]?.videoId;
-    let items: PlaylistDetail["items"];
+  function runSearch(raw: string) {
+    const q = raw.trim();
+    setSuggestOpen(false);
+    setMobileSearchOpen(false);
+    searchInputRef.current?.blur();
+    mobileSearchInputRef.current?.blur();
 
-    if (shuffle) {
-      const known = new Map(playlist.items.map((item) => [item.videoId, item]));
-      items = queue.items.filter((item) => known.has(item.videoId)).map((item) => known.get(item.videoId)!);
-      for (const item of playlist.items) {
-        if (!items.some((entry) => entry.videoId === item.videoId)) items.push(item);
-      }
+    if (!q) {
+      void navigate({ to: "/search", search: { q: "" } });
+      return;
+    }
+
+    setSearchDraft(q);
+    if (session) {
+      queryClient.setQueryData<{ terms: string[] }>(["recent-searches"], (old) => ({
+        terms: addRecentTerm(old?.terms ?? [], q),
+      }));
+      void addServerSearch(q).catch(() =>
+        queryClient.invalidateQueries({ queryKey: ["recent-searches"] }),
+      );
     } else {
-      items = playlist.items;
+      setLocalRecent(rememberSearch(q));
     }
 
-    const found = items.findIndex((item) => item.videoId === currentId);
-    if (found >= 0) {
-      setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
-      setIndex(found);
-      return;
-    }
-
-    if (items.length > 0) {
-      setQueue({ ...queue, name: playlist.name, items, originalItems: playlist.items });
-      setIndex(0);
-      setResumeAt(0);
-      setVideo(toVideo(items[0]));
-      return;
-    }
-
-    setQueue(null);
-    setIndex(0);
+    void navigate({ to: "/search", search: { q } });
   }
 
-  function clearQueue() {
-    setQueue(null);
-    setIndex(0);
+  function submitTopSearch(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    runSearch(searchDraft);
   }
 
-  function toggleShuffle() {
-    if (!queue) return;
-
-    const current = queue.items[index];
-    setShuffle(!shuffle);
-
-    if (shuffle) {
-      const items = queue.originalItems;
-      setQueue({ ...queue, items });
-      setIndex(Math.max(0, items.findIndex((item) => item.videoId === current?.videoId)));
-    } else {
-      const rest = queue.originalItems.filter((item) => item.videoId !== current?.videoId);
-      const items = current ? [current, ...shuffleItems(rest)] : shuffleItems(rest);
-      setQueue({ ...queue, items });
-      setIndex(0);
-    }
-  }
-
-  function cycleRepeat() {
-    setRepeat(repeat === "off" ? "all" : repeat === "all" ? "one" : "off");
-  }
-
-  function next() {
-    if (!queue) return;
-
-    const target = queue.items[index + 1];
-    if (target) {
-      setIndex(index + 1);
-      setResumeAt(0);
-      setVideo(toVideo(target));
-      return;
-    }
-
-    if (repeat === "all" && queue.items.length > 0) {
-      setIndex(0);
-      setResumeAt(0);
-      setVideo(toVideo(queue.items[0]));
-    }
-  }
-
-  function previous() {
-    if (!queue) return;
-
-    if (index > 0) {
-      setIndex(index - 1);
-      setResumeAt(0);
-      setVideo(toVideo(queue.items[index - 1]));
-      return;
-    }
-
-    if (repeat === "all" && queue.items.length > 0) {
-      setIndex(queue.items.length - 1);
-      setResumeAt(0);
-      setVideo(toVideo(queue.items[queue.items.length - 1]));
-    }
-  }
-
-  function close() {
-    setVideo(null);
-    setResumeAt(0);
-    setQueue(null);
-    setIndex(0);
-  }
+  const dropdownItems = searchDraft.trim().length > 0 ? (suggestions.data ?? []) : recentTerms;
+  const showDropdown = suggestOpen && dropdownItems.length > 0;
 
   async function signOut() {
     await clearPresence();
@@ -231,212 +249,399 @@ function AppShellContent({ children }: { children: ReactNode }) {
     navigate({ to: "/sign-in" });
   }
 
+  const navLinkClass =
+    "flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
   return (
-    <div className={frameSurface}>
-      <PlayerProvider
-        value={{
-          video,
-          queue,
-          index,
-          shuffle,
-          repeat,
-          play,
-          playPlaylist,
-          syncPlaylist,
-          clearQueue,
-          toggleShuffle,
-          cycleRepeat,
-          next,
-          previous,
-          close,
-        }}
-      >
-        <div className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 wide:grid-cols-[220px_minmax(0,1fr)] wide:grid-rows-1">
-          {!inRoom && soloDockVisible && (
-            <PlayerDock video={video!} resumeAt={resumeAt} onClose={() => setVideo(null)} />
-          )}
-
-          <aside className="order-3 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
-          <Link
-            to="/"
-            className="hidden rounded-lg font-serif text-2xl italic leading-none wide:mb-8 wide:block wide:px-3 wide:py-2"
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas font-sans text-primary">
+      {/* Persistent Top Bar */}
+      <header className="z-30 flex h-[52px] shrink-0 items-center gap-2 border-b border-subtle bg-canvas px-3 wide:gap-3 wide:px-4">
+        {mobileSearchOpen ? (
+          <form
+            onSubmit={submitTopSearch}
+            role="search"
+            className="relative flex w-full items-center gap-1.5 wide:hidden"
           >
-            muse
-          </Link>
-
-          <nav aria-label="Library" className="flex items-center gap-1 wide:flex-col wide:items-stretch">
-            <Link
-              to="/"
-              activeOptions={{ exact: true }}
-              activeProps={{ className: "bg-frame-active text-ink" }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            <IconButton
+              size="md"
+              onClick={() => {
+                setMobileSearchOpen(false);
+                setSuggestOpen(false);
+              }}
+              aria-label="Close search"
             >
-              <House size={18} weight="regular" aria-hidden />
-              <span className="hidden text-sm font-semibold wide:inline">Home</span>
-            </Link>
-            <Link
-              to="/search"
-              search={{ q: "" }}
-              activeOptions={{ includeSearch: false }}
-              activeProps={{ className: "bg-frame-active text-ink" }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <MagnifyingGlass size={18} weight="regular" aria-hidden />
-              <span className="hidden text-sm font-semibold wide:inline">Search</span>
-            </Link>
-            <Link
-              to="/library"
-              activeProps={{ className: "bg-frame-active text-ink" }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <Books size={18} weight="regular" aria-hidden />
-              <span className="hidden text-sm font-semibold wide:inline">Library</span>
-            </Link>
-            <Link
-              to="/friends"
-              activeProps={{ className: "bg-frame-active text-ink" }}
-              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <UsersThree size={18} weight="regular" aria-hidden />
-              <span className="hidden text-sm font-semibold wide:inline">Friends</span>
-            </Link>
-          </nav>
+              <ArrowLeft size={18} aria-hidden />
+            </IconButton>
 
-          <div className="mt-8 hidden wide:block">
-            <h2 className="px-3 text-[12px] font-semibold text-ink-soft">Playlists</h2>
+            <div className="relative flex min-w-0 flex-1 items-center">
+              <input
+                ref={mobileSearchInputRef}
+                type="search"
+                value={searchDraft}
+                onChange={(event) => {
+                  setSearchDraft(event.target.value);
+                  setSuggestOpen(true);
+                }}
+                onFocus={() => {
+                  clearTimeout(blurTimerRef.current);
+                  setSuggestOpen(true);
+                }}
+                onBlur={() => {
+                  blurTimerRef.current = setTimeout(() => setSuggestOpen(false), 150);
+                }}
+                placeholder="Search YouTube…"
+                aria-label="Search YouTube"
+                enterKeyHint="search"
+                className="h-9 w-full rounded-lg border border-strong bg-surface pl-3 pr-9 text-sm text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              />
+              <button
+                type="submit"
+                aria-label="Submit search"
+                className="absolute right-1 grid size-7 place-items-center rounded-md text-secondary hover:bg-hover hover:text-primary"
+              >
+                <MagnifyingGlass size={16} aria-hidden />
+              </button>
+            </div>
 
-            {!session && (
-              <p className="mt-2 px-3 text-[13px] leading-5 text-ink-soft">Sign in to make playlists.</p>
-            )}
-
-            {session && playlists.isPending && (
-              <p className="mt-2 px-3 text-[13px] text-ink-soft">Loading playlists…</p>
-            )}
-
-            {session && playlists.isError && (
-              <p className="mt-2 px-3 text-[13px] text-ink-soft">{playlists.error.message}</p>
-            )}
-
-            {session && playlists.data?.length === 0 && (
-              <p className="mt-2 px-3 text-[13px] leading-5 text-ink-soft">
-                Save a video to make your first playlist.
-              </p>
-            )}
-
-            {session && playlists.data && playlists.data.length > 0 && (
-              <ul className="mt-2 flex max-h-64 flex-col gap-0.5 overflow-y-auto">
-                {playlists.data.map((item) => (
-                  <li key={item.id}>
-                    <Link
-                      to="/playlist/$id"
-                      params={{ id: item.id }}
-                      activeProps={{ className: "bg-frame-active text-ink" }}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-1.5 text-[13px] text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            {showDropdown && (
+              <ul
+                role="listbox"
+                aria-label="Search suggestions"
+                className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-subtle bg-elevated p-1 shadow-[var(--shadow-float)]"
+              >
+                {dropdownItems.slice(0, 8).map((item) => (
+                  <li key={item}>
+                    <button
+                      type="button"
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => runSearch(item)}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-primary hover:bg-hover"
                     >
-                      <span
-                        aria-hidden
-                        className={`h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/25 ring-inset ${playlistTone[item.color] ?? "bg-frame"}`}
-                      />
-                      <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                      <span className="text-[12px] tabular-nums">{item.itemCount}</span>
-                    </Link>
+                      <MagnifyingGlass size={14} className="shrink-0 text-muted" aria-hidden />
+                      <span className="truncate">{item}</span>
+                    </button>
                   </li>
                 ))}
               </ul>
             )}
-          </div>
+          </form>
+        ) : (
+          <>
+            <div className="flex items-center gap-1.5">
+              <IconButton
+                size="md"
+                onClick={() => updatePreferences({ sidebarCollapsed: !collapsed })}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-expanded={!collapsed}
+                className="hidden wide:grid"
+              >
+                <SidebarSimple size={18} aria-hidden />
+              </IconButton>
+              <Wordmark />
+            </div>
 
-          <div className="ml-auto flex items-center gap-3 wide:ml-0 wide:mt-auto wide:flex-col wide:items-stretch wide:gap-4 wide:border-t wide:border-line wide:pt-4">
-            <div className="flex items-center gap-3 wide:order-first">
-              {session ? (
-                <Menu.Root>
-                  <Menu.Trigger
-                    aria-label="Account menu"
-                    className="flex min-w-0 items-center gap-3 rounded-lg px-2 py-2 text-left text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-popup-open:bg-ink/5 data-popup-open:text-ink wide:w-full"
+            {/* Desktop global search */}
+            <form
+              onSubmit={submitTopSearch}
+              role="search"
+              className="relative mx-auto hidden w-full max-w-xl items-center wide:flex"
+            >
+              <div className="relative flex w-full items-center">
+                <input
+                  ref={searchInputRef}
+                  type="search"
+                  value={searchDraft}
+                  onChange={(event) => {
+                    setSearchDraft(event.target.value);
+                    setSuggestOpen(true);
+                  }}
+                  onFocus={() => {
+                    clearTimeout(blurTimerRef.current);
+                    setSuggestOpen(true);
+                  }}
+                  onBlur={() => {
+                    blurTimerRef.current = setTimeout(() => setSuggestOpen(false), 150);
+                  }}
+                  placeholder="Search videos and channels…"
+                  aria-label="Search YouTube"
+                  className="h-9 w-full rounded-lg border border-strong bg-surface pl-3.5 pr-16 text-[13px] text-primary placeholder:text-muted transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                />
+                {!searchDraft && (
+                  <kbd
+                    aria-hidden
+                    className="pointer-events-none absolute right-9 hidden rounded border border-subtle bg-canvas px-1.5 py-0.5 text-[10px] font-semibold text-muted sm:inline"
                   >
-                    <span
-                      aria-hidden
-                      className="grid size-8 shrink-0 place-items-center rounded-full bg-frame text-sm font-semibold text-ink"
-                    >
-                      {(session.user.name || session.user.email || "?").slice(0, 1).toUpperCase()}
-                    </span>
-                    <span className="hidden min-w-0 flex-1 wide:block">
-                      <span className="block truncate text-sm font-semibold text-ink">
-                        {session.user.name}
-                      </span>
-                      <span className="block truncate text-[12px] text-ink-soft">
-                        {session.user.email}
-                      </span>
-                    </span>
-                    <CaretDown
-                      size={13}
-                      className="hidden shrink-0 wide:block"
-                      aria-hidden
-                    />
-                  </Menu.Trigger>
-
-                  <Menu.Portal>
-                    <Menu.Positioner side="top" align="end" sideOffset={6} className="z-50">
-                      <Menu.Popup className="min-w-52 rounded-xl border border-line bg-panel p-1 text-ink transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
-                        <div className="px-2.5 py-2">
-                          <p className="truncate text-[13px] font-semibold">{session.user.name}</p>
-                          {(session.user.displayUsername ?? session.user.username) && (
-                            <p className="truncate text-[12px] text-ink-soft">
-                              @{session.user.displayUsername ?? session.user.username}
-                            </p>
-                          )}
-                          <p className="truncate text-[11px] text-ink-soft">
-                            {session.user.email}
-                          </p>
-                        </div>
-                        <div role="separator" className="my-1 h-px bg-line" />
-                        <Menu.Item
-                          onClick={() => setSettingsOpen(true)}
-                          className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-ink outline-none data-highlighted:bg-ink/5 focus-visible:bg-ink/5"
-                        >
-                          <Gear size={16} weight="regular" aria-hidden />
-                          Settings
-                        </Menu.Item>
-                        <Menu.Item
-                          onClick={signOut}
-                          className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-ink outline-none data-highlighted:bg-ink/5 focus-visible:bg-ink/5"
-                        >
-                          <SignOut size={16} aria-hidden />
-                          Sign out
-                        </Menu.Item>
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.Root>
-              ) : (
-                <Link
-                  to="/sign-in"
-                  aria-label="Sign in"
-                  className="flex items-center gap-3 rounded-lg px-2 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink wide:px-3"
+                    /
+                  </kbd>
+                )}
+                <button
+                  type="submit"
+                  aria-label="Submit search"
+                  className="absolute right-1 grid size-7 place-items-center rounded-md text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <SignIn size={18} aria-hidden />
-                  <span className="hidden text-sm font-semibold wide:inline">Sign in</span>
+                  <MagnifyingGlass size={15} aria-hidden />
+                </button>
+              </div>
+
+              {showDropdown && (
+                <ul
+                  role="listbox"
+                  aria-label="Search suggestions"
+                  className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-subtle bg-elevated p-1 shadow-[var(--shadow-float)]"
+                >
+                  {dropdownItems.slice(0, 8).map((item) => (
+                    <li key={item}>
+                      <button
+                        type="button"
+                        onMouseDown={(event) => event.preventDefault()}
+                        onClick={() => runSearch(item)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-primary hover:bg-hover"
+                      >
+                        <MagnifyingGlass size={14} className="shrink-0 text-muted" aria-hidden />
+                        <span className="truncate">{item}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </form>
+
+            <div className="ml-auto flex items-center gap-1.5 wide:ml-0 wide:gap-2">
+              {inRoom && room && pathname !== `/rooms/${room.id}` && (
+                <Link
+                  to="/rooms/$id"
+                  params={{ id: room.id }}
+                  className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <Badge variant="online">
+                    <span className="size-1.5 rounded-full bg-online" aria-hidden />
+                    In room ({room.participants.length})
+                  </Badge>
                 </Link>
               )}
+
+              <IconButton
+                size="md"
+                onClick={() => setMobileSearchOpen(true)}
+                aria-label="Search"
+                className="wide:hidden"
+              >
+                <MagnifyingGlass size={18} aria-hidden />
+              </IconButton>
+
+              <FriendsMobileDrawerButton />
+
+          {session ? (
+            <Menu.Root>
+              <Menu.Trigger
+                aria-label="Account menu"
+                className="flex items-center gap-2 rounded-lg p-1 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              >
+                <span
+                  aria-hidden
+                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg"
+                >
+                  {(session.user.name || session.user.email || "?").slice(0, 1).toUpperCase()}
+                </span>
+              </Menu.Trigger>
+
+              <Menu.Portal>
+                <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
+                  <Menu.Popup className="min-w-52 rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+                    <div className="px-2.5 py-2">
+                      <p className="truncate text-[13px] font-semibold">{session.user.name}</p>
+                      {(session.user.displayUsername ?? session.user.username) && (
+                        <p className="truncate text-[12px] text-secondary">
+                          @{session.user.displayUsername ?? session.user.username}
+                        </p>
+                      )}
+                      <p className="truncate text-[11px] text-muted">{session.user.email}</p>
+                    </div>
+                    <div role="separator" className="my-1 h-px bg-subtle" />
+                    <Menu.Item
+                      onClick={() => setSettingsOpen(true)}
+                      className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
+                    >
+                      <Gear size={16} aria-hidden />
+                      Settings
+                    </Menu.Item>
+                    <Menu.Item
+                      onClick={signOut}
+                      className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
+                    >
+                      <SignOut size={16} aria-hidden />
+                      Sign out
+                    </Menu.Item>
+                  </Menu.Popup>
+                </Menu.Positioner>
+              </Menu.Portal>
+            </Menu.Root>
+          ) : (
+            <Link
+              to="/sign-in"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <SignIn size={15} aria-hidden />
+              Sign in
+            </Link>
+              )}
             </div>
-          </div>
+          </>
+        )}
+      </header>
+
+      {/* Mobile In-Flow Mini-Player Strip */}
+      {showMobileMini && <MobileMiniBar />}
+
+      {/* Main Workspace */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        {/* Desktop Left Sidebar */}
+        <aside
+          aria-label="Primary navigation"
+          className={`z-30 hidden shrink-0 flex-col border-r border-subtle bg-sidebar transition-[width] duration-200 wide:flex ${
+            collapsed ? "w-[64px] items-center px-2 py-3" : "w-[240px] px-3 py-3"
+          }`}
+        >
+          <nav aria-label="Library" className="flex w-full flex-col gap-0.5">
+            <Link
+              to="/"
+              activeOptions={{ exact: true }}
+              activeProps={{ className: "bg-active text-primary" }}
+              title="Home"
+              className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
+            >
+              <House size={18} aria-hidden />
+              {!collapsed && <span>Home</span>}
+            </Link>
+            <Link
+              to="/library"
+              activeProps={{ className: "bg-active text-primary" }}
+              title="Library"
+              className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
+            >
+              <Books size={18} aria-hidden />
+              {!collapsed && <span>Library</span>}
+            </Link>
+            <Link
+              to="/friends"
+              activeProps={{ className: "bg-active text-primary" }}
+              title="Friends"
+              className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
+            >
+              <UsersThree size={18} aria-hidden />
+              {!collapsed && <span>Friends</span>}
+            </Link>
+          </nav>
+
+          {!collapsed && (
+            <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto">
+              <div>
+                <h2 className="px-2.5 text-[11px] font-semibold text-muted">Playlists</h2>
+
+                {!session && (
+                  <p className="mt-2 px-2.5 text-[12px] leading-5 text-secondary">
+                    Sign in to build playlists.
+                  </p>
+                )}
+
+                {session && playlists.isPending && (
+                  <p className="mt-2 px-2.5 text-[12px] text-secondary">Loading…</p>
+                )}
+
+                {session && playlists.isError && (
+                  <p className="mt-2 px-2.5 text-[12px] text-danger">{playlists.error.message}</p>
+                )}
+
+                {session && playlists.data?.length === 0 && (
+                  <p className="mt-2 px-2.5 text-[12px] leading-5 text-secondary">
+                    Save a video to create your first playlist.
+                  </p>
+                )}
+
+                {session && playlists.data && playlists.data.length > 0 && (
+                  <ul className="mt-1.5 flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                    {playlists.data.map((item) => (
+                      <li key={item.id}>
+                        <Link
+                          to="/playlist/$id"
+                          params={{ id: item.id }}
+                          activeProps={{ className: "bg-active text-primary" }}
+                          className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <span
+                            aria-hidden
+                            className={`h-3 w-1 shrink-0 rounded-full ${playlistTone[item.color] ?? "bg-accent"}`}
+                          />
+                          <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                          <span className="text-[11px] tabular-nums text-muted">
+                            {item.itemCount}
+                          </span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <FriendsSidebarSection />
+            </div>
+          )}
+
+          {session && (
+            <div className="mt-auto w-full border-t border-subtle pt-3">
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title="Settings"
+                className={`w-full ${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
+              >
+                <Gear size={18} aria-hidden />
+                {!collapsed && <span>Settings</span>}
+              </button>
+            </div>
+          )}
         </aside>
 
-        <div className="order-2 flex min-h-0 flex-col gap-2">
+        {/* Scrollable Route Content */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <RoomRequestAlerts />
-          {inRoom && <RoomDock />}
-          <main
-            className={`min-h-0 flex-1 overflow-y-auto rounded-xl bg-panel ${
-              roomFullPage ? "hidden" : ""
-            }`}
-          >
-            {children}
-          </main>
+          <main className="min-h-0 flex-1 overflow-y-auto bg-canvas">{children}</main>
         </div>
-        </div>
+      </div>
 
-        <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
-      </PlayerProvider>
+      {/* Mobile Bottom Navigation (3 focused tabs; Search lives in top bar) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="z-30 grid shrink-0 grid-cols-3 border-t border-subtle bg-sidebar px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] wide:hidden"
+      >
+        <Link
+          to="/"
+          activeOptions={{ exact: true }}
+          activeProps={{ className: "text-accent" }}
+          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <House size={20} aria-hidden />
+          <span className="text-[11px] font-semibold">Home</span>
+        </Link>
+        <Link
+          to="/library"
+          activeProps={{ className: "text-accent" }}
+          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <Books size={20} aria-hidden />
+          <span className="text-[11px] font-semibold">Library</span>
+        </Link>
+        <Link
+          to="/friends"
+          activeProps={{ className: "text-accent" }}
+          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <UsersThree size={20} aria-hidden />
+          <span className="text-[11px] font-semibold">Friends</span>
+        </Link>
+      </nav>
+
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
 }

@@ -16,10 +16,10 @@ import {
 import { usePlayer } from "../lib/player";
 
 const iconButton =
-  "grid size-8 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "grid size-8 shrink-0 place-items-center rounded-lg text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const textButton =
-  "h-8 rounded-lg border border-line px-2.5 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+  "h-8 rounded-lg border border-strong bg-surface px-2.5 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function PlaylistPage() {
   const { id } = Route.useParams();
@@ -180,7 +180,7 @@ function PlaylistPage() {
   const count = playlist.data?.items.length ?? 0;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <div className="flex items-start gap-4">
         {playlist.data && (
           <PlaylistCover
@@ -203,7 +203,7 @@ function PlaylistPage() {
                   onChange={(event) => setDraftName(event.target.value)}
                   maxLength={60}
                   autoFocus
-                  className="h-11 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-3 font-serif text-3xl italic leading-tight transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-10 min-w-0 flex-1 rounded-lg border border-strong bg-surface px-3 text-xl font-semibold tracking-[-0.02em] text-primary transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
                 <button type="submit" disabled={busy === "name" || draftName.trim().length === 0} className={textButton}>
                   Save
@@ -213,7 +213,7 @@ function PlaylistPage() {
                 </button>
               </form>
             ) : (
-              <h1 className="min-w-0 font-serif text-4xl italic leading-tight">
+              <h1 className="min-w-0 text-2xl font-semibold tracking-[-0.025em] text-primary">
                 {playlist.data?.name ?? "Playlist"}
               </h1>
             )}
@@ -307,7 +307,7 @@ function PlaylistPage() {
             {playlist.error.message.includes("Sign in") ? (
               <Link
                 to="/sign-in"
-                className="mt-3 inline-flex h-9 items-center rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="mt-3 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Sign in
               </Link>
@@ -324,7 +324,9 @@ function PlaylistPage() {
         )}
 
         {playlist.data && playlist.data.items.length === 0 && (
-          <p className="text-ink-soft">This playlist is empty. Play a video, then save it from the dock.</p>
+          <p className="text-sm text-secondary">
+            This playlist is empty. Play a video, then save it from the watch page.
+          </p>
         )}
 
         {playlist.data && playlist.data.items.length > 0 && (
@@ -359,9 +361,9 @@ function PlaylistPage() {
                       boxSizing: "border-box",
                       pointerEvents: "none",
                       zIndex: "60",
-                      background: "var(--panel)",
+                      background: "var(--bg-elevated)",
                       borderRadius: "12px",
-                      boxShadow: "0 12px 32px rgb(0 0 0 / 0.2)",
+                      boxShadow: "var(--shadow-float)",
                       opacity: "0.95",
                       transition: "none",
                       willChange: "transform",

@@ -1,43 +1,67 @@
+import { Check, Plus } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
-import { usePlayer } from "../lib/player";
+import { useState } from "react";
+import { usePlayerSession } from "../lib/player-session";
+import { useRoomSession } from "../lib/room-session";
 import type { Video } from "../lib/search";
+import { Button } from "./ui";
 
 export function VideoRow({ video, showChannel = true }: { video: Video; showChannel?: boolean }) {
-  const { play } = usePlayer();
+  const { play, inRoom } = usePlayerSession();
+  const { room, status, sendQueueAdd } = useRoomSession();
+  const [queued, setQueued] = useState(false);
+
+  const canQueueToRoom = Boolean(inRoom && room && !room.you.guest && status === "connected");
+
+  function handleQueueAdd() {
+    if (sendQueueAdd(video)) {
+      setQueued(true);
+      setTimeout(() => setQueued(false), 1800);
+    }
+  }
 
   return (
-    <li className="py-2">
-      <div className="relative -mx-2 flex cursor-pointer gap-4 rounded-lg p-2 transition-colors duration-150 hover:bg-ink/[0.04]">
+    <li className="py-[var(--space-row-y)]">
+      <div className="-mx-2 flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-hover">
         <button
           type="button"
           onClick={() => play(video)}
           aria-label={`Play ${video.title}`}
-          className="absolute inset-0 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        />
+          className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-lg bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-44"
+        >
+          {video.thumbnail && (
+            <img
+              src={video.thumbnail}
+              alt=""
+              width={176}
+              height={99}
+              loading="lazy"
+              className="size-full object-cover"
+            />
+          )}
+          {video.duration && (
+            <span className="absolute bottom-1 right-1 rounded bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
+              {video.duration}
+            </span>
+          )}
+        </button>
 
-        {video.thumbnail ? (
-          <img
-            src={video.thumbnail}
-            alt=""
-            width={160}
-            height={90}
-            loading="lazy"
-            className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
-          />
-        ) : (
-          <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
-        )}
-
-        <div className="min-w-0 flex-1 self-center">
-          <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => play(video)}
+            className="line-clamp-2 text-left text-sm font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            {video.title}
+          </button>
 
           {showChannel && video.channel && (
-            <p className="mt-1 truncate text-[13px] text-ink-soft">
+            <p className="mt-1 truncate text-[13px] text-secondary">
               {video.channelId ? (
                 <Link
                   to="/channel/$id"
                   params={{ id: video.channelId }}
-                  className="relative z-10 rounded transition-colors duration-150 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="rounded transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {video.channel}
                 </Link>
@@ -48,10 +72,16 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
           )}
         </div>
 
-        {video.duration && (
-          <span className="shrink-0 self-center text-[12px] tabular-nums text-ink-soft">
-            {video.duration}
-          </span>
+        {canQueueToRoom && (
+          <Button
+            size="sm"
+            variant={queued ? "primary" : "secondary"}
+            onClick={handleQueueAdd}
+            aria-label={`Add ${video.title} to room queue`}
+          >
+            {queued ? <Check size={13} weight="bold" aria-hidden /> : <Plus size={13} aria-hidden />}
+            {queued ? "Queued" : "Queue"}
+          </Button>
         )}
       </div>
     </li>

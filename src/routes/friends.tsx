@@ -161,8 +161,8 @@ function FriendsPage() {
   const activeOutgoingRoom = data?.outgoingRoomRequests[0] ?? null;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-6 py-8 sm:px-10 sm:py-10">
-      <h1 className="font-serif text-4xl italic leading-tight">Friends</h1>
+    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
+      <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">Friends</h1>
 
       {sessionPending && (
         <div role="status" aria-label="Loading friends" className="mt-8 motion-safe:animate-pulse">
@@ -190,7 +190,7 @@ function FriendsPage() {
             </p>
             <Link
               to="/sign-in"
-              className="mt-4 inline-flex h-9 items-center rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              className="mt-4 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Sign in
             </Link>
@@ -236,7 +236,7 @@ function FriendsPage() {
               <Link
                 to="/settings"
                 search={{ tab: "profile" }}
-                className="inline-flex h-8 shrink-0 items-center rounded-lg bg-frame px-3 text-[13px] font-semibold transition-[filter] duration-150 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                className="inline-flex h-8 shrink-0 items-center rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Choose username
               </Link>
@@ -271,7 +271,7 @@ function FriendsPage() {
                 <button
                   type="submit"
                   disabled={missingUsername || addPending || usernameInput.trim().length === 0}
-                  className="h-9 shrink-0 rounded-lg bg-frame px-4 text-sm font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  className="h-9 shrink-0 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {addPending ? "Sending…" : "Send request"}
                 </button>
@@ -312,7 +312,7 @@ function FriendsPage() {
                           type="button"
                           disabled={missingUsername || pendingAction !== null}
                           onClick={() => handleAcceptRequest(item.id)}
-                          className="h-8 rounded-lg bg-frame px-3 text-[13px] font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                          className="h-8 rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           Accept
                         </button>
@@ -448,7 +448,7 @@ function FriendsPage() {
                                 setConfirmRemoveId(null);
                                 setChoosingFriendId(choosing ? null : friend.id);
                               }}
-                              className="h-8 rounded-lg bg-frame px-3 text-[13px] font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                              className="h-8 rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             >
                               Watch together
                             </button>
@@ -475,7 +475,7 @@ function FriendsPage() {
                               type="button"
                               disabled={pendingAction !== null}
                               onClick={() => handleSendRoomRequest(friend.id, "sender")}
-                              className="h-8 rounded-lg bg-frame px-3 text-[13px] font-semibold transition-[filter] duration-150 hover:brightness-95 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                              className="h-8 rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                             >
                               Use my video
                             </button>

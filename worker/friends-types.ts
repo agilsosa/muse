@@ -27,6 +27,7 @@ export type IncomingRoomRequest = {
   from: PersonSummary;
   source: RoomRequestSource;
   expiresAt: number;
+  roomId: string | null;
 };
 
 export type OutgoingRoomRequest = {

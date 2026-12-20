@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { createRoot } from "react-dom/client";
 import { routeTree } from "./routeTree.gen";
-import { initTheme } from "./lib/theme";
+import { initPreferences } from "./lib/preferences";
 import "./styles.css";
 
-initTheme();
+initPreferences();
 
 const router = createRouter({ routeTree });
 const queryClient = new QueryClient();

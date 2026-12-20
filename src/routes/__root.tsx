@@ -1,15 +1,18 @@
 import { createRootRoute, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
-import { AppShell, frameSurface } from "../components/app-shell";
+import { AppShell } from "../components/app-shell";
+import { PersistentPlayerHost } from "../components/persistent-player-host";
+import { PlayerSessionProvider } from "../lib/player-session";
+import { RoomSessionProvider } from "../lib/room-session";
 import { useSession } from "../lib/session";
 
-function RootLayout() {
+function RootContent() {
   const { data: session, isPending } = useSession();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   if (isPending) {
     return (
-      <div className={`${frameSurface} grid place-items-center`}>
-        <p className="text-sm text-ink-soft">Loading your library</p>
+      <div className="grid min-h-dvh place-items-center bg-canvas text-primary">
+        <p className="text-sm text-secondary">Loading muse…</p>
       </div>
     );
   }
@@ -22,6 +25,17 @@ function RootLayout() {
     <AppShell>
       <Outlet />
     </AppShell>
+  );
+}
+
+function RootLayout() {
+  return (
+    <RoomSessionProvider>
+      <PlayerSessionProvider>
+        <RootContent />
+        <PersistentPlayerHost />
+      </PlayerSessionProvider>
+    </RoomSessionProvider>
   );
 }
 

@@ -1,17 +1,20 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
 import { SettingsDialog, settingsTabIds, type SettingsTab } from "../components/settings-dialog";
 
 function SettingsRoute() {
   const navigate = useNavigate();
+  const router = useRouter();
   const { tab } = Route.useSearch();
 
-  return (
-    <SettingsDialog
-      open
-      initialTab={tab}
-      onClose={() => navigate({ to: "/", replace: true })}
-    />
-  );
+  function handleClose() {
+    if (window.history.length > 1) {
+      router.history.back();
+    } else {
+      void navigate({ to: "/", replace: true });
+    }
+  }
+
+  return <SettingsDialog open initialTab={tab} onClose={handleClose} />;
 }
 
 export const Route = createFileRoute("/settings")({
