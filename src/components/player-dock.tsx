@@ -1,4 +1,4 @@
-import { CaretUp, UsersThree, X } from "@phosphor-icons/react";
+import { ArrowsIn, ArrowsOut, CaretUp, UsersThree, X } from "@phosphor-icons/react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { usePlayer } from "../lib/player";
@@ -9,6 +9,10 @@ import { useYouTubePlayer } from "../lib/use-youtube-player";
 import { LikeButton } from "./like-button";
 import { PlayerControls } from "./player-controls";
 import { SaveToPlaylist } from "./save-to-playlist";
+
+function isDesktopViewport() {
+  return window.matchMedia("(min-width: 900px)").matches;
+}
 
 function StartRoomButton({
   video,
@@ -83,6 +87,7 @@ export function PlayerDock({
   onClose: () => void;
 }) {
   const { queue, index, shuffle, repeat, next, previous, toggleShuffle, cycleRepeat } = usePlayer();
+  const [minimized, setMinimized] = useState(() => !isDesktopViewport());
 
   const player = useYouTubePlayer({
     video,
@@ -92,6 +97,8 @@ export function PlayerDock({
     trackHistory: true,
     onEnded: () => next(),
   });
+
+  const compact = minimized && !player.fullscreen;
 
   const queueControls = queue
     ? {
@@ -131,19 +138,64 @@ export function PlayerDock({
     />
   );
 
+  const rootClass = player.fullscreen
+    ? "fixed inset-0 z-50 flex h-dvh flex-col overflow-hidden bg-black"
+    : compact
+      ? "fixed right-2 bottom-16 z-40 flex w-44 flex-col overflow-hidden rounded-xl border border-line bg-panel wide:bottom-4 wide:right-4 wide:w-56"
+      : "fixed left-2 right-2 bottom-16 z-40 flex max-h-[calc(100dvh_-_5rem)] flex-col overflow-y-auto rounded-xl border border-line bg-panel wide:bottom-4 wide:left-auto wide:right-4 wide:w-[380px] wide:max-h-[calc(100dvh_-_2rem)]";
+
   return (
-    <aside
-      ref={player.panelRef}
-      aria-label="Video dock"
-      className={
-        player.fullscreen
-          ? "order-1 flex h-dvh flex-col overflow-hidden rounded-none bg-black wide:order-3"
-          : "order-1 flex flex-col overflow-hidden rounded-xl bg-panel wide:order-3"
-      }
-    >
+    <aside ref={player.panelRef} aria-label="Video dock" className={rootClass}>
+      <div key="header" className={player.fullscreen ? "hidden" : "shrink-0"}>
+        {compact ? (
+          <button
+            type="button"
+            onClick={() => setMinimized(false)}
+            aria-label={`Expand video dock. ${video.title}`}
+            aria-expanded={false}
+            title="Expand video dock"
+            className="flex w-full items-center gap-1.5 border-b border-line px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-ink-soft" />
+            <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">{video.title}</span>
+            <ArrowsOut size={14} className="shrink-0 text-ink-soft" aria-hidden />
+          </button>
+        ) : (
+          <div className="flex items-center gap-2 border-b border-line px-3 py-2">
+            <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-ink-soft" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold">{video.title}</p>
+              {video.channel && (
+                <p className="truncate text-[11px] text-ink-soft">{video.channel}</p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setMinimized(true)}
+              aria-label="Minimize video dock"
+              aria-expanded={true}
+              title="Minimize video dock"
+              className="grid size-7 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <ArrowsIn size={15} aria-hidden />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close player"
+              title="Close player"
+              className="grid size-7 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <X size={16} aria-hidden />
+            </button>
+          </div>
+        )}
+      </div>
+
       <div
+        key="video"
         className={`relative w-full overflow-hidden bg-black ${
-          player.fullscreen ? "min-h-0 flex-1" : "aspect-video min-h-[200px]"
+          player.fullscreen ? "min-h-0 flex-1" : "aspect-video"
         }`}
       >
         <div className="absolute inset-0 [&>div]:size-full [&_iframe]:size-full [&_iframe]:border-0">
@@ -152,7 +204,7 @@ export function PlayerDock({
       </div>
 
       {player.fullscreen ? (
-        <div className="shrink-0 bg-black">
+        <div key="fullscreen" className="shrink-0 bg-black">
           {player.error && (
             <p role="alert" className="px-3 py-1 text-[12px] text-red-300">
               {player.error}
@@ -173,25 +225,8 @@ export function PlayerDock({
             <div className="border-t border-white/10 px-2 py-1 text-white/75">{controls}</div>
           )}
         </div>
-      ) : (
-        <div className="flex flex-col gap-3 p-4">
-          <div className="flex items-start gap-3">
-            <div className="min-w-0 flex-1">
-              <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
-              {video.channel && (
-                <p className="mt-1 truncate text-[13px] text-ink-soft">{video.channel}</p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close player"
-              className="grid size-9 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <X size={18} aria-hidden />
-            </button>
-          </div>
-
+      ) : !compact ? (
+        <div key="details" className="flex flex-col gap-3 p-4">
           <div className="rounded-xl border border-line p-3">{controls}</div>
 
           {queue && (
@@ -231,7 +266,7 @@ export function PlayerDock({
             </p>
           )}
         </div>
-      )}
+      ) : null}
     </aside>
   );
 }

@@ -19,6 +19,36 @@ type Options = {
 };
 
 const maxHistoryDurationSeconds = 24 * 60 * 60;
+const volumeStorageKey = "muse-volume";
+const defaultVolume = { volume: 100, muted: false };
+
+function readPlayerVolume() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(volumeStorageKey) ?? "null") as {
+      volume?: unknown;
+      muted?: unknown;
+    } | null;
+    if (!raw || typeof raw !== "object") return defaultVolume;
+    const volume =
+      typeof raw.volume === "number" && Number.isFinite(raw.volume)
+        ? Math.min(100, Math.max(0, Math.round(raw.volume)))
+        : defaultVolume.volume;
+    return {
+      volume,
+      muted: typeof raw.muted === "boolean" ? raw.muted : defaultVolume.muted,
+    };
+  } catch {
+    return defaultVolume;
+  }
+}
+
+function savePlayerVolume(value: { volume: number; muted: boolean }) {
+  try {
+    localStorage.setItem(volumeStorageKey, JSON.stringify(value));
+  } catch {
+    // Private mode or a full quota: remembering volume is a nicety, playback still works.
+  }
+}
 
 export function useYouTubePlayer({
   video,
@@ -74,9 +104,24 @@ export function useYouTubePlayer({
   const [rate, setRate] = useState(1);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(100);
-  const [muted, setMuted] = useState(false);
+  const [volume, setVolume] = useState(() => readPlayerVolume().volume);
+  const [muted, setMuted] = useState(() => readPlayerVolume().muted);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    savePlayerVolume({ volume, muted });
+  }, [volume, muted]);
+
+  function applyVolumePreference() {
+    const player = playerRef.current;
+    if (!player) return;
+    const preference = readPlayerVolume();
+    player.setVolume(preference.volume);
+    if (preference.muted) player.mute();
+    else player.unMute();
+    setVolume(preference.volume);
+    setMuted(preference.muted);
+  }
 
   function readStartAt() {
     const value = resumeRef.current;
@@ -143,6 +188,7 @@ export function useYouTubePlayer({
 
               const current = videoRef.current;
               if (!current) return;
+              applyVolumePreference();
               loaded.current = current.id;
               setLoadedVideoId(current.id);
               loadVideo(current, readStartAt(), autoPlayRef.current);
@@ -207,6 +253,7 @@ export function useYouTubePlayer({
     setDuration(0);
     setError(null);
     setAutoplayBlocked(false);
+    applyVolumePreference();
     loadVideo(video, readStartAt(), autoPlayRef.current);
   }, [video?.id, ready]);
 

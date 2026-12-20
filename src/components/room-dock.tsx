@@ -1,8 +1,11 @@
 import {
+  ArrowsIn,
+  ArrowsOut,
   CaretDown,
   CaretUp,
   ChatCircleText,
   Check,
+  CopySimple,
   CrownSimple,
   DoorOpen,
   PaperPlaneRight,
@@ -12,8 +15,9 @@ import {
 } from "@phosphor-icons/react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import type { RoomConnectionStatus } from "../lib/room-connection";
 import { useRoomSession } from "../lib/room-session";
-import type { RoomParticipant, RoomQueueItem, RoomSnapshot } from "../lib/rooms";
+import { endRoom, type RoomParticipant, type RoomQueueItem, type RoomSnapshot } from "../lib/rooms";
 import {
   ROOM_MAX_MESSAGE_LENGTH,
   ROOM_MAX_PARTICIPANTS,
@@ -24,6 +28,13 @@ import { RoomVideoPicker } from "./room-video-picker";
 
 const smallButton =
   "flex h-7 shrink-0 items-center gap-1 rounded-lg border border-line px-2 text-[12px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink disabled:pointer-events-none disabled:opacity-50";
+
+const secondaryButton =
+  "flex h-8 items-center gap-1.5 rounded-lg border border-line px-2.5 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
+
+function isDesktopViewport() {
+  return window.matchMedia("(min-width: 900px)").matches;
+}
 
 const permissionToggle =
   "flex h-7 items-center gap-1 rounded-lg border px-2 text-[11px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink";
@@ -443,96 +454,257 @@ function PeopleTab({ room }: { room: RoomSnapshot }) {
   );
 }
 
-export function RoomDock() {
-  const room = useRoomSession();
+type RoomTab = "queue" | "chat" | "people";
+
+function FullRoomHeader({ room }: { room: RoomSnapshot }) {
+  const session = useRoomSession();
   const navigate = useNavigate();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const [tab, setTab] = useState<"queue" | "chat" | "people">("queue");
+  const [copied, setCopied] = useState<"idle" | "copied" | "error">("idle");
+  const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [ending, setEnding] = useState(false);
+  const [endError, setEndError] = useState<string | null>(null);
 
-  const snapshot = room.room;
-  if (!snapshot) return null;
+  useEffect(() => {
+    return () => {
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+    };
+  }, []);
 
-  const onRoomPage = pathname === `/rooms/${snapshot.id}`;
-  const reconnecting = room.status !== "connected";
-
-  function leaveRoom() {
-    room.leaveRoom();
-    if (onRoomPage) navigate({ to: "/" });
+  async function copyInvite() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied("copied");
+      if (copyTimer.current) clearTimeout(copyTimer.current);
+      copyTimer.current = setTimeout(() => setCopied("idle"), 2000);
+    } catch {
+      setCopied("error");
+    }
   }
 
-  const tabs = [
-    { id: "queue" as const, label: "Queue", count: snapshot.queue.length },
-    { id: "chat" as const, label: "Chat", count: snapshot.messages.length },
-    { id: "people" as const, label: "People", count: snapshot.participants.length },
+  function leave() {
+    session.leaveRoom();
+    navigate({ to: "/" });
+  }
+
+  async function handleEndRoom() {
+    setEnding(true);
+    setEndError(null);
+
+    try {
+      await endRoom(room.id);
+      session.leaveRoom();
+      navigate({ to: "/" });
+    } catch (cause) {
+      setEndError(cause instanceof Error ? cause.message : "Could not end the room. Try again.");
+      setEnding(false);
+    }
+  }
+
+  return (
+    <>
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3 wide:px-5">
+        <div className="min-w-0">
+          <p className="text-[12px] font-semibold text-ink-soft">
+            Hosted by {room.hostName || "the host"}
+          </p>
+          <p className="mt-1 text-[12px] text-ink-soft">
+            {room.participants.length} in room · {room.queue.length} queued
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={copyInvite}
+            aria-label={
+              copied === "copied"
+                ? "Invite link copied"
+                : copied === "error"
+                  ? "Could not copy invite link"
+                  : "Copy invite link"
+            }
+            className={secondaryButton}
+          >
+            {copied === "copied" ? (
+              <Check size={15} aria-hidden />
+            ) : (
+              <CopySimple size={15} aria-hidden />
+            )}
+            {copied === "copied"
+              ? "Link copied"
+              : copied === "error"
+                ? "Copy failed"
+                : "Copy invite link"}
+          </button>
+
+          <button type="button" onClick={leave} className={secondaryButton}>
+            <DoorOpen size={15} aria-hidden />
+            Leave
+          </button>
+
+          {room.you.isHost && (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmEnd(true);
+                setEndError(null);
+              }}
+              disabled={ending}
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-danger/40 px-2.5 text-[13px] font-semibold text-danger transition-colors duration-150 hover:bg-danger/10 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+            >
+              End room
+            </button>
+          )}
+        </div>
+      </header>
+
+      {confirmEnd && room.you.isHost && (
+        <div className="mx-4 mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-danger/40 bg-danger/5 px-4 py-3 wide:mx-5">
+          <p className="text-sm font-semibold">End this room for everyone?</p>
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmEnd(false)}
+              disabled={ending}
+              className={secondaryButton}
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={handleEndRoom}
+              disabled={ending}
+              className="h-8 rounded-lg bg-danger px-3 text-[13px] font-semibold text-panel transition-[filter] duration-150 hover:brightness-95 disabled:pointer-events-none disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+            >
+              {ending ? "Ending…" : "End for everyone"}
+            </button>
+          </div>
+          {endError && (
+            <p role="alert" className="w-full text-[13px] text-danger">
+              {endError}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+function MiniDockHeader({
+  room,
+  status,
+  onExpand,
+}: {
+  room: RoomSnapshot;
+  status: RoomConnectionStatus;
+  onExpand: () => void;
+}) {
+  return (
+    <header className="flex shrink-0 items-center border-b border-line">
+      <button
+        type="button"
+        onClick={onExpand}
+        aria-label={`Expand room dock. In ${room.hostName || "host"}'s room`}
+        aria-expanded={false}
+        title="Expand room dock"
+        className="flex min-w-0 flex-1 items-center gap-1.5 px-2 py-1.5 text-left transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        <span
+          aria-hidden
+          className={`size-1.5 shrink-0 rounded-full ${
+            status === "connected" ? "bg-ink-soft" : "bg-danger"
+          }`}
+        />
+        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold">
+          In {room.hostName || "host"}'s room
+        </span>
+        <ArrowsOut size={14} className="shrink-0 text-ink-soft" aria-hidden />
+      </button>
+    </header>
+  );
+}
+
+function ExpandedDockHeader({
+  room,
+  onShrink,
+}: {
+  room: RoomSnapshot;
+  onShrink: () => void;
+}) {
+  const session = useRoomSession();
+  const navigate = useNavigate();
+
+  function leave() {
+    session.leaveRoom();
+    navigate({ to: "/" });
+  }
+
+  return (
+    <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
+      <span
+        aria-hidden
+        className={`size-1.5 shrink-0 rounded-full ${
+          session.status === "connected" ? "bg-ink-soft" : "bg-danger"
+        }`}
+      />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[13px] font-semibold">In {room.hostName || "host"}'s room</p>
+        <p className="truncate text-[11px] text-ink-soft">{room.participants.length} in room</p>
+      </div>
+      <Link
+        to="/rooms/$id"
+        params={{ id: room.id }}
+        className="flex h-7 shrink-0 items-center rounded-lg border border-line px-2 text-[12px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        Open room
+      </Link>
+      <button
+        type="button"
+        onClick={onShrink}
+        aria-label="Shrink room dock"
+        aria-expanded={true}
+        title="Shrink room dock"
+        className="grid size-7 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        <ArrowsIn size={15} aria-hidden />
+      </button>
+      <button
+        type="button"
+        onClick={leave}
+        aria-label="Leave room"
+        title="Leave room"
+        className="grid size-7 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+      >
+        <DoorOpen size={15} aria-hidden />
+      </button>
+    </header>
+  );
+}
+
+function RoomTabs({
+  room,
+  tab,
+  onTab,
+  chatUnread,
+}: {
+  room: RoomSnapshot;
+  tab: RoomTab;
+  onTab: (tab: RoomTab) => void;
+  chatUnread: number;
+}) {
+  const tabs: { id: RoomTab; label: string; count: number }[] = [
+    { id: "queue", label: "Queue", count: room.queue.length },
+    { id: "chat", label: "Chat", count: chatUnread },
+    { id: "people", label: "People", count: room.participants.length },
   ];
 
   return (
-    <aside
-      aria-label="Watch room"
-      className="order-1 flex max-h-[68dvh] min-h-0 flex-col overflow-hidden rounded-xl bg-panel wide:order-3 wide:max-h-none"
-    >
-      <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
-        <span aria-hidden className="size-2 shrink-0 rounded-full bg-ink-soft" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-semibold">
-            In {snapshot.hostName || "host"}'s room
-          </p>
-          <p className="truncate text-[11px] text-ink-soft">
-            {snapshot.participants.length} in room
-            {reconnecting ? (room.status === "error" ? " · connection lost" : " · reconnecting…") : ""}
-          </p>
-        </div>
-        {!onRoomPage && (
-          <Link
-            to="/rooms/$id"
-            params={{ id: snapshot.id }}
-            className="flex h-7 shrink-0 items-center rounded-lg border border-line px-2 text-[12px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-          >
-            Open room
-          </Link>
-        )}
-        <button
-          type="button"
-          onClick={leaveRoom}
-          aria-label="Leave room"
-          title="Leave room"
-          className="grid size-7 shrink-0 place-items-center rounded-lg text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-        >
-          <DoorOpen size={15} aria-hidden />
-        </button>
-      </header>
-
-      {room.error && room.status === "error" && (
-        <div
-          role="status"
-          className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5 text-[12px]"
-        >
-          <span className="min-w-0 flex-1">{room.error}</span>
-          <button type="button" onClick={room.retry} className={smallButton}>
-            Reconnect
-          </button>
-        </div>
-      )}
-
-      {room.notice && (
-        <p role="alert" className="shrink-0 border-b border-line px-3 py-1.5 text-[12px]">
-          {room.notice}
-        </p>
-      )}
-
-      <div className="shrink-0">
-        <RoomPlayer
-          embedded
-          playback={snapshot.playback}
-          canControl={snapshot.you.canControl}
-          onPlayback={room.sendPlayback}
-        />
-      </div>
-
+    <>
       <div
         role="tablist"
         aria-label="Room sections"
-        className="flex shrink-0 items-center gap-0.5 border-t border-line px-2 py-1"
+        className="flex shrink-0 items-center gap-0.5 px-2 py-1"
       >
         {tabs.map((item) => (
           <button
@@ -542,7 +714,7 @@ export function RoomDock() {
             id={`room-tab-${item.id}`}
             aria-selected={tab === item.id}
             aria-controls={`room-panel-${item.id}`}
-            onClick={() => setTab(item.id)}
+            onClick={() => onTab(item.id)}
             className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[12px] font-semibold text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-selected:bg-frame aria-selected:text-ink"
           >
             {item.id === "chat" ? (
@@ -565,11 +737,146 @@ export function RoomDock() {
         className="flex min-h-0 flex-1 flex-col overflow-hidden border-t border-line"
       >
         {tab === "queue" ? (
-          <QueueTab room={snapshot} />
+          <QueueTab room={room} />
         ) : tab === "chat" ? (
-          <ChatTab room={snapshot} />
+          <ChatTab room={room} />
         ) : (
-          <PeopleTab room={snapshot} />
+          <PeopleTab room={room} />
+        )}
+      </div>
+    </>
+  );
+}
+
+export function RoomDock() {
+  const session = useRoomSession();
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const [tab, setTab] = useState<RoomTab>("queue");
+  const [expanded, setExpanded] = useState(isDesktopViewport);
+  const [seen, setSeen] = useState<{ roomId: string; messageId: string } | null>(null);
+  const snapshot = session.room;
+  const snapshotId = snapshot?.id ?? null;
+  const lastMessageId = snapshot?.messages.at(-1)?.id ?? null;
+  const onRoomPage = Boolean(snapshot && pathname === `/rooms/${snapshot.id}`);
+  const compact = Boolean(snapshot) && !onRoomPage && !expanded;
+  const chatVisible = Boolean(snapshot) && tab === "chat" && !compact;
+
+  useEffect(() => {
+    if (!snapshotId || !lastMessageId || !chatVisible) return;
+    setSeen((current) =>
+      current?.roomId === snapshotId && current.messageId === lastMessageId
+        ? current
+        : { roomId: snapshotId, messageId: lastMessageId },
+    );
+  }, [snapshotId, lastMessageId, chatVisible]);
+
+  if (!snapshot) return null;
+
+  const seenMessageId = seen?.roomId === snapshot.id ? seen.messageId : null;
+  const seenIndex = seenMessageId
+    ? snapshot.messages.findIndex((message) => message.id === seenMessageId)
+    : -1;
+  const chatUnread = chatVisible
+    ? 0
+    : seenIndex >= 0
+      ? snapshot.messages.length - 1 - seenIndex
+      : snapshot.messages.length;
+  const status = session.status;
+  const statusText =
+    status === "connected" || status === "idle"
+      ? ""
+      : status === "error"
+        ? session.error ?? "Connection lost."
+        : status === "reconnecting"
+          ? "Reconnecting to the room…"
+          : status === "connecting"
+            ? "Connecting to the room…"
+            : session.error ?? "Room ended.";
+
+  const rootClass = onRoomPage
+    ? "order-2 flex min-h-0 flex-col overflow-hidden rounded-xl bg-panel"
+    : expanded
+      ? "fixed left-2 right-2 bottom-16 z-40 flex max-h-[calc(100dvh_-_5rem)] flex-col overflow-y-auto rounded-xl border border-line bg-panel wide:bottom-4 wide:left-auto wide:right-4 wide:w-[380px] wide:max-h-[calc(100dvh_-_2rem)]"
+      : "fixed right-2 bottom-16 z-40 flex w-44 flex-col overflow-hidden rounded-xl border border-line bg-panel wide:bottom-4 wide:right-4 wide:w-56";
+
+  const bodyClass = onRoomPage
+    ? "flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 wide:grid wide:grid-cols-[minmax(0,1fr)_360px] wide:items-stretch wide:gap-4 wide:overflow-hidden wide:p-4"
+    : "flex shrink-0 flex-col";
+
+  const playerWrapperClass = onRoomPage
+    ? "min-w-0 shrink-0 wide:min-h-0 wide:overflow-y-auto"
+    : "w-full shrink-0";
+
+  const tabsWrapperClass = onRoomPage
+    ? "flex h-64 min-h-0 shrink-0 flex-col wide:h-auto"
+    : "w-full shrink-0";
+
+  const tabsCardClass = onRoomPage
+    ? "flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-line bg-panel"
+    : "flex h-64 shrink-0 flex-col overflow-hidden border-t border-line bg-panel";
+
+  return (
+    <aside aria-label="Room" className={rootClass}>
+      {onRoomPage ? (
+        <FullRoomHeader key="header" room={snapshot} />
+      ) : expanded ? (
+        <ExpandedDockHeader key="header" room={snapshot} onShrink={() => setExpanded(false)} />
+      ) : (
+        <MiniDockHeader
+          key="header"
+          room={snapshot}
+          status={status}
+          onExpand={() => setExpanded(true)}
+        />
+      )}
+
+      {statusText && (
+        <div
+          key="status"
+          role="status"
+          className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-1.5 text-[12px]"
+        >
+          <span className="min-w-0 flex-1">{statusText}</span>
+          {status === "error" && (
+            <button type="button" onClick={session.retry} className={smallButton}>
+              Reconnect
+            </button>
+          )}
+        </div>
+      )}
+
+      {session.notice && (
+        <p
+          key="notice"
+          role="alert"
+          className="shrink-0 border-b border-line px-3 py-1.5 text-[12px]"
+        >
+          {session.notice}
+        </p>
+      )}
+
+      <div key="body" className={bodyClass}>
+        <div key="player" className={playerWrapperClass}>
+          <RoomPlayer
+            embedded={!onRoomPage}
+            compact={compact}
+            playback={snapshot.playback}
+            canControl={snapshot.you.canControl}
+            onPlayback={session.sendPlayback}
+            onPlaybackEnded={() => {
+              const next = snapshot.queue[0];
+              if (!next || !snapshot.you.canControl) return false;
+              return session.sendQueuePlay(next.id);
+            }}
+          />
+        </div>
+
+        {!compact && (
+          <div key="tabs" className={tabsWrapperClass}>
+            <div className={tabsCardClass}>
+              <RoomTabs room={snapshot} tab={tab} onTab={setTab} chatUnread={chatUnread} />
+            </div>
+          </div>
         )}
       </div>
     </aside>

@@ -68,9 +68,8 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const href = useRouterState({ select: (state) => state.location.href });
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const inRoom = Boolean(room);
-  const onRoomRoute = pathname.startsWith("/rooms/");
-  const soloDockVisible = Boolean(video) && !onRoomRoute && !inRoom;
-  const showDock = inRoom || soloDockVisible;
+  const roomFullPage = Boolean(room && pathname === `/rooms/${room.id}`);
+  const soloDockVisible = Boolean(video) && !pathname.startsWith("/rooms/") && !inRoom;
 
   // Back or a link while the dialog is open should close it with the page change.
   useEffect(() => {
@@ -242,19 +241,10 @@ function AppShellContent({ children }: { children: ReactNode }) {
           close,
         }}
       >
-        <div
-          className={`grid h-dvh grid-cols-1 gap-2 p-2 ${
-            showDock
-              ? "grid-rows-[auto_minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)_420px]"
-              : "grid-rows-[minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)]"
-          } wide:grid-rows-1`}
-        >
-          {inRoom ? (
-            <RoomDock />
-          ) : (
-            soloDockVisible && (
-              <PlayerDock video={video!} resumeAt={resumeAt} onClose={() => setVideo(null)} />
-            )
+        <div className="grid h-dvh grid-cols-1 grid-rows-[minmax(0,1fr)_auto] gap-2 p-2 wide:grid-cols-[220px_minmax(0,1fr)] wide:grid-rows-1">
+          {inRoom && <RoomDock />}
+          {!inRoom && soloDockVisible && (
+            <PlayerDock video={video!} resumeAt={resumeAt} onClose={() => setVideo(null)} />
           )}
 
           <aside className="order-3 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
@@ -410,7 +400,13 @@ function AppShellContent({ children }: { children: ReactNode }) {
           </div>
         </aside>
 
-        <main className="order-2 min-h-0 overflow-y-auto rounded-xl bg-panel">{children}</main>
+        <main
+          className={`order-2 min-h-0 overflow-y-auto rounded-xl bg-panel ${
+            roomFullPage ? "hidden" : ""
+          }`}
+        >
+          {children}
+        </main>
         </div>
 
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />

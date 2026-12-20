@@ -8,21 +8,27 @@ export function RoomPlayer({
   playback,
   canControl,
   onPlayback,
+  onPlaybackEnded,
   embedded = false,
+  compact = false,
 }: {
   playback: RoomPlayback;
   canControl: boolean;
   onPlayback: (input: RoomPlaybackInput) => boolean | void;
+  onPlaybackEnded?: () => boolean;
   embedded?: boolean;
+  compact?: boolean;
 }) {
   const playbackRef = useRef(playback);
   const canControlRef = useRef(canControl);
   const onPlaybackRef = useRef(onPlayback);
+  const onPlaybackEndedRef = useRef(onPlaybackEnded);
   const toggleRef = useRef<() => void>(() => {});
 
   playbackRef.current = playback;
   canControlRef.current = canControl;
   onPlaybackRef.current = onPlayback;
+  onPlaybackEndedRef.current = onPlaybackEnded;
 
   const player = useYouTubePlayer({
     video: playback.video,
@@ -31,6 +37,7 @@ export function RoomPlayer({
     trackHistory: false,
     onEnded: ({ time, duration }) => {
       if (!canControlRef.current) return;
+      if (onPlaybackEndedRef.current?.()) return;
       const current = playbackRef.current;
       if (!current.video) return;
       onPlaybackRef.current({
@@ -170,7 +177,7 @@ export function RoomPlayer({
             <div ref={player.hostRef} className="size-full" />
           </div>
 
-          {player.autoplayBlocked && !player.playing && (
+          {player.autoplayBlocked && !player.playing && !compact && (
             <div className="absolute inset-0 grid place-items-center bg-black/60 p-4 text-center">
               <div className="max-w-[34ch]">
                 <p className="text-sm font-semibold text-white">Autoplay is paused</p>
@@ -189,6 +196,8 @@ export function RoomPlayer({
             </div>
           )}
         </div>
+      ) : compact ? (
+        <div className="aspect-video w-full bg-black" />
       ) : (
         <div className="grid aspect-video w-full place-items-center bg-black px-6 text-center">
           <div className="max-w-[34ch]">
@@ -248,7 +257,7 @@ export function RoomPlayer({
               </div>
             )}
           </div>
-        ) : (
+        ) : !compact ? (
           <div className="border-t border-line bg-panel p-3">
             {player.error && (
               <p role="alert" className="mb-2 text-[13px] text-danger">
@@ -276,7 +285,7 @@ export function RoomPlayer({
               onToggleFullscreen={player.toggleFullscreen}
             />
           </div>
-        ))}
+        ) : null)}
     </div>
   );
 }
