@@ -180,7 +180,7 @@ function PlaylistPage() {
   const count = playlist.data?.items.length ?? 0;
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
       <div className="flex items-start gap-4">
         {playlist.data && (
           <PlaylistCover
@@ -286,7 +286,7 @@ function PlaylistPage() {
         </div>
       </div>
 
-      <div className="mt-8 max-w-3xl flex-1">
+      <div className="mt-8 flex-1">
         {playlist.isPending && (
           <ul aria-label="Loading playlist" className="motion-safe:animate-pulse">
             {[0, 1, 2].map((row) => (

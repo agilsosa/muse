@@ -100,7 +100,7 @@ function SearchPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
       {q && <h1 className="font-serif text-4xl italic leading-tight">Search</h1>}
 
       <motion.div
@@ -108,7 +108,7 @@ function SearchPage() {
         transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
         className={
           q
-            ? "mt-6 max-w-3xl"
+            ? "mt-6 max-w-2xl"
             : "my-auto flex w-full max-w-xl flex-col items-center gap-6 self-center"
         }
       >
@@ -117,13 +117,13 @@ function SearchPage() {
       </motion.div>
 
       {q && (
-        <div className="max-w-3xl">
+        <div className="w-full">
           <SearchFiltersBar value={filters} onChange={changeFilters} />
         </div>
       )}
 
       {q && (
-        <div className="mt-8 max-w-3xl flex-1">
+        <div className="mt-8 flex-1">
           {results.isPending && (
             <ul aria-label="Loading results" className="motion-safe:animate-pulse">
               {[0, 1, 2, 3].map((row) => (

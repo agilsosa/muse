@@ -18,9 +18,11 @@ import {
 } from "../lib/playlists";
 import { PlayerProvider, type RepeatMode } from "../lib/player";
 import type { Video } from "../lib/search";
+import { RoomSessionProvider, useRoomSession } from "../lib/room-session";
 import { useSession } from "../lib/session";
 import { clearWatchProgress } from "../lib/watch-progress";
 import { PlayerDock } from "./player-dock";
+import { RoomDock } from "./room-dock";
 import { SettingsDialog } from "./settings-dialog";
 
 export const frameSurface =
@@ -36,7 +38,16 @@ function shuffleItems<T>(items: T[]) {
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <RoomSessionProvider>
+      <AppShellContent>{children}</AppShellContent>
+    </RoomSessionProvider>
+  );
+}
+
+function AppShellContent({ children }: { children: ReactNode }) {
   const { data: session } = useSession();
+  const { room, leaveRoom } = useRoomSession();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
@@ -53,6 +64,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [repeat, setRepeat] = useState<RepeatMode>("off");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const href = useRouterState({ select: (state) => state.location.href });
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const inRoom = Boolean(room);
+  const onRoomRoute = pathname.startsWith("/rooms/");
+  const soloDockVisible = Boolean(video) && !onRoomRoute && !inRoom;
+  const showDock = inRoom || soloDockVisible;
 
   // Back or a link while the dialog is open should close it with the page change.
   useEffect(() => {
@@ -192,6 +208,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    leaveRoom();
     await authClient.signOut();
     clearWatchProgress();
     queryClient.setQueryData(["session"], null);
@@ -225,12 +242,18 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div
           className={`grid h-dvh grid-cols-1 gap-2 p-2 ${
-            video
-              ? "grid-rows-[auto_minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)_360px]"
+            showDock
+              ? "grid-rows-[auto_minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)_420px]"
               : "grid-rows-[minmax(0,1fr)_auto] wide:grid-cols-[220px_minmax(0,1fr)]"
           } wide:grid-rows-1`}
         >
-          {video && <PlayerDock video={video} resumeAt={resumeAt} onClose={() => setVideo(null)} />}
+          {inRoom ? (
+            <RoomDock />
+          ) : (
+            soloDockVisible && (
+              <PlayerDock video={video!} resumeAt={resumeAt} onClose={() => setVideo(null)} />
+            )
+          )}
 
           <aside className="order-3 flex items-center gap-3 px-1 wide:order-1 wide:flex-col wide:items-stretch wide:gap-0">
           <Link

@@ -33,7 +33,7 @@ function LikedPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
       <h1 className="font-serif text-4xl italic leading-tight">Liked</h1>
 
       {!session && (
@@ -54,7 +54,7 @@ function LikedPage() {
       )}
 
       {session && likes.isPending && (
-        <ul aria-label="Loading liked videos" className="mt-8 max-w-3xl motion-safe:animate-pulse">
+        <ul aria-label="Loading liked videos" className="mt-8 motion-safe:animate-pulse">
           {[0, 1, 2].map((row) => (
             <li key={row} className="flex gap-4 py-4">
               <div className="aspect-video w-40 shrink-0 rounded-lg bg-line" />
@@ -92,7 +92,7 @@ function LikedPage() {
       )}
 
       {session && items.length > 0 && (
-        <div className="mt-8 max-w-3xl flex-1">
+        <div className="mt-8 flex-1">
           <ul aria-label="Liked videos" className="divide-y divide-line">
             {items.map((item) => (
               <li key={item.videoId} className="py-2">

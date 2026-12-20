@@ -6,7 +6,10 @@ import { history } from "./history";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
 import { recentSearches } from "./recent-searches";
+import { rooms } from "./rooms";
 import { searchPage, suggestQueries } from "./youtube/search";
+
+export { Room } from "./room";
 
 const searchFeatureSchema = z.enum([
   "hd",
@@ -49,6 +52,7 @@ app.route("/likes", likes);
 app.route("/history", history);
 app.route("/recent-searches", recentSearches);
 app.route("/channels", channels);
+app.route("/rooms", rooms);
 
 app.get("/search/suggest", async (c) => {
   const parsed = suggestQuerySchema.safeParse({ q: c.req.query("q") });

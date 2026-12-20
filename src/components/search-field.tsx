@@ -84,7 +84,7 @@ export function SearchField({
         event.preventDefault();
         submit(term);
       }}
-      className={large ? "flex w-full max-w-xl gap-2" : "mt-6 flex max-w-3xl gap-2"}
+      className={large ? "flex w-full max-w-xl gap-2" : "mt-6 flex max-w-2xl gap-2"}
     >
       <label htmlFor="search-term" className="sr-only">
         Search videos

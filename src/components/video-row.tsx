@@ -28,12 +28,12 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
           <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
         )}
 
-        <div className="min-w-0 self-center">
+        <div className="min-w-0 flex-1 self-center">
           <p className="line-clamp-2 text-sm font-semibold">{video.title}</p>
 
-          <p className="mt-1 truncate text-[13px] text-ink-soft">
-            {showChannel &&
-              (video.channelId ? (
+          {showChannel && video.channel && (
+            <p className="mt-1 truncate text-[13px] text-ink-soft">
+              {video.channelId ? (
                 <Link
                   to="/channel/$id"
                   params={{ id: video.channelId }}
@@ -43,11 +43,16 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
                 </Link>
               ) : (
                 video.channel
-              ))}
-            {showChannel && video.duration && <span> · </span>}
-            {video.duration}
-          </p>
+              )}
+            </p>
+          )}
         </div>
+
+        {video.duration && (
+          <span className="shrink-0 self-center text-[12px] tabular-nums text-ink-soft">
+            {video.duration}
+          </span>
+        )}
       </div>
     </li>
   );

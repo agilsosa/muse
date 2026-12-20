@@ -58,7 +58,7 @@ function HistoryPage() {
   }
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
       <div className="flex items-center justify-between gap-4">
         <h1 className="font-serif text-4xl italic leading-tight">History</h1>
 
@@ -127,7 +127,7 @@ function HistoryPage() {
       )}
 
       {session && history.isPending && (
-        <ul aria-label="Loading history" className="mt-8 max-w-3xl motion-safe:animate-pulse">
+        <ul aria-label="Loading history" className="mt-8 motion-safe:animate-pulse">
           {[0, 1, 2].map((row) => (
             <li key={row} className="flex gap-4 py-4">
               <div className="aspect-video w-40 shrink-0 rounded-lg bg-line" />
@@ -165,7 +165,7 @@ function HistoryPage() {
       )}
 
       {session && items.length > 0 && (
-        <div className="mt-8 max-w-3xl flex-1">
+        <div className="mt-8 flex-1">
           <ul aria-label="Watch history" className="divide-y divide-line">
             {items.map((item) => {
               const finished = item.durationSeconds > 0 && item.positionSeconds >= item.durationSeconds - 10;

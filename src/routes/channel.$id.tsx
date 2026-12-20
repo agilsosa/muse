@@ -12,12 +12,12 @@ function ChannelPage() {
   const videos = uniqueVideos(query.data?.pages.flatMap((page) => page.videos) ?? []);
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
       {query.isPending && (
         <div aria-label="Loading channel" className="motion-safe:animate-pulse">
           <div className="size-12 rounded-full bg-line" />
           <div className="mt-4 h-7 w-48 rounded bg-line" />
-          <ul className="mt-8 max-w-3xl">
+          <ul className="mt-8">
             {[0, 1, 2, 3].map((row) => (
               <li key={row} className="flex gap-4 py-4">
                 <div className="aspect-video w-40 shrink-0 rounded-lg bg-line" />
@@ -67,7 +67,7 @@ function ChannelPage() {
             <h1 className="font-serif text-4xl italic leading-tight">{header.name}</h1>
           </header>
 
-          <section className="mt-8 max-w-3xl flex-1">
+          <section className="mt-8 flex-1">
             <h2 className="text-[12px] font-semibold text-ink-soft">Videos</h2>
 
             {videos.length > 0 ? (

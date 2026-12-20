@@ -85,11 +85,11 @@ function Home() {
     : !resumable;
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
       <h1 className="font-serif text-4xl italic leading-tight">Home</h1>
 
       {resumable && (
-        <section aria-label="Continue watching" className="mt-8 max-w-3xl">
+        <section aria-label="Continue watching" className="mt-8">
           <h2 className="text-[12px] font-semibold text-ink-soft">Continue watching</h2>
           <button
             type="button"
@@ -126,7 +126,7 @@ function Home() {
       )}
 
       {session && (likes.isPending || likes.isError || recent.length > 0) && (
-        <section aria-label="Recently liked" className="mt-8 max-w-3xl">
+        <section aria-label="Recently liked" className="mt-8">
           <h2 className="text-[12px] font-semibold text-ink-soft">Recently liked</h2>
 
           {likes.isPending && (
@@ -165,7 +165,7 @@ function Home() {
       )}
 
       {session && channels.length > 0 && (
-        <section aria-label="Channels you like" className="mt-8 max-w-3xl">
+        <section aria-label="Channels you like" className="mt-8">
           <h2 className="text-[12px] font-semibold text-ink-soft">Channels you like</h2>
           <ul className="mt-2 flex flex-wrap gap-2">
             {channels.map((channel) => (
@@ -190,7 +190,7 @@ function Home() {
       )}
 
       {session && playlists.isPending && (
-        <ul aria-label="Loading playlists" className="mt-8 max-w-3xl motion-safe:animate-pulse">
+        <ul aria-label="Loading playlists" className="mt-8 motion-safe:animate-pulse">
           {[0, 1].map((row) => (
             <li key={row} className="flex items-center gap-3 py-3">
               <div className="h-4 w-1 rounded-full bg-line" />
@@ -201,7 +201,7 @@ function Home() {
       )}
 
       {session && playlists.isError && (
-        <div role="alert" className="mt-8 max-w-3xl text-sm">
+        <div role="alert" className="mt-8 text-sm">
           <p className="text-danger">{playlists.error.message}</p>
           <button
             type="button"
@@ -214,7 +214,7 @@ function Home() {
       )}
 
       {session && playlists.data && playlists.data.length > 0 && (
-        <section aria-label="Your playlists" className="mt-8 max-w-3xl">
+        <section aria-label="Your playlists" className="mt-8">
           <h2 className="text-[12px] font-semibold text-ink-soft">Your playlists</h2>
           <ul className="mt-2 divide-y divide-line">
             {playlists.data.map((item) => (

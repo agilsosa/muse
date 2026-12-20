@@ -10,8 +10,8 @@ function LibraryPage() {
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
 
   return (
-    <div className="flex min-h-full flex-col px-6 py-8 sm:px-10 sm:py-10">
-      <div className="flex max-w-3xl flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-6 py-8 sm:px-10 sm:py-10">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-serif text-4xl italic leading-tight">Library</h1>
 
         {session && (
@@ -44,7 +44,7 @@ function LibraryPage() {
       )}
 
       {session && (
-        <div className="mt-8 max-w-3xl flex-1">
+        <div className="mt-8 flex-1">
           <Link
             to="/liked"
             className="-mx-2 flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
@@ -67,7 +67,7 @@ function LibraryPage() {
             {playlists.isPending && (
               <ul
                 aria-label="Loading playlists"
-                className="mt-3 grid grid-cols-2 gap-4 motion-safe:animate-pulse sm:grid-cols-3 lg:grid-cols-4"
+                className="mt-3 grid grid-cols-2 gap-4 motion-safe:animate-pulse sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]"
               >
                 {[0, 1, 2, 3].map((card) => (
                   <li key={card}>
@@ -97,7 +97,7 @@ function LibraryPage() {
             )}
 
             {playlists.data && playlists.data.length > 0 && (
-              <ul className="-mx-2 mt-2 grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4">
+              <ul className="-mx-2 mt-2 grid grid-cols-2 gap-1 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
                 {playlists.data.map((item) => (
                   <li key={item.id}>
                     <Link
