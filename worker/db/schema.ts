@@ -1,5 +1,6 @@
 import { index, integer, primaryKey, real, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema";
+import type { RoomRequestSource } from "../friends-types";
 
 export * from "./auth-schema";
 
@@ -128,3 +129,25 @@ export const userPresence = sqliteTable("user_presence", {
   inRoom: integer("in_room", { mode: "boolean" }).notNull().default(false),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+export const roomRequest = sqliteTable(
+  "room_request",
+  {
+    id: text("id").primaryKey(),
+    fromUserId: text("from_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    toUserId: text("to_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    source: text("source").$type<RoomRequestSource>().notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    roomId: text("room_id"),
+    acceptedAt: integer("accepted_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [
+    index("room_request_toUserId_idx").on(table.toUserId),
+    index("room_request_fromUserId_idx").on(table.fromUserId),
+  ],
+);

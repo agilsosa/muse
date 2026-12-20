@@ -19,3 +19,8 @@ export const presenceInputSchema = z.object({
 export const idParamSchema = z.string().trim().min(1).max(128);
 
 export const roomRequestIdSchema = z.uuid();
+
+export const roomRequestInputSchema = z.object({
+  friendId: z.string().trim().min(1).max(128),
+  source: z.enum(["sender", "accepter"]),
+});

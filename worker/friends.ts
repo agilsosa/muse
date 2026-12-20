@@ -1,18 +1,24 @@
-import { and, eq, gte, inArray, or } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono, type Context } from "hono";
 import { createAuth } from "./auth";
-import { friendRequest, friendship, user, userPresence } from "./db/schema";
+import { friendRequest, friendship, roomRequest, user, userPresence } from "./db/schema";
 import {
   friendRequestInputSchema,
   idParamSchema,
   presenceInputSchema,
+  roomRequestIdSchema,
+  roomRequestInputSchema,
 } from "./friends-schema";
 import {
   FRIEND_PRESENCE_FRESH_MS,
+  ROOM_REQUEST_ACCEPTED_MS,
+  ROOM_REQUEST_TTL_MS,
   type FriendRequestSummary,
   type FriendsResponse,
   type FriendSummary,
+  type IncomingRoomRequest,
+  type OutgoingRoomRequest,
   type PersonSummary,
 } from "./friends-types";
 import { videoSchema } from "./room-schema";
@@ -55,9 +61,19 @@ friends.get("/", async (c) => {
 
   const db = drizzle(c.env.DB);
   const meId = session.user.id;
-  const freshCutoff = new Date(Date.now() - FRIEND_PRESENCE_FRESH_MS);
+  const nowMs = Date.now();
+  const now = new Date(nowMs);
+  const freshCutoff = new Date(nowMs - FRIEND_PRESENCE_FRESH_MS);
+  const acceptedCutoff = new Date(nowMs - ROOM_REQUEST_ACCEPTED_MS);
 
-  const [meRows, friendRows, incomingRows, outgoingRows] = await Promise.all([
+  const [
+    meRows,
+    friendRows,
+    incomingRows,
+    outgoingRows,
+    incomingRoomRows,
+    outgoingRoomRows,
+  ] = await Promise.all([
     db
       .select({
         id: user.id,
@@ -99,6 +115,49 @@ friends.get("/", async (c) => {
       .from(friendRequest)
       .innerJoin(user, eq(friendRequest.toUserId, user.id))
       .where(eq(friendRequest.fromUserId, meId)),
+    db
+      .select({
+        id: roomRequest.id,
+        source: roomRequest.source,
+        expiresAt: roomRequest.expiresAt,
+        fromId: user.id,
+        fromName: user.name,
+        fromUsername: user.username,
+        fromDisplayUsername: user.displayUsername,
+      })
+      .from(roomRequest)
+      .innerJoin(user, eq(roomRequest.fromUserId, user.id))
+      .where(
+        and(
+          eq(roomRequest.toUserId, meId),
+          isNull(roomRequest.roomId),
+          gt(roomRequest.expiresAt, now),
+        ),
+      )
+      .orderBy(asc(roomRequest.createdAt), asc(roomRequest.id)),
+    db
+      .select({
+        id: roomRequest.id,
+        source: roomRequest.source,
+        expiresAt: roomRequest.expiresAt,
+        roomId: roomRequest.roomId,
+        toId: user.id,
+        toName: user.name,
+        toUsername: user.username,
+        toDisplayUsername: user.displayUsername,
+      })
+      .from(roomRequest)
+      .innerJoin(user, eq(roomRequest.toUserId, user.id))
+      .where(
+        and(
+          eq(roomRequest.fromUserId, meId),
+          or(
+            and(isNull(roomRequest.roomId), gt(roomRequest.expiresAt, now)),
+            and(isNotNull(roomRequest.roomId), gt(roomRequest.acceptedAt, acceptedCutoff)),
+          ),
+        ),
+      )
+      .orderBy(asc(roomRequest.createdAt), asc(roomRequest.id)),
   ]);
 
   const friendIds = friendRows.map((row) => row.id);
@@ -155,14 +214,39 @@ friends.get("/", async (c) => {
     }))
     .sort((a, b) => a.createdAt - b.createdAt || a.id.localeCompare(b.id));
 
+  const incomingRoomRequests: IncomingRoomRequest[] = incomingRoomRows.map((row) => ({
+    id: row.id,
+    from: toPersonSummary({
+      id: row.fromId,
+      name: row.fromName,
+      username: row.fromUsername,
+      displayUsername: row.fromDisplayUsername,
+    }),
+    source: row.source,
+    expiresAt: row.expiresAt.getTime(),
+  }));
+
+  const outgoingRoomRequests: OutgoingRoomRequest[] = outgoingRoomRows.map((row) => ({
+    id: row.id,
+    to: toPersonSummary({
+      id: row.toId,
+      name: row.toName,
+      username: row.toUsername,
+      displayUsername: row.toDisplayUsername,
+    }),
+    source: row.source,
+    expiresAt: row.expiresAt.getTime(),
+    roomId: row.roomId ?? null,
+  }));
+
   const meRow = meRows[0];
   const response: FriendsResponse = {
     username: meRow?.username ? (meRow.displayUsername ?? meRow.username) : null,
     friends: friendSummaries,
     incomingFriendRequests,
     outgoingFriendRequests,
-    incomingRoomRequests: [],
-    outgoingRoomRequests: [],
+    incomingRoomRequests,
+    outgoingRoomRequests,
   };
 
   return c.json(response);
@@ -393,6 +477,243 @@ friends.delete("/presence", async (c) => {
   return c.body(null, 204);
 });
 
+friends.post("/room-requests", async (c) => {
+  const session = await readSession(c);
+  if (!session?.user) return c.json({ error: "Sign in to use friends." }, 401);
+
+  const body = await c.req.json().catch(() => null);
+  const parsed = roomRequestInputSchema.safeParse(body);
+  if (!parsed.success) return c.json({ error: "Room request is invalid." }, 400);
+
+  const db = drizzle(c.env.DB);
+  const meId = session.user.id;
+  const { friendId, source } = parsed.data;
+  const nowMs = Date.now();
+  const now = new Date(nowMs);
+  const freshCutoff = new Date(nowMs - FRIEND_PRESENCE_FRESH_MS);
+  const acceptedCutoff = new Date(nowMs - ROOM_REQUEST_ACCEPTED_MS);
+
+  const [friendRows, presenceRows, existingOutgoing] = await Promise.all([
+    db
+      .select({
+        id: user.id,
+        name: user.name,
+        username: user.username,
+        displayUsername: user.displayUsername,
+      })
+      .from(friendship)
+      .innerJoin(user, eq(friendship.friendId, user.id))
+      .where(and(eq(friendship.userId, meId), eq(friendship.friendId, friendId)))
+      .limit(1),
+    db
+      .select({ userId: userPresence.userId })
+      .from(userPresence)
+      .where(
+        and(eq(userPresence.userId, friendId), gte(userPresence.updatedAt, freshCutoff)),
+      )
+      .limit(1),
+    db
+      .select({ id: roomRequest.id })
+      .from(roomRequest)
+      .where(
+        and(
+          eq(roomRequest.fromUserId, meId),
+          or(
+            and(isNull(roomRequest.roomId), gt(roomRequest.expiresAt, now)),
+            and(isNotNull(roomRequest.roomId), gt(roomRequest.acceptedAt, acceptedCutoff)),
+          ),
+        ),
+      )
+      .limit(1),
+  ]);
+
+  const friendRow = friendRows[0];
+  if (!friendRow) {
+    return c.json({ error: "Friend not found." }, 404);
+  }
+
+  if (presenceRows.length === 0) {
+    return c.json({ error: "That friend is offline." }, 409);
+  }
+
+  if (existingOutgoing.length > 0) {
+    return c.json({ error: "You already have a room request waiting." }, 409);
+  }
+
+  const id = crypto.randomUUID();
+  const expiresAt = new Date(nowMs + ROOM_REQUEST_TTL_MS);
+
+  await db.insert(roomRequest).values({
+    id,
+    fromUserId: meId,
+    toUserId: friendId,
+    source,
+    createdAt: now,
+    expiresAt,
+  });
+
+  const request: OutgoingRoomRequest = {
+    id,
+    to: toPersonSummary(friendRow),
+    source,
+    expiresAt: expiresAt.getTime(),
+    roomId: null,
+  };
+
+  return c.json({ request }, 201);
+});
+
+friends.post("/room-requests/:id/accept", async (c) => {
+  const session = await readSession(c);
+  if (!session?.user) return c.json({ error: "Sign in to use friends." }, 401);
+
+  const parsedId = roomRequestIdSchema.safeParse(c.req.param("id"));
+  if (!parsedId.success) return c.json({ error: "Room request not found." }, 404);
+
+  const db = drizzle(c.env.DB);
+  const meId = session.user.id;
+  const requestId = parsedId.data;
+  const nowMs = Date.now();
+  const now = new Date(nowMs);
+  const freshCutoff = new Date(nowMs - FRIEND_PRESENCE_FRESH_MS);
+
+  const [row] = await db
+    .select()
+    .from(roomRequest)
+    .where(eq(roomRequest.id, requestId))
+    .limit(1);
+
+  if (!row) {
+    return c.json({ error: "Room request not found." }, 404);
+  }
+
+  if (row.toUserId !== meId) {
+    return c.json({ error: "Only the invited friend can accept." }, 403);
+  }
+
+  if (row.roomId !== null) {
+    return c.json({ error: "That request was already accepted." }, 409);
+  }
+
+  if (row.expiresAt.getTime() <= nowMs) {
+    await db.delete(roomRequest).where(eq(roomRequest.id, row.id));
+    return c.json({ error: "That request expired." }, 410);
+  }
+
+  const [stillFriends, requesterPresence] = await Promise.all([
+    db
+      .select({ friendId: friendship.friendId })
+      .from(friendship)
+      .where(and(eq(friendship.userId, meId), eq(friendship.friendId, row.fromUserId)))
+      .limit(1),
+    db
+      .select({
+        videoJson: userPresence.videoJson,
+      })
+      .from(userPresence)
+      .where(
+        and(eq(userPresence.userId, row.fromUserId), gte(userPresence.updatedAt, freshCutoff)),
+      )
+      .limit(1),
+  ]);
+
+  if (stillFriends.length === 0) {
+    await db.delete(roomRequest).where(eq(roomRequest.id, row.id));
+    return c.json({ error: "Friend not found." }, 404);
+  }
+
+  if (!requesterPresence[0]) {
+    await db.delete(roomRequest).where(eq(roomRequest.id, row.id));
+    return c.json({ error: "That request expired." }, 410);
+  }
+
+  let video: Video | null = null;
+  if (row.source === "sender") {
+    video = parsePresenceVideo(requesterPresence[0].videoJson);
+  } else {
+    const [accepterPresence] = await db
+      .select({ videoJson: userPresence.videoJson })
+      .from(userPresence)
+      .where(and(eq(userPresence.userId, meId), gte(userPresence.updatedAt, freshCutoff)))
+      .limit(1);
+    video = accepterPresence ? parsePresenceVideo(accepterPresence.videoJson) : null;
+  }
+
+  const [requester] = await db
+    .select({ name: user.name })
+    .from(user)
+    .where(eq(user.id, row.fromUserId))
+    .limit(1);
+
+  const roomId = crypto.randomUUID();
+
+  try {
+    await c.env.ROOM.getByName(roomId).initialize({
+      id: roomId,
+      hostId: row.fromUserId,
+      hostName: (requester?.name || "Host").slice(0, 60),
+      video,
+      positionSeconds: 0,
+      playing: video !== null,
+      rate: 1,
+    });
+  } catch (error) {
+    console.error("room request initialize failed", error);
+    return c.json({ error: "Could not start a room. Try again." }, 500);
+  }
+
+  await db.batch([
+    db
+      .update(roomRequest)
+      .set({ roomId, acceptedAt: now })
+      .where(eq(roomRequest.id, row.id)),
+    db
+      .delete(roomRequest)
+      .where(
+        and(
+          eq(roomRequest.toUserId, meId),
+          ne(roomRequest.id, row.id),
+          isNull(roomRequest.roomId),
+        ),
+      ),
+  ]);
+
+  return c.json({ roomId }, 200);
+});
+
+friends.delete("/room-requests/:id", async (c) => {
+  const session = await readSession(c);
+  if (!session?.user) return c.json({ error: "Sign in to use friends." }, 401);
+
+  const parsedId = roomRequestIdSchema.safeParse(c.req.param("id"));
+  if (!parsedId.success) return c.json({ error: "Room request not found." }, 404);
+
+  const db = drizzle(c.env.DB);
+  const meId = session.user.id;
+  const requestId = parsedId.data;
+
+  const [row] = await db
+    .select()
+    .from(roomRequest)
+    .where(eq(roomRequest.id, requestId))
+    .limit(1);
+
+  if (!row) {
+    return c.body(null, 204);
+  }
+
+  if (row.fromUserId !== meId && row.toUserId !== meId) {
+    return c.json({ error: "You cannot dismiss this request." }, 403);
+  }
+
+  if (row.roomId !== null && row.fromUserId !== meId) {
+    return c.json({ error: "Only the sender can dismiss this request." }, 403);
+  }
+
+  await db.delete(roomRequest).where(eq(roomRequest.id, row.id));
+  return c.body(null, 204);
+});
+
 friends.delete("/:userId", async (c) => {
   const session = await readSession(c);
   if (!session?.user) return c.json({ error: "Sign in to use friends." }, 401);
@@ -419,6 +740,17 @@ friends.delete("/:userId", async (c) => {
         or(
           and(eq(friendRequest.fromUserId, meId), eq(friendRequest.toUserId, otherId)),
           and(eq(friendRequest.fromUserId, otherId), eq(friendRequest.toUserId, meId)),
+        ),
+      ),
+    db
+      .delete(roomRequest)
+      .where(
+        and(
+          isNull(roomRequest.roomId),
+          or(
+            and(eq(roomRequest.fromUserId, meId), eq(roomRequest.toUserId, otherId)),
+            and(eq(roomRequest.fromUserId, otherId), eq(roomRequest.toUserId, meId)),
+          ),
         ),
       ),
   ]);
