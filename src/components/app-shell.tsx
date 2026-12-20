@@ -7,11 +7,13 @@ import {
   MagnifyingGlass,
   SignIn,
   SignOut,
+  UsersThree,
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { authClient } from "../lib/auth";
+import { clearPresence, usePresenceHeartbeat } from "../lib/friends";
 import {
   playlistTone,
   playlistsQuery,
@@ -70,6 +72,11 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const inRoom = Boolean(room);
   const roomFullPage = Boolean(room && pathname === `/rooms/${room.id}`);
   const soloDockVisible = Boolean(video) && !pathname.startsWith("/rooms/") && !inRoom;
+
+  usePresenceHeartbeat({
+    video: room ? room.playback.video : video,
+    inRoom,
+  });
 
   // Back or a link while the dialog is open should close it with the page change.
   useEffect(() => {
@@ -210,6 +217,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
 
   async function signOut() {
     leaveRoom();
+    await clearPresence();
     await authClient.signOut();
     clearWatchProgress();
     queryClient.setQueryData(["session"], null);
@@ -218,6 +226,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ queryKey: ["likes"] });
     queryClient.removeQueries({ queryKey: ["history"] });
     queryClient.removeQueries({ queryKey: ["recent-searches"] });
+    queryClient.removeQueries({ queryKey: ["friends"] });
     navigate({ to: "/sign-in" });
   }
 
@@ -282,6 +291,14 @@ function AppShellContent({ children }: { children: ReactNode }) {
             >
               <Books size={18} weight="regular" aria-hidden />
               <span className="hidden text-sm font-semibold wide:inline">Library</span>
+            </Link>
+            <Link
+              to="/friends"
+              activeProps={{ className: "bg-frame-active text-ink" }}
+              className="flex items-center gap-3 rounded-lg px-3 py-2 text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              <UsersThree size={18} weight="regular" aria-hidden />
+              <span className="hidden text-sm font-semibold wide:inline">Friends</span>
             </Link>
           </nav>
 
