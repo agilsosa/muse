@@ -1,6 +1,6 @@
 import { getClient } from "./client";
 import type { Video, VideoDetail } from "./types";
-import { httpsUrl } from "./url";
+import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId } from "./url";
 
 type CacheEntry = { at: number; data: VideoDetail };
 
@@ -35,6 +35,8 @@ function textOf(value: unknown): string | null {
 }
 
 type RawRelated = {
+  type?: string;
+  content_type?: string;
   id?: string;
   video_id?: string;
   content_id?: string;
@@ -55,33 +57,44 @@ type RawRelated = {
   };
 };
 
+function isPlaylistOrMixItem(raw: RawRelated): boolean {
+  const type = (raw.type ?? "").toLowerCase();
+  if (type.includes("playlist") || type.includes("mix") || type.includes("radio")) return true;
+  const contentType = (raw.content_type ?? "").toUpperCase();
+  if (contentType && contentType !== "VIDEO") return true;
+  return false;
+}
+
 function parseRelatedItem(item: unknown): Video | null {
   if (!item || typeof item !== "object") return null;
   const raw = item as RawRelated;
+  if (isPlaylistOrMixItem(raw)) return null;
 
   // CompactVideo shape
   const directId = raw.id ?? raw.video_id;
-  if (directId && typeof directId === "string" && directId.length >= 6 && directId.length <= 20) {
+  if (isYouTubeVideoId(directId)) {
     const title = textOf(raw.title);
-    if (!title) return null;
-    const thumb = raw.best_thumbnail?.url ?? raw.thumbnails?.[0]?.url;
+    if (!isPlayableTitle(title)) return null;
+    const thumbnail = httpsUrl(raw.best_thumbnail?.url ?? raw.thumbnails?.[0]?.url);
+    if (!isUsableThumbnail(thumbnail)) return null;
     return {
       id: directId,
       title,
       channel: raw.author?.name ?? "",
       channelId: raw.author?.id ?? null,
-      thumbnail: httpsUrl(thumb),
+      thumbnail,
       duration: raw.duration?.text ?? formatDuration(raw.duration?.seconds),
     };
   }
 
   // LockupView shape (newer InnerTube watch_next_feed items)
-  if (raw.content_id && typeof raw.content_id === "string" && raw.metadata) {
+  if (isYouTubeVideoId(raw.content_id) && raw.metadata) {
     const title = textOf(raw.metadata.title);
-    if (!title) return null;
+    if (!isPlayableTitle(title)) return null;
+    const thumbnail = httpsUrl(raw.content_image?.image?.[0]?.url);
+    if (!isUsableThumbnail(thumbnail)) return null;
     const channel =
       textOf(raw.metadata.metadata?.metadata_rows?.[0]?.metadata_parts?.[0]?.text) ?? "";
-    const thumb = raw.content_image?.image?.[0]?.url;
     const duration =
       raw.content_image?.overlays?.flatMap((o) => o.badges ?? []).find((b) => b.text)?.text ?? null;
     return {
@@ -89,7 +102,7 @@ function parseRelatedItem(item: unknown): Video | null {
       title,
       channel,
       channelId: null,
-      thumbnail: httpsUrl(thumb),
+      thumbnail,
       duration,
     };
   }

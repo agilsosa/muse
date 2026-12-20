@@ -1,7 +1,7 @@
 import type { Types, YT } from "youtubei.js";
 import { getClient } from "./client";
 import type { Channel, SearchFilters, SearchPage, Video } from "./types";
-import { httpsUrl } from "./url";
+import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId } from "./url";
 
 type SearchFeed = YT.Search;
 
@@ -25,15 +25,23 @@ type RawChannel = {
 };
 
 export function toVideo(item: unknown): Video | null {
-  const video = item as RawVideo;
-  if (!video.video_id) return null;
+  const video = item as RawVideo & { type?: string };
+  if (!isYouTubeVideoId(video.video_id)) return null;
+  const type = (video.type ?? "").toLowerCase();
+  if (type.includes("playlist") || type.includes("mix") || type.includes("radio")) return null;
+
+  const title = video.title?.toString()?.trim() ?? null;
+  if (!isPlayableTitle(title)) return null;
+
+  const thumbnail = httpsUrl(video.best_thumbnail?.url);
+  if (!isUsableThumbnail(thumbnail)) return null;
 
   return {
     id: video.video_id,
-    title: video.title?.toString() ?? "Untitled",
+    title,
     channel: video.author?.name ?? "",
     channelId: video.author?.id ?? null,
-    thumbnail: httpsUrl(video.best_thumbnail?.url),
+    thumbnail,
     duration: video.duration?.text ?? null,
   };
 }

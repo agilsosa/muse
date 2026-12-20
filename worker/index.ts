@@ -7,6 +7,7 @@ import { history } from "./history";
 import { likes } from "./likes";
 import { playlists } from "./playlists";
 import { recentSearches } from "./recent-searches";
+import { home } from "./recommendations";
 import { rooms } from "./rooms";
 import { searchPage, suggestQueries } from "./youtube/search";
 import { getVideoDetail } from "./youtube/video";
@@ -56,6 +57,7 @@ app.route("/history", history);
 app.route("/recent-searches", recentSearches);
 app.route("/channels", channels);
 app.route("/friends", friends);
+app.route("/home", home);
 app.route("/rooms", rooms);
 
 app.get("/videos/:id", async (c) => {
