@@ -27,6 +27,7 @@ import { useSession } from "../lib/session";
 import { clearWatchProgress } from "../lib/watch-progress";
 import { PlayerDock } from "./player-dock";
 import { RoomDock } from "./room-dock";
+import { RoomRequestAlerts } from "./room-request-prompt";
 import { SettingsDialog } from "./settings-dialog";
 
 export const frameSurface =
@@ -431,6 +432,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
         </main>
         </div>
 
+        <RoomRequestAlerts />
         <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       </PlayerProvider>
     </div>
