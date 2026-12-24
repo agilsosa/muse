@@ -15,6 +15,8 @@ type Options = {
   repeatOne?: boolean;
   trackHistory?: boolean;
   onEnded?: (info: EndedInfo) => void;
+  onStateChange?: (state: number, time: number, rate: number) => void;
+  onPlaybackRateChange?: (rate: number, time: number) => void;
   keyboardToggle?: () => void;
 };
 
@@ -57,6 +59,8 @@ export function useYouTubePlayer({
   repeatOne = false,
   trackHistory = true,
   onEnded,
+  onStateChange,
+  onPlaybackRateChange,
   keyboardToggle,
 }: Options) {
   const { data: session } = useSession();
@@ -68,7 +72,6 @@ export function useYouTubePlayer({
   }, [session]);
 
   const hostRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YouTubePlayer | null>(null);
   const loaded = useRef<string | null>(null);
   const timeRef = useRef(0);
@@ -81,6 +84,8 @@ export function useYouTubePlayer({
   const repeatOneRef = useRef(repeatOne);
   const trackHistoryRef = useRef(trackHistory);
   const onEndedRef = useRef(onEnded);
+  const onStateChangeRef = useRef(onStateChange);
+  const onPlaybackRateChangeRef = useRef(onPlaybackRateChange);
   const keyboardToggleRef = useRef(keyboardToggle);
   const toggleRef = useRef<() => void>(() => {});
 
@@ -91,13 +96,13 @@ export function useYouTubePlayer({
     repeatOneRef.current = repeatOne;
     trackHistoryRef.current = trackHistory;
     onEndedRef.current = onEnded;
+    onStateChangeRef.current = onStateChange;
+    onPlaybackRateChangeRef.current = onPlaybackRateChange;
     keyboardToggleRef.current = keyboardToggle;
   });
 
   const [loadedVideoId, setLoadedVideoId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [fullscreen, setFullscreen] = useState(false);
-  const [controlsHidden, setControlsHidden] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [buffering, setBuffering] = useState(false);
   const [autoplayBlocked, setAutoplayBlocked] = useState(false);
@@ -168,10 +173,10 @@ export function useYouTubePlayer({
         playerRef.current = new window.YT.Player(hostRef.current, {
           playerVars: {
             autoplay: 1,
-            controls: 0,
+            controls: 1,
             disablekb: 1,
             enablejsapi: 1,
-            fs: 0,
+            fs: 1,
             iv_load_policy: 3,
             playsinline: 1,
             rel: 0,
@@ -182,8 +187,9 @@ export function useYouTubePlayer({
               const iframe = playerRef.current?.getIframe();
               if (iframe) {
                 iframe.title = `Playing ${videoRef.current?.title ?? "video"}`;
+                iframe.allowFullscreen = true;
                 iframe.allow =
-                  "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+                  "accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share";
               }
 
               const current = videoRef.current;
@@ -212,6 +218,27 @@ export function useYouTubePlayer({
                   time: player?.getCurrentTime() ?? timeRef.current,
                   duration: player?.getDuration() ?? durationRef.current,
                 });
+                return;
+              }
+              const player = playerRef.current;
+              const currentTime = player?.getCurrentTime();
+              const currentRate = player?.getPlaybackRate();
+              onStateChangeRef.current?.(
+                event.data,
+                Number.isFinite(currentTime) && currentTime !== undefined ? currentTime : timeRef.current,
+                Number.isFinite(currentRate) && currentRate !== undefined ? currentRate : 1,
+              );
+            },
+            onPlaybackRateChange: (event) => {
+              if (Number.isFinite(event.data)) {
+                setRate(event.data);
+                const currentTime = playerRef.current?.getCurrentTime();
+                onPlaybackRateChangeRef.current?.(
+                  event.data,
+                  Number.isFinite(currentTime) && currentTime !== undefined
+                    ? currentTime
+                    : timeRef.current,
+                );
               }
             },
             onAutoplayBlocked: () => {
@@ -261,16 +288,6 @@ export function useYouTubePlayer({
     const iframe = playerRef.current?.getIframe();
     if (iframe && video) iframe.title = `Playing ${video.title}`;
   }, [video?.title, ready]);
-
-  useEffect(() => {
-    const onChange = () => {
-      const active = document.fullscreenElement === panelRef.current;
-      setFullscreen(active);
-      if (!active) setControlsHidden(false);
-    };
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
-  }, []);
 
   useEffect(() => {
     if (!ready || error) return;
@@ -428,14 +445,6 @@ export function useYouTubePlayer({
     player?.setVolume(value);
   }
 
-  async function toggleFullscreen() {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen().catch(() => {});
-      return;
-    }
-    await panelRef.current?.requestFullscreen().catch(() => {});
-  }
-
   function getCurrentTime() {
     const value = playerRef.current?.getCurrentTime();
     return Number.isFinite(value) && value !== undefined ? value : timeRef.current;
@@ -457,12 +466,8 @@ export function useYouTubePlayer({
 
   return {
     hostRef,
-    panelRef,
     ready,
     loadedVideoId,
-    fullscreen,
-    controlsHidden,
-    setControlsHidden,
     playing,
     buffering,
     autoplayBlocked,
@@ -479,7 +484,6 @@ export function useYouTubePlayer({
     changeRate,
     changeVolume,
     toggleMute,
-    toggleFullscreen,
     getCurrentTime,
     getDuration,
     getPlaybackRate,

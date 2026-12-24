@@ -103,6 +103,7 @@ function usePlayerSessionValue() {
   roomSessionRef.current = roomSession;
   const inRoomRef = useRef(inRoom);
   inRoomRef.current = inRoom;
+  const suppressSyncUntilRef = useRef(0);
   const toggleRef = useRef<() => void>(() => {});
   const nextRef = useRef<() => void>(() => {});
 
@@ -152,6 +153,39 @@ function usePlayerSessionValue() {
       }
       nextRef.current();
     },
+    onStateChange: (state, time, rate) => {
+      if (!inRoomRef.current || Date.now() < suppressSyncUntilRef.current) return;
+      const currentRoom = roomRef.current;
+      if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      if (state !== 1 && state !== 2) return;
+
+      const nextPlaying = state === 1;
+      const expectedTime = playbackPositionAt(currentRoom.playback, Date.now());
+      if (
+        nextPlaying !== currentRoom.playback.playing ||
+        Math.abs(time - expectedTime) > 1.5
+      ) {
+        roomSessionRef.current.sendPlayback({
+          video: currentRoom.playback.video,
+          playing: nextPlaying,
+          positionSeconds: Math.max(0, time),
+          rate,
+        });
+      }
+    },
+    onPlaybackRateChange: (rate, time) => {
+      if (!inRoomRef.current || Date.now() < suppressSyncUntilRef.current) return;
+      const currentRoom = roomRef.current;
+      if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      if (Math.abs(rate - currentRoom.playback.rate) <= 0.01) return;
+
+      roomSessionRef.current.sendPlayback({
+        video: currentRoom.playback.video,
+        playing: currentRoom.playback.playing,
+        positionSeconds: Math.max(0, time),
+        rate,
+      });
+    },
     keyboardToggle: () => toggleRef.current(),
   });
 
@@ -170,6 +204,7 @@ function usePlayerSessionValue() {
     const actualRate = player.getPlaybackRate();
     const actualTime = player.getCurrentTime();
 
+    suppressSyncUntilRef.current = Date.now() + 1000;
     if (Math.abs(actualRate - roomPlayback.rate) > 0.01) {
       player.changeRate(roomPlayback.rate);
     }
@@ -193,6 +228,7 @@ function usePlayerSessionValue() {
 
       const target = playbackPositionAt(currentRoom.playback, Date.now());
       if (Math.abs(player.getCurrentTime() - target) > 2.5) {
+        suppressSyncUntilRef.current = Date.now() + 1000;
         player.seek(target);
       }
     }, 2000);

@@ -28,6 +28,7 @@ type PlayerOptions = {
   events?: {
     onReady?: (event: PlayerEvent) => void;
     onStateChange?: (event: PlayerEvent) => void;
+    onPlaybackRateChange?: (event: PlayerEvent) => void;
     onError?: (event: PlayerEvent) => void;
     onAutoplayBlocked?: () => void;
   };

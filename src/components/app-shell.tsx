@@ -6,7 +6,6 @@ import {
   Gear,
   House,
   MagnifyingGlass,
-  Pause,
   Play,
   SidebarSimple,
   SignIn,
@@ -73,7 +72,7 @@ function useIsWideViewport() {
 }
 
 function MobileMiniBar() {
-  const { video, inRoom, canControl, player, togglePlayback, close } = usePlayerSession();
+  const { video, inRoom, close } = usePlayerSession();
   const { room, leaveRoom } = useRoomSession();
   const navigate = useNavigate();
 
@@ -111,19 +110,6 @@ function MobileMiniBar() {
         </p>
       </button>
       <div className="flex shrink-0 items-center gap-1">
-        <IconButton
-          variant="accent"
-          size="sm"
-          onClick={togglePlayback}
-          disabled={!player.ready || !canControl}
-          aria-label={player.playing ? "Pause" : "Play"}
-        >
-          {player.playing ? (
-            <Pause size={14} weight="fill" aria-hidden />
-          ) : (
-            <Play size={14} weight="fill" aria-hidden />
-          )}
-        </IconButton>
         <IconButton
           size="sm"
           onClick={() => {

@@ -1,13 +1,18 @@
-import { Play } from "@phosphor-icons/react";
+import {
+  Play,
+  Repeat,
+  RepeatOnce,
+  Shuffle,
+  SkipBack,
+  SkipForward,
+} from "@phosphor-icons/react";
 import { usePlayerSession } from "../lib/player-session";
-import { PlayerControls } from "./player-controls";
-import { Button } from "./ui";
+import { Button, IconButton } from "./ui";
 
 export function StageControls() {
   const {
     video,
     inRoom,
-    canControl,
     queue,
     index,
     shuffle,
@@ -17,27 +22,24 @@ export function StageControls() {
     toggleShuffle,
     cycleRepeat,
     player,
-    togglePlayback,
-    seek,
-    changeRate,
     resumeBlocked,
   } = usePlayerSession();
 
   if (!video) return null;
 
-  const queueControls =
-    !inRoom && queue
-      ? {
-          shuffle,
-          repeat,
-          hasPrevious: !(index === 0 && repeat !== "all"),
-          hasNext: !(index >= queue.items.length - 1 && repeat !== "all"),
-        }
-      : undefined;
+  const showAutoplayBlocked = player.autoplayBlocked && !player.playing;
+  const showError = Boolean(player.error);
+  const showQueue = !inRoom && Boolean(queue);
+
+  if (!showAutoplayBlocked && !showError && !showQueue) return null;
+
+  const controlDisabled = !player.ready || Boolean(player.error);
+  const hasPrevious = !(index === 0 && repeat !== "all");
+  const hasNext = queue ? !(index >= queue.items.length - 1 && repeat !== "all") : false;
 
   return (
-    <div className="flex flex-col gap-2 rounded-b-xl border-x border-b border-subtle bg-surface px-3 py-2.5 sm:px-4">
-      {player.autoplayBlocked && !player.playing && (
+    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-subtle bg-surface px-3 py-2.5 sm:px-4">
+      {showAutoplayBlocked && (
         <div
           role="status"
           className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle bg-canvas px-3 py-2 text-[13px]"
@@ -52,37 +54,70 @@ export function StageControls() {
         </div>
       )}
 
-      {player.error && (
+      {showError && (
         <p role="alert" className="text-[13px] text-danger">
           {player.error}
         </p>
       )}
 
-      <PlayerControls
-        layout="stage"
-        fullscreen={false}
-        ready={player.ready}
-        error={player.error}
-        canControl={canControl}
-        playing={player.playing}
-        buffering={player.buffering}
-        time={player.time}
-        duration={player.duration}
-        rate={player.rate}
-        volume={player.volume}
-        muted={player.muted}
-        queue={queueControls}
-        onTogglePlay={togglePlayback}
-        onSeek={seek}
-        onRateChange={changeRate}
-        onToggleMute={player.toggleMute}
-        onVolumeChange={player.changeVolume}
-        onToggleFullscreen={player.toggleFullscreen}
-        onToggleShuffle={queueControls ? toggleShuffle : undefined}
-        onCycleRepeat={queueControls ? cycleRepeat : undefined}
-        onPrevious={queueControls ? previous : undefined}
-        onNext={queueControls ? next : undefined}
-      />
+      {showQueue && queue && (
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[13px] font-medium text-primary">{queue.name}</p>
+            <p className="text-[12px] tabular-nums text-secondary">
+              {index + 1} / {queue.items.length}
+            </p>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <IconButton
+              size="sm"
+              onClick={toggleShuffle}
+              disabled={controlDisabled}
+              aria-label="Shuffle queue"
+              aria-pressed={shuffle}
+              className="aria-pressed:bg-surface-hover aria-pressed:text-primary"
+            >
+              <Shuffle size={16} weight={shuffle ? "bold" : "regular"} aria-hidden />
+            </IconButton>
+
+            <IconButton
+              size="sm"
+              onClick={previous}
+              disabled={controlDisabled || !hasPrevious}
+              aria-label="Previous video"
+            >
+              <SkipBack size={16} aria-hidden />
+            </IconButton>
+
+            <IconButton
+              size="sm"
+              onClick={next}
+              disabled={controlDisabled || !hasNext}
+              aria-label="Next video"
+            >
+              <SkipForward size={16} aria-hidden />
+            </IconButton>
+
+            <IconButton
+              size="sm"
+              onClick={cycleRepeat}
+              disabled={controlDisabled}
+              aria-label={
+                repeat === "one" ? "Repeat one" : repeat === "all" ? "Repeat all" : "Repeat off"
+              }
+              aria-pressed={repeat !== "off"}
+              className="aria-pressed:bg-surface-hover aria-pressed:text-primary"
+            >
+              {repeat === "one" ? (
+                <RepeatOnce size={16} weight="bold" aria-hidden />
+              ) : (
+                <Repeat size={16} weight={repeat === "all" ? "bold" : "regular"} aria-hidden />
+              )}
+            </IconButton>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

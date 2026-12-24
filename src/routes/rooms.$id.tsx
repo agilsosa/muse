@@ -251,7 +251,7 @@ function RoomPage() {
           <div className="sticky top-0 z-10 bg-canvas wide:static">
             <PlayerSlot
               kind="stage"
-              className="aspect-video w-full wide:rounded-t-xl"
+              className="aspect-video w-full wide:rounded-xl"
               emptyLabel={
                 room.you.canControl
                   ? "No video playing. Add a video from the Queue tab to start watching together."
