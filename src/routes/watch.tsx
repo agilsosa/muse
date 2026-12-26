@@ -46,7 +46,7 @@ function WatchPage() {
     ...videoDetailQuery(videoId),
     enabled: Boolean(videoId),
   });
-  const needsPlaylistRestore = Boolean(list && authSession && !inRoom && queue?.playlistId !== list);
+  const needsPlaylistRestore = Boolean(list && !inRoom && queue?.playlistId !== list);
   const restoredPlaylist = useQuery({
     ...playlistQuery(list ?? ""),
     enabled: needsPlaylistRestore,

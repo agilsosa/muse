@@ -1,4 +1,11 @@
-import { ClockCounterClockwise, DownloadSimple, GitMerge, Heart } from "@phosphor-icons/react";
+import {
+  ClockCounterClockwise,
+  DownloadSimple,
+  GitMerge,
+  Heart,
+  LinkSimple,
+  UsersThree,
+} from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -142,8 +149,16 @@ function LibraryPage() {
                           {item.name}
                         </span>
                       </span>
-                      <span className="mt-0.5 text-[12px] tabular-nums text-muted">
-                        {item.itemCount} {item.itemCount === 1 ? "video" : "videos"}
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[12px] tabular-nums text-muted">
+                        <span>
+                          {item.itemCount} {item.itemCount === 1 ? "video" : "videos"}
+                        </span>
+                        {item.visibility === "friends" && (
+                          <UsersThree size={12} aria-label="Shared with friends" />
+                        )}
+                        {item.visibility === "unlisted" && (
+                          <LinkSimple size={12} aria-label="Anyone with link" />
+                        )}
                       </span>
                     </Link>
                   </li>

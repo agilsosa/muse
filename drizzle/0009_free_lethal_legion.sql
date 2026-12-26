@@ -1,0 +1,1 @@
+ALTER TABLE `playlist` ADD `visibility` text DEFAULT 'private' NOT NULL;

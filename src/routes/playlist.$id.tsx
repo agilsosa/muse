@@ -1,9 +1,26 @@
-import { ArrowDown, ArrowUp, DotsSixVertical, PencilSimple, Trash, X } from "@phosphor-icons/react";
+import { Menu } from "@base-ui/react/menu";
+import {
+  ArrowDown,
+  ArrowUp,
+  CaretDown,
+  Check,
+  Copy,
+  DotsSixVertical,
+  LinkSimple,
+  LockSimple,
+  PencilSimple,
+  Play,
+  Trash,
+  UsersThree,
+  X,
+} from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { PlaylistCover } from "../components/playlist-cover";
+import { Badge, Button } from "../components/ui";
 import {
+  copyPlaylist,
   deletePlaylist,
   playlistColors,
   playlistQuery,
@@ -12,8 +29,26 @@ import {
   reorderPlaylistItems,
   updatePlaylist,
   type PlaylistDetail,
+  type PlaylistVisibility,
 } from "../lib/playlists";
 import { usePlayer } from "../lib/player";
+import { useSession } from "../lib/session";
+
+const visibilityOptions: {
+  id: PlaylistVisibility;
+  label: string;
+  description: string;
+}[] = [
+  { id: "private", label: "Private", description: "Only you can view" },
+  { id: "friends", label: "Friends", description: "Your muse friends can view" },
+  { id: "unlisted", label: "Anyone with link", description: "Anyone with the URL can view" },
+];
+
+function VisibilityIcon({ visibility, size = 14 }: { visibility: PlaylistVisibility; size?: number }) {
+  if (visibility === "friends") return <UsersThree size={size} aria-hidden />;
+  if (visibility === "unlisted") return <LinkSimple size={size} aria-hidden />;
+  return <LockSimple size={size} aria-hidden />;
+}
 
 const iconButton =
   "grid size-8 shrink-0 place-items-center rounded-lg text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
@@ -24,6 +59,7 @@ const textButton =
 function PlaylistPage() {
   const { id } = Route.useParams();
   const navigate = Route.useNavigate();
+  const { data: session } = useSession();
   const { playPlaylist, syncPlaylist, clearQueue } = usePlayer();
   const queryClient = useQueryClient();
   const playlist = useQuery(playlistQuery(id));
@@ -32,6 +68,7 @@ function PlaylistPage() {
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const dragRef = useRef<{
@@ -138,6 +175,50 @@ function PlaylistPage() {
     }
   }
 
+  async function changeVisibility(visibility: PlaylistVisibility) {
+    const current = playlist.data;
+    if (!current || current.visibility === visibility) return;
+
+    setBusy("visibility");
+    setError(null);
+    queryClient.setQueryData(["playlist", id], { ...current, visibility });
+
+    try {
+      await updatePlaylist(id, { visibility });
+      await queryClient.invalidateQueries({ queryKey: ["playlists"] });
+    } catch (cause) {
+      queryClient.setQueryData(["playlist", id], current);
+      setError(cause instanceof Error ? cause.message : "Could not update visibility.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleCopyLink() {
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/playlist/${id}`);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setError("Could not copy the link.");
+    }
+  }
+
+  async function handleCopyPlaylist() {
+    if (!playlist.data || busy === "copy") return;
+    setBusy("copy");
+    setError(null);
+    try {
+      const { playlistId } = await copyPlaylist(id);
+      await queryClient.invalidateQueries({ queryKey: ["playlists"] });
+      void navigate({ to: "/playlist/$id", params: { id: playlistId } });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save a copy.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
   async function remove() {
     setBusy("delete");
     setError(null);
@@ -178,6 +259,10 @@ function PlaylistPage() {
   }
 
   const count = playlist.data?.items.length ?? 0;
+  const isOwner = Boolean(playlist.data?.isOwner);
+  const currentVisibility: PlaylistVisibility = playlist.data?.visibility ?? "private";
+  const currentVisibilityLabel =
+    visibilityOptions.find((opt) => opt.id === currentVisibility)?.label ?? "Private";
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
@@ -218,7 +303,7 @@ function PlaylistPage() {
               </h1>
             )}
 
-            {playlist.data && !editing && (
+            {playlist.data && !editing && isOwner && (
               <div className="ml-auto flex items-center gap-1">
                 <button
                   type="button"
@@ -240,7 +325,7 @@ function PlaylistPage() {
                       type="button"
                       onClick={remove}
                       disabled={busy === "delete"}
-                      className="h-8 rounded-lg px-2.5 text-[13px] font-semibold text-danger transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                      className="h-8 rounded-lg px-2.5 text-[13px] font-semibold text-danger transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                     >
                       Delete playlist
                     </button>
@@ -263,23 +348,129 @@ function PlaylistPage() {
           </div>
 
           {playlist.data && (
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <p className="text-[13px] text-ink-soft">
+            <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+              <p className="text-[13px] tabular-nums text-secondary">
+                {!isOwner && (
+                  <>
+                    <span>
+                      By{" "}
+                      {playlist.data.owner.username
+                        ? `@${playlist.data.owner.username}`
+                        : playlist.data.owner.name}
+                    </span>
+                    <span> · </span>
+                  </>
+                )}
                 {count === 0 ? "No videos yet" : `${count} ${count === 1 ? "video" : "videos"}`}
               </p>
 
-              <div role="group" aria-label="Playlist color" className="flex items-center gap-1.5">
-                {playlistColors.map((color) => (
-                  <button
-                    key={color}
-                    type="button"
-                    aria-label={`${color} color`}
-                    aria-pressed={playlist.data.color === color}
-                    disabled={busy === "color"}
-                    onClick={() => changeColor(color)}
-                    className={`size-4 rounded-full ring-1 ring-ink/25 ring-inset transition-transform duration-150 hover:scale-110 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel ${playlistTone[color]}`}
-                  />
-                ))}
+              {!isOwner && (
+                <Badge variant="neutral">
+                  <VisibilityIcon visibility={currentVisibility} size={12} />
+                  {currentVisibility === "friends" ? "Friends" : "Shared"}
+                </Badge>
+              )}
+
+              {isOwner && (
+                <div role="group" aria-label="Playlist color" className="flex items-center gap-1.5">
+                  {playlistColors.map((color) => (
+                    <button
+                      key={color}
+                      type="button"
+                      aria-label={`${color} color`}
+                      aria-pressed={playlist.data.color === color}
+                      disabled={busy === "color"}
+                      onClick={() => changeColor(color)}
+                      className={`size-4 rounded-full transition-transform duration-150 hover:scale-110 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-canvas ${playlistTone[color]}`}
+                    />
+                  ))}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+                {count > 0 && (
+                  <Button
+                    size="sm"
+                    variant="primary"
+                    onClick={() => playPlaylist(playlist.data)}
+                  >
+                    <Play size={13} weight="fill" aria-hidden />
+                    Play all
+                  </Button>
+                )}
+
+                {isOwner && (
+                  <Menu.Root>
+                    <Menu.Trigger
+                      disabled={busy === "visibility"}
+                      className="inline-flex h-[var(--control-h-sm)] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <VisibilityIcon visibility={currentVisibility} size={14} />
+                      <span>{currentVisibilityLabel}</span>
+                      <CaretDown size={12} className="text-muted" aria-hidden />
+                    </Menu.Trigger>
+
+                    <Menu.Portal>
+                      <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
+                        <Menu.Popup className="w-60 rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+                          {visibilityOptions.map((opt) => {
+                            const selected = opt.id === currentVisibility;
+                            return (
+                              <Menu.Item
+                                key={opt.id}
+                                onClick={() => changeVisibility(opt.id)}
+                                className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none data-highlighted:bg-hover"
+                              >
+                                <span className="mt-0.5 text-secondary">
+                                  <VisibilityIcon visibility={opt.id} size={15} />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-[13px] font-semibold text-primary">
+                                    {opt.label}
+                                  </span>
+                                  <span className="block text-[11px] text-secondary">
+                                    {opt.description}
+                                  </span>
+                                </span>
+                                {selected && (
+                                  <Check size={14} weight="bold" className="mt-0.5 text-accent" aria-hidden />
+                                )}
+                              </Menu.Item>
+                            );
+                          })}
+                        </Menu.Popup>
+                      </Menu.Positioner>
+                    </Menu.Portal>
+                  </Menu.Root>
+                )}
+
+                {(!isOwner || currentVisibility !== "private") && (
+                  <Button size="sm" variant="secondary" onClick={handleCopyLink}>
+                    {copiedLink ? (
+                      <>
+                        <Check size={14} weight="bold" aria-hidden />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <LinkSimple size={14} aria-hidden />
+                        Copy link
+                      </>
+                    )}
+                  </Button>
+                )}
+
+                {!isOwner && session && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleCopyPlaylist}
+                    disabled={busy === "copy"}
+                  >
+                    <Copy size={14} aria-hidden />
+                    {busy === "copy" ? "Saving…" : "Save a copy"}
+                  </Button>
+                )}
               </div>
             </div>
           )}
@@ -343,82 +534,84 @@ function PlaylistPage() {
                       : ""
                 }`}
               >
-                <span
-                  onPointerDown={(event) => {
-                    if (busy === "order" || event.button !== 0) return;
-                    const row = event.currentTarget.closest("li");
-                    if (!row) return;
+                {isOwner && (
+                  <span
+                    onPointerDown={(event) => {
+                      if (busy === "order" || event.button !== 0) return;
+                      const row = event.currentTarget.closest("li");
+                      if (!row) return;
 
-                    event.preventDefault();
-                    const rect = row.getBoundingClientRect();
-                    const ghost = row.cloneNode(true) as HTMLElement;
-                    ghost.setAttribute("aria-hidden", "true");
-                    Object.assign(ghost.style, {
-                      position: "fixed",
-                      left: `${rect.left}px`,
-                      top: `${rect.top}px`,
-                      width: `${rect.width}px`,
-                      boxSizing: "border-box",
-                      pointerEvents: "none",
-                      zIndex: "60",
-                      background: "var(--bg-elevated)",
-                      borderRadius: "12px",
-                      boxShadow: "var(--shadow-float)",
-                      opacity: "0.95",
-                      transition: "none",
-                      willChange: "transform",
-                    });
-                    document.body.appendChild(ghost);
+                      event.preventDefault();
+                      const rect = row.getBoundingClientRect();
+                      const ghost = row.cloneNode(true) as HTMLElement;
+                      ghost.setAttribute("aria-hidden", "true");
+                      Object.assign(ghost.style, {
+                        position: "fixed",
+                        left: `${rect.left}px`,
+                        top: `${rect.top}px`,
+                        width: `${rect.width}px`,
+                        boxSizing: "border-box",
+                        pointerEvents: "none",
+                        zIndex: "60",
+                        background: "var(--bg-elevated)",
+                        borderRadius: "12px",
+                        boxShadow: "var(--shadow-float)",
+                        opacity: "0.95",
+                        transition: "none",
+                        willChange: "transform",
+                      });
+                      document.body.appendChild(ghost);
 
-                    dragRef.current = {
-                      from: index,
-                      pointerId: event.pointerId,
-                      startY: event.clientY,
-                      started: false,
-                      ghost,
-                    };
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                  }}
-                  onPointerMove={(event) => {
-                    const drag = dragRef.current;
-                    if (!drag || drag.pointerId !== event.pointerId) return;
+                      dragRef.current = {
+                        from: index,
+                        pointerId: event.pointerId,
+                        startY: event.clientY,
+                        started: false,
+                        ghost,
+                      };
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                    }}
+                    onPointerMove={(event) => {
+                      const drag = dragRef.current;
+                      if (!drag || drag.pointerId !== event.pointerId) return;
 
-                    const delta = event.clientY - drag.startY;
-                    if (!drag.started) {
-                      if (Math.abs(delta) < 4) return;
-                      drag.started = true;
-                      setDragIndex(drag.from);
-                    }
+                      const delta = event.clientY - drag.startY;
+                      if (!drag.started) {
+                        if (Math.abs(delta) < 4) return;
+                        drag.started = true;
+                        setDragIndex(drag.from);
+                      }
 
-                    event.preventDefault();
-                    drag.ghost.style.transform = `translate3d(0, ${delta}px, 0)`;
+                      event.preventDefault();
+                      drag.ghost.style.transform = `translate3d(0, ${delta}px, 0)`;
 
-                    if (event.clientY < 96) window.scrollBy(0, -12);
-                    else if (event.clientY > window.innerHeight - 96) window.scrollBy(0, 12);
+                      if (event.clientY < 96) window.scrollBy(0, -12);
+                      else if (event.clientY > window.innerHeight - 96) window.scrollBy(0, 12);
 
-                    const target = document
-                      .elementFromPoint(event.clientX, event.clientY)
-                      ?.closest<HTMLElement>("li[data-index]");
-                    const over = target ? Number(target.dataset.index) : null;
-                    if (over !== null && over !== overRef.current) setOver(over);
-                  }}
-                  onPointerUp={(event) => {
-                    if (dragRef.current?.pointerId !== event.pointerId) return;
-                    event.currentTarget.releasePointerCapture?.(event.pointerId);
+                      const target = document
+                        .elementFromPoint(event.clientX, event.clientY)
+                        ?.closest<HTMLElement>("li[data-index]");
+                      const over = target ? Number(target.dataset.index) : null;
+                      if (over !== null && over !== overRef.current) setOver(over);
+                    }}
+                    onPointerUp={(event) => {
+                      if (dragRef.current?.pointerId !== event.pointerId) return;
+                      event.currentTarget.releasePointerCapture?.(event.pointerId);
 
-                    const target = document
-                      .elementFromPoint(event.clientX, event.clientY)
-                      ?.closest<HTMLElement>("li[data-index]");
-                    setOver(target ? Number(target.dataset.index) : null);
-                    finishDrag(Boolean(target));
-                  }}
-                  onPointerCancel={() => finishDrag(false)}
-                  aria-hidden
-                  title="Drag to reorder"
-                  className="grid size-6 shrink-0 cursor-grab touch-none select-none place-items-center text-ink-soft active:cursor-grabbing"
-                >
-                  <DotsSixVertical size={16} aria-hidden />
-                </span>
+                      const target = document
+                        .elementFromPoint(event.clientX, event.clientY)
+                        ?.closest<HTMLElement>("li[data-index]");
+                      setOver(target ? Number(target.dataset.index) : null);
+                      finishDrag(Boolean(target));
+                    }}
+                    onPointerCancel={() => finishDrag(false)}
+                    aria-hidden
+                    title="Drag to reorder"
+                    className="grid size-6 shrink-0 cursor-grab touch-none select-none place-items-center text-secondary active:cursor-grabbing"
+                  >
+                    <DotsSixVertical size={16} aria-hidden />
+                  </span>
+                )}
 
                 <button
                   type="button"
@@ -446,33 +639,37 @@ function PlaylistPage() {
                   </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => move(index, -1)}
-                  disabled={index === 0 || busy === "order"}
-                  aria-label={`Move ${item.title} up`}
-                  className={iconButton}
-                >
-                  <ArrowUp size={16} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => move(index, 1)}
-                  disabled={index === playlist.data.items.length - 1 || busy === "order"}
-                  aria-label={`Move ${item.title} down`}
-                  className={iconButton}
-                >
-                  <ArrowDown size={16} aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeItem(item.videoId, item.title)}
-                  disabled={busy === item.videoId}
-                  aria-label={`Remove ${item.title}`}
-                  className={iconButton}
-                >
-                  <X size={16} aria-hidden />
-                </button>
+                {isOwner && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => move(index, -1)}
+                      disabled={index === 0 || busy === "order"}
+                      aria-label={`Move ${item.title} up`}
+                      className={iconButton}
+                    >
+                      <ArrowUp size={16} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => move(index, 1)}
+                      disabled={index === playlist.data.items.length - 1 || busy === "order"}
+                      aria-label={`Move ${item.title} down`}
+                      className={iconButton}
+                    >
+                      <ArrowDown size={16} aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.videoId, item.title)}
+                      disabled={busy === item.videoId}
+                      aria-label={`Remove ${item.title}`}
+                      className={iconButton}
+                    >
+                      <X size={16} aria-hidden />
+                    </button>
+                  </>
+                )}
               </li>
             ))}
           </ul>

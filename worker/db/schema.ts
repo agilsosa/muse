@@ -4,6 +4,8 @@ import type { RoomRequestSource } from "../friends-types";
 
 export * from "./auth-schema";
 
+export type PlaylistVisibility = "private" | "friends" | "unlisted";
+
 export const playlist = sqliteTable(
   "playlist",
   {
@@ -13,6 +15,7 @@ export const playlist = sqliteTable(
       .references(() => user.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     color: text("color").notNull().default("coral"),
+    visibility: text("visibility").$type<PlaylistVisibility>().notNull().default("private"),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
   },
   (table) => [index("playlist_userId_idx").on(table.userId)],

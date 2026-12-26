@@ -3,7 +3,7 @@ import { drizzle } from "drizzle-orm/d1";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
-import { playlist, playlistItem } from "./db/schema";
+import { friendship, playlist, playlistItem, user } from "./db/schema";
 import { fetchSpotifyPlaylist } from "./spotify-playlist";
 import {
   fetchYouTubePlaylist,
@@ -16,13 +16,18 @@ type Bindings = { Bindings: Env };
 const nameSchema = z.object({ name: z.string().trim().min(1).max(60) });
 
 const colorSchema = z.enum(["coral", "sage", "mist", "plum"]);
+const visibilitySchema = z.enum(["private", "friends", "unlisted"]);
 
 const updateSchema = z
   .object({
     name: z.string().trim().min(1).max(60).optional(),
     color: colorSchema.optional(),
+    visibility: visibilitySchema.optional(),
   })
-  .refine((value) => value.name !== undefined || value.color !== undefined);
+  .refine(
+    (value) =>
+      value.name !== undefined || value.color !== undefined || value.visibility !== undefined,
+  );
 
 const orderSchema = z.object({
   videoIds: z.array(z.string().regex(/^[\w-]{11}$/)).min(1).max(1000),
@@ -140,6 +145,7 @@ playlists.get("/", async (c) => {
       id: playlist.id,
       name: playlist.name,
       color: playlist.color,
+      visibility: playlist.visibility,
       createdAt: playlist.createdAt,
       itemCount: sql<number>`count(${playlistItem.videoId})`,
       saved: sql<number>`exists (
@@ -436,25 +442,112 @@ playlists.post("/merge", async (c) => {
   return c.json({ playlistId: targetId, addedCount: toInsert.length }, 201);
 });
 
-playlists.get("/:id", async (c) => {
-  const userId = await getUserId(c);
-  if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
-
-  const db = drizzle(c.env.DB);
+async function loadReadablePlaylist(
+  db: ReturnType<typeof drizzle>,
+  playlistId: string,
+  viewerId: string | null,
+) {
   const [row] = await db
-    .select()
+    .select({
+      id: playlist.id,
+      userId: playlist.userId,
+      name: playlist.name,
+      color: playlist.color,
+      visibility: playlist.visibility,
+      createdAt: playlist.createdAt,
+      ownerName: user.name,
+      ownerUsername: user.displayUsername,
+      ownerHandle: user.username,
+    })
     .from(playlist)
-    .where(and(eq(playlist.id, c.req.param("id")), eq(playlist.userId, userId)))
+    .leftJoin(user, eq(user.id, playlist.userId))
+    .where(eq(playlist.id, playlistId))
     .limit(1);
-  if (!row) return c.json({ error: "Playlist not found." }, 404);
+
+  if (!row) return null;
+
+  const isOwner = Boolean(viewerId && row.userId === viewerId);
+  if (!isOwner) {
+    if (row.visibility === "private") return null;
+    if (row.visibility === "friends") {
+      if (!viewerId) return null;
+      const [edge] = await db
+        .select({ friendId: friendship.friendId })
+        .from(friendship)
+        .where(and(eq(friendship.userId, viewerId), eq(friendship.friendId, row.userId)))
+        .limit(1);
+      if (!edge) return null;
+    }
+  }
+
+  return {
+    id: row.id,
+    userId: row.userId,
+    name: row.name,
+    color: row.color,
+    visibility: row.visibility,
+    createdAt: row.createdAt,
+    isOwner,
+    owner: {
+      name: row.ownerName ?? "muse user",
+      username: row.ownerUsername ?? row.ownerHandle ?? null,
+    },
+  };
+}
+
+playlists.get("/:id", async (c) => {
+  const viewerId = await getUserId(c);
+  const db = drizzle(c.env.DB);
+  const readable = await loadReadablePlaylist(db, c.req.param("id"), viewerId);
+  if (!readable) return c.json({ error: "Playlist not found." }, 404);
 
   const items = await db
     .select()
     .from(playlistItem)
-    .where(eq(playlistItem.playlistId, row.id))
+    .where(eq(playlistItem.playlistId, readable.id))
     .orderBy(playlistItem.position);
 
-  return c.json({ playlist: { ...row, items } });
+  return c.json({ playlist: { ...readable, items } });
+});
+
+playlists.post("/:id/copy", async (c) => {
+  const userId = await getUserId(c);
+  if (!userId) return c.json({ error: "Sign in to save a copy of this playlist." }, 401);
+
+  const db = drizzle(c.env.DB);
+  const readable = await loadReadablePlaylist(db, c.req.param("id"), userId);
+  if (!readable) return c.json({ error: "Playlist not found." }, 404);
+
+  const items = await db
+    .select()
+    .from(playlistItem)
+    .where(eq(playlistItem.playlistId, readable.id))
+    .orderBy(playlistItem.position);
+
+  const [created] = await db
+    .insert(playlist)
+    .values({
+      id: crypto.randomUUID(),
+      userId,
+      name: readable.name.slice(0, 60),
+      color: readable.color,
+      visibility: "private",
+      createdAt: new Date(),
+    })
+    .returning();
+
+  const videos: VideoInput[] = items.map((item) => ({
+    id: item.videoId,
+    title: item.title,
+    channel: item.channel,
+    channelId: item.channelId,
+    thumbnail: item.thumbnail,
+    duration: item.duration,
+  }));
+
+  await insertPlaylistItemsBatch(db, created.id, 1, videos);
+
+  return c.json({ playlistId: created.id }, 201);
 });
 
 playlists.post("/:id/items", async (c) => {

@@ -1,11 +1,15 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { PlaylistVisibility } from "../../worker/db/schema";
 import { request } from "./api";
 import type { Video } from "./search";
+
+export type { PlaylistVisibility };
 
 export type Playlist = {
   id: string;
   name: string;
   color: string;
+  visibility: PlaylistVisibility;
   itemCount: number;
   thumbnails: string[];
   saved?: number;
@@ -20,7 +24,11 @@ export type PlaylistItem = {
   duration: string | null;
 };
 
-export type PlaylistDetail = Omit<Playlist, "itemCount"> & { items: PlaylistItem[] };
+export type PlaylistDetail = Omit<Playlist, "itemCount" | "thumbnails"> & {
+  isOwner: boolean;
+  owner: { name: string; username: string | null };
+  items: PlaylistItem[];
+};
 
 export function toVideo(item: PlaylistItem): Video {
   return {
@@ -70,13 +78,22 @@ export async function removePlaylistItem(playlistId: string, videoId: string) {
   await request(`/playlists/${playlistId}/items/${videoId}`, { method: "DELETE" });
 }
 
-export async function updatePlaylist(playlistId: string, patch: { name?: string; color?: string }) {
+export async function updatePlaylist(
+  playlistId: string,
+  patch: { name?: string; color?: string; visibility?: PlaylistVisibility },
+) {
   const body = await request<{ playlist: Playlist }>(`/playlists/${playlistId}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
   });
 
   return body.playlist;
+}
+
+export async function copyPlaylist(playlistId: string) {
+  return request<{ playlistId: string }>(`/playlists/${playlistId}/copy`, {
+    method: "POST",
+  });
 }
 
 export async function deletePlaylist(playlistId: string) {
