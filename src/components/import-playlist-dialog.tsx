@@ -31,7 +31,7 @@ type PreviewRow = {
 
 type Step = "input" | "matching" | "preview";
 
-const BATCH_SIZE = 5;
+const BATCH_SIZE = 3;
 
 export function ImportPlaylistDialog({
   open,
@@ -136,6 +136,10 @@ export function ImportPlaylistDialog({
         const collected: PreviewRow[] = [];
         for (let i = 0; i < parsed.tracks.length; i += BATCH_SIZE) {
           if (controller.signal.aborted) return;
+          if (i > 0) {
+            await new Promise((resolve) => setTimeout(resolve, 350));
+            if (controller.signal.aborted) return;
+          }
           const batch = parsed.tracks.slice(i, i + BATCH_SIZE);
           const { results } = await matchSpotifyTracksBatch(batch, controller.signal);
           if (controller.signal.aborted) return;
@@ -500,6 +504,7 @@ export function ImportPlaylistDialog({
                               width={56}
                               height={32}
                               loading="lazy"
+                              referrerPolicy="no-referrer"
                               className="aspect-video w-14 shrink-0 rounded bg-hover object-cover"
                             />
                           )}

@@ -625,6 +625,7 @@ function PlaylistPage() {
                       width={160}
                       height={90}
                       loading="lazy"
+                      referrerPolicy="no-referrer"
                       className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
                     />
                   ) : (

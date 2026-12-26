@@ -31,6 +31,14 @@ export type MatchedSpotifyTrack = {
 const YT_LIST_PATTERN = /^[A-Za-z0-9_-]{10,120}$/;
 const SPOTIFY_ID_PATTERN = /^[A-Za-z0-9]{22}$/;
 const MAX_IMPORT_VIDEOS = 500;
+const UNRELIABLE_THUMB_HOST = /(?:yt3|lh\d)\.googleusercontent\.com/i;
+
+function videoThumbnailUrl(id: string, candidate?: string | null): string {
+  if (candidate && isUsableThumbnail(candidate) && !UNRELIABLE_THUMB_HOST.test(candidate)) {
+    return candidate;
+  }
+  return `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+}
 
 export function parsePlaylistUrl(raw: string): ParsedPlaylistUrl | null {
   const trimmed = raw.trim();
@@ -176,13 +184,13 @@ function toPlaylistVideo(item: unknown): Video | null {
   const thumbList = Array.isArray(node.thumbnail)
     ? node.thumbnail
     : node.thumbnail?.contents;
-  const thumbnail =
-    pickThumb(
-      node.best_thumbnail ? [node.best_thumbnail] : null,
-      node.content_image?.image,
-      node.thumbnails,
-      thumbList,
-    ) ?? `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+  const rawThumb = pickThumb(
+    node.best_thumbnail ? [node.best_thumbnail] : null,
+    node.content_image?.image,
+    node.thumbnails,
+    thumbList,
+  );
+  const thumbnail = videoThumbnailUrl(id, rawThumb);
 
   return {
     id,
@@ -370,60 +378,73 @@ type RawMusicSong = {
   thumbnails?: ThumbnailLike[];
 };
 
+let musicSearchCooldownUntil = 0;
+
 export async function matchSpotifyTrack(track: SpotifyTrack): Promise<MatchedSpotifyTrack> {
   const yt = await getClient();
   const primaryArtist = track.artist.split(",")[0]?.trim() ?? "";
   const query = `${track.title} ${primaryArtist}`.trim();
 
   let best: { video: Video; score: number; durationDelta: number | null } | null = null;
+  let musicReturnedResults = false;
 
-  // Primary: YouTube Music official song search
-  try {
-    const res = await yt.music.search(query, { type: "song" });
-    const songs = (res.songs?.contents ?? []) as RawMusicSong[];
-    for (const song of songs.slice(0, 5)) {
-      if (!isYouTubeVideoId(song.id) || !isPlayableTitle(song.title ?? null)) continue;
-      const channel = song.artists?.map((a) => a.name?.trim()).filter(Boolean).join(", ") || primaryArtist;
-      const channelId = song.artists?.[0]?.channel_id ?? null;
-      const durationSeconds =
-        song.duration?.seconds ?? parseDurationToSeconds(song.duration?.text);
-      const duration = song.duration?.text ?? formatDuration(durationSeconds ?? undefined);
-      const thumbnail =
-        pickThumb(song.thumbnail?.contents, song.thumbnails) ??
-        `https://i.ytimg.com/vi/${song.id}/hqdefault.jpg`;
+  // Primary: YouTube Music official song search (skipped temporarily if CF edge IP is throttled)
+  if (Date.now() >= musicSearchCooldownUntil) {
+    try {
+      const res = await yt.music.search(query, { type: "song" });
+      const songs = (res.songs?.contents ?? []) as RawMusicSong[];
+      musicReturnedResults = songs.length > 0;
+      for (const song of songs.slice(0, 5)) {
+        if (!isYouTubeVideoId(song.id) || !isPlayableTitle(song.title ?? null)) continue;
+        const channel =
+          song.artists?.map((a) => a.name?.trim()).filter(Boolean).join(", ") || primaryArtist;
+        const channelId = song.artists?.[0]?.channel_id ?? null;
+        const durationSeconds =
+          song.duration?.seconds ?? parseDurationToSeconds(song.duration?.text);
+        const duration = song.duration?.text ?? formatDuration(durationSeconds ?? undefined);
+        // Always use i.ytimg.com for video thumbnails (yt3.googleusercontent.com 403s/429s in browsers)
+        const thumbnail = `https://i.ytimg.com/vi/${song.id}/hqdefault.jpg`;
 
-      const { score, durationDelta } = scoreCandidate(track, {
-        title: song.title!,
-        channel,
-        durationSeconds,
-        isOfficialSong: true,
-      });
+        const { score, durationDelta } = scoreCandidate(track, {
+          title: song.title!,
+          channel,
+          durationSeconds,
+          isOfficialSong: true,
+        });
 
-      if (!best || score > best.score) {
-        best = {
-          video: { id: song.id, title: song.title!, channel, channelId, thumbnail, duration },
-          score,
-          durationDelta,
-        };
+        if (!best || score > best.score) {
+          best = {
+            video: { id: song.id, title: song.title!, channel, channelId, thumbnail, duration },
+            score,
+            durationDelta,
+          };
+        }
       }
+    } catch {
+      musicSearchCooldownUntil = Date.now() + 5 * 60_000;
     }
-  } catch {
-    // Fall through to standard YouTube search below.
   }
 
-  // Fallback: standard YouTube search if no confident YouTube Music song hit
-  if (!best || best.score < 70) {
+  // Fallback: standard YouTube search (works reliably on Cloudflare Workers datacenter IPs)
+  if (!best || best.score < 60) {
     try {
-      const feed = await yt.search(`${query} audio`, { type: "video" });
-      for (const raw of feed.videos.slice(0, 5)) {
+      const feed = await yt.search(query, { type: "video" });
+      if (!musicReturnedResults && feed.videos.length > 0) {
+        musicSearchCooldownUntil = Date.now() + 5 * 60_000;
+      }
+      for (const raw of feed.videos.slice(0, 6)) {
         const video = toPlaylistVideo(raw);
         if (!video) continue;
         const durationSeconds = parseDurationToSeconds(video.duration);
+        const isTopicOrOfficial =
+          /\s-\sTopic$/i.test(video.channel) ||
+          /vevo$/i.test(video.channel) ||
+          /official\s+audio/i.test(video.title);
         const { score, durationDelta } = scoreCandidate(track, {
           title: video.title,
           channel: video.channel,
           durationSeconds,
-          isOfficialSong: false,
+          isOfficialSong: isTopicOrOfficial,
         });
         if (!best || score > best.score) {
           best = { video, score, durationDelta };
@@ -454,7 +475,7 @@ export async function matchSpotifyTrack(track: SpotifyTrack): Promise<MatchedSpo
 export async function matchSpotifyBatch(tracks: SpotifyTrack[]): Promise<MatchedSpotifyTrack[]> {
   const results: MatchedSpotifyTrack[] = new Array(tracks.length);
   let cursor = 0;
-  const concurrency = Math.min(3, tracks.length);
+  const concurrency = Math.min(2, tracks.length);
 
   await Promise.all(
     Array.from({ length: concurrency }, async () => {

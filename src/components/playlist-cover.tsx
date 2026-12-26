@@ -36,7 +36,7 @@ export function PlaylistCover({
   if (images.length === 1) {
     return (
       <div aria-hidden className={`aspect-square overflow-hidden rounded-lg bg-line ${className}`}>
-        <img src={images[0]} alt="" loading="lazy" decoding="async" className="size-full object-cover" />
+        <img src={images[0]} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="size-full object-cover" />
       </div>
     );
   }
@@ -54,6 +54,7 @@ export function PlaylistCover({
             alt=""
             loading="lazy"
             decoding="async"
+            referrerPolicy="no-referrer"
             className="min-h-0 min-w-0 size-full object-cover"
           />
         ))}
@@ -72,6 +73,7 @@ export function PlaylistCover({
           alt=""
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
           className="row-span-2 min-h-0 min-w-0 size-full object-cover"
         />
         <img
@@ -79,6 +81,7 @@ export function PlaylistCover({
           alt=""
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
           className="min-h-0 min-w-0 size-full object-cover"
         />
         <img
@@ -86,6 +89,7 @@ export function PlaylistCover({
           alt=""
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
           className="min-h-0 min-w-0 size-full object-cover"
         />
       </div>
@@ -104,6 +108,7 @@ export function PlaylistCover({
           alt=""
           loading="lazy"
           decoding="async"
+          referrerPolicy="no-referrer"
           className="min-h-0 min-w-0 size-full object-cover"
         />
       ))}
