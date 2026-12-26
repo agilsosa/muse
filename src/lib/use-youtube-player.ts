@@ -7,6 +7,9 @@ import { saveWatchProgress } from "./watch-progress";
 import { loadYouTubeApi, type YouTubePlayer } from "./youtube-api";
 
 export type EndedInfo = { time: number; duration: number };
+export type ExternalVideoInfo = { videoId: string; title: string; channel: string };
+
+const youtubeVideoIdPattern = /^[A-Za-z0-9_-]{11}$/;
 
 type Options = {
   video: Video | null;
@@ -17,6 +20,7 @@ type Options = {
   onEnded?: (info: EndedInfo) => void;
   onStateChange?: (state: number, time: number, rate: number) => void;
   onPlaybackRateChange?: (rate: number, time: number) => void;
+  onExternalVideoChange?: (info: ExternalVideoInfo) => boolean;
   keyboardToggle?: () => void;
 };
 
@@ -61,6 +65,7 @@ export function useYouTubePlayer({
   onEnded,
   onStateChange,
   onPlaybackRateChange,
+  onExternalVideoChange,
   keyboardToggle,
 }: Options) {
   const { data: session } = useSession();
@@ -86,6 +91,7 @@ export function useYouTubePlayer({
   const onEndedRef = useRef(onEnded);
   const onStateChangeRef = useRef(onStateChange);
   const onPlaybackRateChangeRef = useRef(onPlaybackRateChange);
+  const onExternalVideoChangeRef = useRef(onExternalVideoChange);
   const keyboardToggleRef = useRef(keyboardToggle);
   const toggleRef = useRef<() => void>(() => {});
 
@@ -98,6 +104,7 @@ export function useYouTubePlayer({
     onEndedRef.current = onEnded;
     onStateChangeRef.current = onStateChange;
     onPlaybackRateChangeRef.current = onPlaybackRateChange;
+    onExternalVideoChangeRef.current = onExternalVideoChange;
     keyboardToggleRef.current = keyboardToggle;
   });
 
@@ -218,6 +225,42 @@ export function useYouTubePlayer({
               setReady(true);
             },
             onStateChange: (event) => {
+              // Detect when the user clicks an in-embed recommendation that loads another video
+              // inside the iframe itself, and keep muse's state in sync without reloading the iframe.
+              if (
+                (event.data === -1 || event.data === 1 || event.data === 3 || event.data === 5) &&
+                onExternalVideoChangeRef.current
+              ) {
+                const rawData = playerRef.current?.getVideoData?.();
+                const embedVideoId = rawData?.video_id?.trim();
+                if (
+                  embedVideoId &&
+                  youtubeVideoIdPattern.test(embedVideoId) &&
+                  embedVideoId !== loaded.current &&
+                  embedVideoId !== videoRef.current?.id
+                ) {
+                  const accepted = onExternalVideoChangeRef.current({
+                    videoId: embedVideoId,
+                    title: rawData?.title?.trim() || "Loading video…",
+                    channel: rawData?.author?.trim() || "",
+                  });
+                  if (accepted) {
+                    saveCurrent(videoRef.current, timeRef.current, durationRef.current);
+                    loaded.current = embedVideoId;
+                    setLoadedVideoId(embedVideoId);
+                    timeRef.current = 0;
+                    durationRef.current = 0;
+                    lastSaved.current = 0;
+                    setTime(0);
+                    setDuration(0);
+                    setError(null);
+                  } else if (videoRef.current) {
+                    loadVideo(videoRef.current, readStartAt(), autoPlayRef.current);
+                    return;
+                  }
+                }
+              }
+
               setPlaying(event.data === 1);
               setBuffering(event.data === 3);
               if (event.data === 1) setAutoplayBlocked(false);

@@ -1,5 +1,11 @@
 export type PlayerState = -1 | 0 | 1 | 2 | 3 | 5;
 
+export type YouTubeVideoData = {
+  video_id?: string;
+  title?: string;
+  author?: string;
+};
+
 export type YouTubePlayer = {
   playVideo(): void;
   pauseVideo(): void;
@@ -17,6 +23,7 @@ export type YouTubePlayer = {
   getIframe(): HTMLIFrameElement;
   getPlaybackRate(): number;
   setPlaybackRate(rate: number): void;
+  getVideoData?: () => YouTubeVideoData | undefined;
   destroy(): void;
 };
 

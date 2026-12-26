@@ -10,7 +10,16 @@ export function PlaylistCover({
   color: string;
   className?: string;
 }) {
-  const images = thumbnails.filter((src): src is string => Boolean(src)).slice(0, 4);
+  const valid = thumbnails.filter((src): src is string => Boolean(src));
+  const images =
+    valid.length <= 4
+      ? valid
+      : [
+          valid[0],
+          valid[Math.floor((valid.length - 1) / 3)],
+          valid[Math.floor(((valid.length - 1) * 2) / 3)],
+          valid[valid.length - 1],
+        ];
   const tone = playlistTone[color] ?? "bg-frame";
 
   if (images.length === 0) {

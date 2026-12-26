@@ -162,14 +162,19 @@ playlists.get("/", async (c) => {
         select
           pi.playlist_id,
           pi.thumbnail,
-          row_number() over (partition by pi.playlist_id order by pi.position asc) as rn
+          row_number() over (partition by pi.playlist_id order by pi.position asc) as rn,
+          count(*) over (partition by pi.playlist_id) as cnt
         from ${playlistItem} pi
         inner join ${playlist} p on p.id = pi.playlist_id
         where p.user_id = ${userId}
           and pi.thumbnail is not null
           and pi.thumbnail != ''
       )
-      where rn <= 4
+      where cnt <= 4
+         or rn = 1
+         or rn = ((cnt - 1) / 3) + 1
+         or rn = (((cnt - 1) * 2) / 3) + 1
+         or rn = cnt
       order by playlist_id, rn
     `);
 

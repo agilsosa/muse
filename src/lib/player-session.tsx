@@ -15,7 +15,7 @@ import { usePreferences } from "./preferences";
 import { useRoomSession } from "./room-session";
 import { playbackPositionAt } from "./rooms";
 import type { Video } from "./search";
-import { useYouTubePlayer } from "./use-youtube-player";
+import { useYouTubePlayer, type ExternalVideoInfo } from "./use-youtube-player";
 
 export type RepeatMode = "off" | "all" | "one";
 
@@ -106,15 +106,20 @@ function usePlayerSessionValue() {
   const suppressSyncUntilRef = useRef(0);
   const toggleRef = useRef<() => void>(() => {});
   const nextRef = useRef<() => void>(() => {});
+  const externalVideoChangeRef = useRef<(info: ExternalVideoInfo) => boolean>(() => false);
 
   const syncWatchUrl = useCallback(
-    (videoId: string) => {
+    (videoId: string, playlistId?: string | null) => {
       if (
         !inRoomRef.current &&
         typeof window !== "undefined" &&
         window.location.pathname === "/watch"
       ) {
-        void navigate({ to: "/watch", search: { v: videoId }, replace: true });
+        void navigate({
+          to: "/watch",
+          search: playlistId ? { v: videoId, list: playlistId } : { v: videoId },
+          replace: true,
+        });
       }
     },
     [navigate],
@@ -128,7 +133,7 @@ function usePlayerSessionValue() {
       setIndex(targetIndex);
       setResumeAt(0);
       setSoloVideo(toVideo(target));
-      syncWatchUrl(target.videoId);
+      syncWatchUrl(target.videoId, queue.playlistId);
     },
     [queue, syncWatchUrl],
   );
@@ -207,6 +212,7 @@ function usePlayerSessionValue() {
         rate,
       });
     },
+    onExternalVideoChange: (info) => externalVideoChangeRef.current(info),
     keyboardToggle: () => toggleRef.current(),
   });
 
@@ -357,8 +363,40 @@ function usePlayerSessionValue() {
     [navigate],
   );
 
+  externalVideoChangeRef.current = (info) => {
+    const nextVideo: Video = {
+      id: info.videoId,
+      title: info.title,
+      channel: info.channel,
+      channelId: null,
+      thumbnail: `https://i.ytimg.com/vi/${info.videoId}/hqdefault.jpg`,
+      duration: null,
+    };
+
+    if (inRoomRef.current) {
+      const currentRoom = roomRef.current;
+      if (!currentRoom || !currentRoom.you.canControl) return false;
+      roomSessionRef.current.sendPlayback({
+        video: nextVideo,
+        playing: true,
+        positionSeconds: 0,
+        rate: currentRoom.playback.rate,
+      });
+      return true;
+    }
+
+    const onWatchPage =
+      typeof window !== "undefined" && window.location.pathname === "/watch";
+    play(nextVideo, 0, { openWatch: onWatchPage });
+    return true;
+  };
+
   const playPlaylist = useCallback(
-    (playlist: PlaylistDetail, videoId?: string) => {
+    (
+      playlist: PlaylistDetail,
+      videoId?: string,
+      options?: { openWatch?: boolean; startAt?: number },
+    ) => {
       if (playlist.items.length === 0) return;
 
       const found = videoId ? playlist.items.findIndex((item) => item.videoId === videoId) : 0;
@@ -375,10 +413,13 @@ function usePlayerSessionValue() {
         originalItems: playlist.items,
       });
       setIndex(shuffle ? 0 : start);
-      setResumeAt(0);
+      setResumeAt(options?.startAt ?? 0);
       setSoloVideo(toVideo(current));
-      if (!inRoomRef.current) {
-        void navigate({ to: "/watch", search: { v: current.videoId } });
+      if (options?.openWatch !== false && !inRoomRef.current) {
+        void navigate({
+          to: "/watch",
+          search: { v: current.videoId, list: playlist.id },
+        });
       }
     },
     [shuffle, navigate],

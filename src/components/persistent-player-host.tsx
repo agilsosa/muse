@@ -35,6 +35,7 @@ export function PersistentPlayerHost() {
   const navigate = useNavigate();
   const {
     video,
+    queue,
     inRoom,
     activeSlot,
     close,
@@ -164,7 +165,10 @@ export function PersistentPlayerHost() {
     if (inRoom && roomSession.room) {
       navigate({ to: "/rooms/$id", params: { id: roomSession.room.id } });
     } else if (video) {
-      navigate({ to: "/watch", search: { v: video.id } });
+      navigate({
+        to: "/watch",
+        search: queue ? { v: video.id, list: queue.playlistId } : { v: video.id },
+      });
     }
   }
 

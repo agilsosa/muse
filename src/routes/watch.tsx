@@ -16,6 +16,7 @@ import { StageControls } from "../components/stage-controls";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Badge, Button, Skeleton } from "../components/ui";
 import { usePlayerSession } from "../lib/player-session";
+import { playlistQuery } from "../lib/playlists";
 import { useRoomSession } from "../lib/room-session";
 import { createRoom } from "../lib/rooms";
 import type { Video } from "../lib/search";
@@ -23,7 +24,7 @@ import { useSession } from "../lib/session";
 import { videoDetailQuery } from "../lib/video-detail";
 
 function WatchPage() {
-  const { v, t } = Route.useSearch();
+  const { v, t, list } = Route.useSearch();
   const navigate = useNavigate();
   const { data: authSession } = useSession();
   const roomSession = useRoomSession();
@@ -35,6 +36,7 @@ function WatchPage() {
     queue,
     index: queueIndex,
     play,
+    playPlaylist,
     playQueueIndex,
     player,
   } = usePlayerSession();
@@ -44,16 +46,31 @@ function WatchPage() {
     ...videoDetailQuery(videoId),
     enabled: Boolean(videoId),
   });
+  const needsPlaylistRestore = Boolean(list && authSession && !inRoom && queue?.playlistId !== list);
+  const restoredPlaylist = useQuery({
+    ...playlistQuery(list ?? ""),
+    enabled: needsPlaylistRestore,
+    retry: false,
+  });
 
   const [descExpanded, setDescExpanded] = useState(false);
   const [startingRoom, setStartingRoom] = useState(false);
   const [roomError, setRoomError] = useState<string | null>(null);
+
+  // Restore playlist queue from ?list=... on page reload or direct link
+  useEffect(() => {
+    if (!needsPlaylistRestore || !restoredPlaylist.data) return;
+    if (restoredPlaylist.data.items.length === 0) return;
+    playPlaylist(restoredPlaylist.data, v, { openWatch: false, startAt: t ?? 0 });
+  }, [needsPlaylistRestore, restoredPlaylist.data, v, t, playPlaylist]);
 
   // If user opened /watch?v=... directly (e.g. refresh, shared link, or browser back/forward),
   // start playback once detail loads without clobbering an active playlist transition.
   const lastHandledUrlVideo = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!v || inRoom) return;
+    // Wait for ?list=... playlist restore to settle before falling back to solo playback.
+    if (needsPlaylistRestore && !restoredPlaylist.isError) return;
     if (activeVideo?.id === v) {
       lastHandledUrlVideo.current = v;
       return;
@@ -73,7 +90,18 @@ function WatchPage() {
       lastHandledUrlVideo.current = v;
       play(detail.data.video, t ?? 0, { openWatch: false });
     }
-  }, [v, t, inRoom, activeVideo?.id, queue, detail.data?.video, play, playQueueIndex]);
+  }, [
+    v,
+    t,
+    inRoom,
+    needsPlaylistRestore,
+    restoredPlaylist.isError,
+    activeVideo?.id,
+    queue,
+    detail.data?.video,
+    play,
+    playQueueIndex,
+  ]);
 
   // Reset description expansion on video change
   useEffect(() => {
@@ -439,11 +467,13 @@ function WatchPage() {
 }
 
 export const Route = createFileRoute("/watch")({
-  validateSearch: (search: Record<string, unknown>): { v?: string; t?: number } => {
+  validateSearch: (search: Record<string, unknown>): { v?: string; t?: number; list?: string } => {
     const v = typeof search.v === "string" && search.v.trim() ? search.v.trim() : undefined;
     const rawT = Number(search.t);
     const t = Number.isFinite(rawT) && rawT > 0 ? Math.floor(rawT) : undefined;
-    return { v, t };
+    const list =
+      typeof search.list === "string" && search.list.trim() ? search.list.trim() : undefined;
+    return { v, t, list };
   },
   component: WatchPage,
 });

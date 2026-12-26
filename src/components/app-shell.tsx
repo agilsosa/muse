@@ -75,7 +75,7 @@ function useIsWideViewport() {
 }
 
 function MobileMiniBar() {
-  const { video, inRoom, close } = usePlayerSession();
+  const { video, queue, inRoom, close } = usePlayerSession();
   const { room, leaveRoom } = useRoomSession();
   const navigate = useNavigate();
 
@@ -85,7 +85,10 @@ function MobileMiniBar() {
     if (inRoom && room) {
       navigate({ to: "/rooms/$id", params: { id: room.id } });
     } else if (video) {
-      navigate({ to: "/watch", search: { v: video.id } });
+      navigate({
+        to: "/watch",
+        search: queue ? { v: video.id, list: queue.playlistId } : { v: video.id },
+      });
     }
   }
 
