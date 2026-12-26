@@ -259,9 +259,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     "flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
   return (
-    <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas font-sans text-primary">
+    <div className="flex h-dvh w-full flex-col overflow-hidden bg-canvas font-sans text-primary">
       {/* Persistent Top Bar */}
-      <header className="z-30 flex h-[52px] shrink-0 items-center gap-2 border-b border-subtle bg-canvas px-3 wide:gap-3 wide:px-4">
+      <header className="relative z-[45] flex h-[52px] shrink-0 items-center gap-2 border-b border-subtle bg-canvas px-3 wide:gap-3 wide:px-4">
         {mobileSearchOpen ? (
           <form
             onSubmit={submitTopSearch}
