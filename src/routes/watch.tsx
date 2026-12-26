@@ -16,7 +16,7 @@ import { StageControls } from "../components/stage-controls";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Badge, Button, Skeleton } from "../components/ui";
 import { usePlayerSession } from "../lib/player-session";
-import { playlistQuery } from "../lib/playlists";
+import { playlistQuery, toVideo } from "../lib/playlists";
 import { useRoomSession } from "../lib/room-session";
 import { createRoom } from "../lib/rooms";
 import type { Video } from "../lib/search";
@@ -141,11 +141,15 @@ function WatchPage() {
     setRoomError(null);
 
     try {
+      const initialQueue = queue
+        ? queue.items.slice(queueIndex + 1, queueIndex + 51).map(toVideo)
+        : undefined;
       const { roomId } = await createRoom({
         video: currentVideo,
         positionSeconds: player.getCurrentTime(),
         playing: player.playing,
         rate: player.rate,
+        queue: initialQueue && initialQueue.length > 0 ? initialQueue : undefined,
       });
       roomSession.enterRoom(roomId);
       navigate({ to: "/rooms/$id", params: { id: roomId } });

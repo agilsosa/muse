@@ -27,7 +27,7 @@ rooms.post("/", async (c) => {
   if (!parsed.success) return c.json({ error: "That room could not be started." }, 400);
 
   const id = crypto.randomUUID();
-  const { video = null, positionSeconds = 0, playing, rate = 1 } = parsed.data;
+  const { video = null, positionSeconds = 0, playing, rate = 1, queue } = parsed.data;
 
   try {
     await c.env.ROOM.getByName(id).initialize({
@@ -38,6 +38,7 @@ rooms.post("/", async (c) => {
       positionSeconds,
       playing: playing ?? video !== null,
       rate,
+      queue,
     });
   } catch (error) {
     console.error("room create failed", error);

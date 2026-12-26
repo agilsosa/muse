@@ -86,6 +86,7 @@ export type CreateRoomOptions = {
   positionSeconds?: number;
   playing?: boolean;
   rate?: number;
+  queue?: Video[];
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -171,6 +172,20 @@ export class Room extends DurableObject<Env> {
       rate,
       now,
     );
+
+    const initialQueue = (options.queue ?? []).slice(0, ROOM_MAX_QUEUE);
+    for (let i = 0; i < initialQueue.length; i += 1) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO queue (id, video_json, added_by, added_by_name, added_at, position)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        crypto.randomUUID(),
+        JSON.stringify(initialQueue[i]),
+        options.hostId,
+        options.hostName,
+        now,
+        i + 1,
+      );
+    }
 
     await this.ctx.storage.setAlarm(now + ROOM_EMPTY_GRACE_MS);
   }

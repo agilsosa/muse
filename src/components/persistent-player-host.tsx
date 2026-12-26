@@ -7,6 +7,7 @@ import {
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
 import { usePlayerSession } from "../lib/player-session";
+import { toVideo } from "../lib/playlists";
 import { usePreferences } from "../lib/preferences";
 import { useRoomSession } from "../lib/room-session";
 import { createRoom } from "../lib/rooms";
@@ -36,6 +37,7 @@ export function PersistentPlayerHost() {
   const {
     video,
     queue,
+    index,
     inRoom,
     activeSlot,
     close,
@@ -140,11 +142,15 @@ export function PersistentPlayerHost() {
     }
     setStartingRoom(true);
     try {
+      const initialQueue = queue
+        ? queue.items.slice(index + 1, index + 51).map(toVideo)
+        : undefined;
       const { roomId } = await createRoom({
         video,
         positionSeconds: player.getCurrentTime(),
         playing: player.playing,
         rate: player.rate,
+        queue: initialQueue && initialQueue.length > 0 ? initialQueue : undefined,
       });
       // Enter room without closing solo player so the iframe stays alive seamlessly
       roomSession.enterRoom(roomId);

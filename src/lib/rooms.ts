@@ -33,6 +33,7 @@ export async function createRoom(input: {
   positionSeconds?: number;
   playing?: boolean;
   rate?: number;
+  queue?: Video[];
 }): Promise<{ roomId: string }> {
   return request("/rooms", { method: "POST", body: JSON.stringify(input) });
 }

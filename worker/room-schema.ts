@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   ROOM_MAX_MESSAGE_LENGTH,
+  ROOM_MAX_QUEUE,
   ROOM_RATE_MAX,
   ROOM_RATE_MIN,
 } from "./room-types";
@@ -32,6 +33,7 @@ export const createRoomSchema = z.object({
   positionSeconds: z.number().finite().min(0).max(maxPlaybackSeconds).optional(),
   playing: z.boolean().optional(),
   rate: z.number().finite().min(ROOM_RATE_MIN).max(ROOM_RATE_MAX).optional(),
+  queue: z.array(videoSchema).max(ROOM_MAX_QUEUE).optional(),
 });
 
 export const clientMessageSchema = z.discriminatedUnion("type", [

@@ -27,11 +27,14 @@ import {
   playlistTone,
   removePlaylistItem,
   reorderPlaylistItems,
+  toVideo,
   updatePlaylist,
   type PlaylistDetail,
   type PlaylistVisibility,
 } from "../lib/playlists";
 import { usePlayer } from "../lib/player";
+import { useRoomSession } from "../lib/room-session";
+import { createRoom } from "../lib/rooms";
 import { useSession } from "../lib/session";
 
 const visibilityOptions: {
@@ -60,6 +63,7 @@ function PlaylistPage() {
   const { id } = Route.useParams();
   const navigate = Route.useNavigate();
   const { data: session } = useSession();
+  const roomSession = useRoomSession();
   const { playPlaylist, syncPlaylist, clearQueue } = usePlayer();
   const queryClient = useQueryClient();
   const playlist = useQuery(playlistQuery(id));
@@ -215,6 +219,34 @@ function PlaylistPage() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save a copy.");
     } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleStartRoom() {
+    const data = playlist.data;
+    if (!data || data.items.length === 0 || busy === "room") return;
+    if (!session) {
+      void navigate({ to: "/sign-in" });
+      return;
+    }
+
+    setBusy("room");
+    setError(null);
+    try {
+      const first = toVideo(data.items[0]);
+      const rest = data.items.slice(1, 51).map(toVideo);
+      const { roomId } = await createRoom({
+        video: first,
+        positionSeconds: 0,
+        playing: true,
+        rate: 1,
+        queue: rest.length > 0 ? rest : undefined,
+      });
+      roomSession.enterRoom(roomId);
+      void navigate({ to: "/rooms/$id", params: { id: roomId } });
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not start a room. Try again.");
       setBusy(null);
     }
   }
@@ -396,6 +428,19 @@ function PlaylistPage() {
                   >
                     <Play size={13} weight="fill" aria-hidden />
                     Play all
+                  </Button>
+                )}
+
+                {count > 0 && !roomSession.room && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={handleStartRoom}
+                    disabled={busy === "room"}
+                    title={session ? "Start a watch room with this playlist" : "Sign in to start a room"}
+                  >
+                    <UsersThree size={14} aria-hidden />
+                    {busy === "room" ? "Starting…" : "Watch with friends"}
                   </Button>
                 )}
 
