@@ -8,12 +8,25 @@ import * as schema from "./db/auth-schema";
 
 const usernamePattern = /^[A-Za-z0-9_]{3,24}$/;
 
+function isLocalUrl(raw: string | undefined): boolean {
+  if (!raw) return false;
+  try {
+    const { hostname } = new URL(raw);
+    return hostname === "localhost" || hostname === "127.0.0.1";
+  } catch {
+    return false;
+  }
+}
+
 export const createAuth = (env: Env) => {
   const db = drizzle(env.DB);
   return betterAuth({
     database: drizzleAdapter(db, { provider: "sqlite", schema }),
     secret: env.BETTER_AUTH_SECRET,
     baseURL: env.BETTER_AUTH_URL,
+    trustedOrigins: isLocalUrl(env.BETTER_AUTH_URL)
+      ? ["http://localhost:*", "http://127.0.0.1:*"]
+      : undefined,
     emailAndPassword: { enabled: true },
     // settings has no re-auth step, so a session older than 24h must still list and delete.
     session: { freshAge: 0 },

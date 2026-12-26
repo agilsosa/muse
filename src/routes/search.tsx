@@ -2,11 +2,13 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
+import { ChannelAvatar } from "../components/channel-avatar";
 import { Button, Skeleton } from "../components/ui";
 import { LoadMore } from "../components/load-more";
 import { RecentSearches } from "../components/recent-searches";
 import { SearchField } from "../components/search-field";
 import { SearchFiltersBar } from "../components/search-filters";
+import { SubscribeButton } from "../components/subscribe-button";
 import { VideoRow } from "../components/video-row";
 import {
   addRecentTerm,
@@ -159,29 +161,13 @@ function SearchPage() {
           {channels.length > 0 && (
             <ul aria-label="Search channels" className="divide-y divide-subtle">
               {channels.map((channel) => (
-                <li key={channel.id}>
+                <li key={channel.id} className="flex items-center gap-3 py-1">
                   <Link
                     to="/channel/$id"
                     params={{ id: channel.id }}
-                    className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3.5 transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="-mx-2 flex min-w-0 flex-1 items-center gap-4 rounded-lg px-2 py-2.5 transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
-                    {channel.thumbnail ? (
-                      <img
-                        src={channel.thumbnail}
-                        alt=""
-                        width={48}
-                        height={48}
-                        loading="lazy"
-                        className="size-12 shrink-0 rounded-full bg-hover object-cover"
-                      />
-                    ) : (
-                      <div
-                        aria-hidden
-                        className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-subtle text-base font-semibold text-primary"
-                      >
-                        {channel.name.charAt(0)}
-                      </div>
-                    )}
+                    <ChannelAvatar name={channel.name} src={channel.thumbnail} size="md" />
                     <div className="min-w-0">
                       <p className="truncate text-sm font-semibold text-primary">{channel.name}</p>
                       {channel.subscribers && (
@@ -191,6 +177,15 @@ function SearchPage() {
                       )}
                     </div>
                   </Link>
+                  <SubscribeButton
+                    channel={{
+                      id: channel.id,
+                      name: channel.name,
+                      thumbnail: channel.thumbnail,
+                    }}
+                    size="sm"
+                    className="shrink-0"
+                  />
                 </li>
               ))}
             </ul>

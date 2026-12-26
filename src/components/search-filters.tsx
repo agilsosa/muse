@@ -93,7 +93,7 @@ function FilterSelect<T extends string>({
                 <Select.Item
                   key={option.value}
                   value={option.value}
-                  className="flex cursor-default items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] outline-none data-highlighted:bg-hover data-selected:font-semibold"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] outline-none data-highlighted:bg-hover data-selected:font-semibold"
                 >
                   <Select.ItemText>{option.label}</Select.ItemText>
                   <Select.ItemIndicator className="flex text-accent">

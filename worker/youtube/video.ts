@@ -1,6 +1,6 @@
 import { getClient } from "./client";
 import type { Video, VideoDetail } from "./types";
-import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId } from "./url";
+import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId, pickAvatarUrl } from "./url";
 
 type CacheEntry = { at: number; data: VideoDetail };
 
@@ -131,7 +131,10 @@ export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
   const thumbnail = httpsUrl(
     basic.thumbnail?.[0]?.url ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
   );
-  const channelThumbnail = httpsUrl(secondary?.owner?.author?.thumbnails?.[0]?.url);
+  const channelThumbnail = pickAvatarUrl(
+    secondary?.owner?.author?.thumbnails,
+    (basic.channel as { thumbnail?: { url?: string; width?: number }[] } | undefined)?.thumbnail,
+  );
   const duration = formatDuration(basic.duration);
 
   const description =

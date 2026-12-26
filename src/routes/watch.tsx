@@ -7,14 +7,15 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ChannelAvatar } from "../components/channel-avatar";
 import { LikeButton } from "../components/like-button";
 import { PlayerSlot } from "../components/player-slot";
 import { SaveToPlaylist } from "../components/save-to-playlist";
 import { StageControls } from "../components/stage-controls";
+import { SubscribeButton } from "../components/subscribe-button";
 import { Badge, Button, Skeleton } from "../components/ui";
 import { usePlayerSession } from "../lib/player-session";
-import { toVideo } from "../lib/playlists";
 import { useRoomSession } from "../lib/room-session";
 import { createRoom } from "../lib/rooms";
 import type { Video } from "../lib/search";
@@ -34,6 +35,7 @@ function WatchPage() {
     queue,
     index: queueIndex,
     play,
+    playQueueIndex,
     player,
   } = usePlayerSession();
 
@@ -47,14 +49,31 @@ function WatchPage() {
   const [startingRoom, setStartingRoom] = useState(false);
   const [roomError, setRoomError] = useState<string | null>(null);
 
-  // If user opened /watch?v=... directly (e.g. refresh or shared link), start playback once detail loads
+  // If user opened /watch?v=... directly (e.g. refresh, shared link, or browser back/forward),
+  // start playback once detail loads without clobbering an active playlist transition.
+  const lastHandledUrlVideo = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!v || inRoom) return;
-    if (activeVideo?.id === v) return;
-    if (detail.data?.video) {
+    if (activeVideo?.id === v) {
+      lastHandledUrlVideo.current = v;
+      return;
+    }
+    if (lastHandledUrlVideo.current === v) return;
+
+    if (queue) {
+      const idx = queue.items.findIndex((item) => item.videoId === v);
+      if (idx >= 0) {
+        lastHandledUrlVideo.current = v;
+        playQueueIndex(idx);
+        return;
+      }
+    }
+
+    if (detail.data?.video && detail.data.video.id === v) {
+      lastHandledUrlVideo.current = v;
       play(detail.data.video, t ?? 0, { openWatch: false });
     }
-  }, [v, t, inRoom, activeVideo?.id, detail.data?.video, play]);
+  }, [v, t, inRoom, activeVideo?.id, queue, detail.data?.video, play, playQueueIndex]);
 
   // Reset description expansion on video change
   useEffect(() => {
@@ -170,7 +189,7 @@ function WatchPage() {
                 <li key={item.videoId}>
                   <button
                     type="button"
-                    onClick={() => openVideo(toVideo(item))}
+                    onClick={() => playQueueIndex(idx)}
                     className={`flex w-full items-center gap-2.5 px-3 py-2 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent ${
                       isCurrent ? "bg-accent-subtle" : ""
                     }`}
@@ -207,10 +226,8 @@ function WatchPage() {
       )}
 
       <section aria-label="Related videos">
-        <h2 className="text-[13px] font-semibold text-secondary">Up next</h2>
-
         {detail.isPending && (
-          <ul aria-label="Loading related videos" className="mt-2.5 flex flex-col gap-2.5">
+          <ul aria-label="Loading related videos" className="flex flex-col gap-2.5">
             {[0, 1, 2, 3, 4].map((row) => (
               <li key={row} className="flex gap-2.5">
                 <Skeleton className="aspect-video w-36 shrink-0" />
@@ -224,7 +241,7 @@ function WatchPage() {
         )}
 
         {detail.isError && (
-          <div role="alert" className="mt-2.5 rounded-xl border border-subtle bg-surface p-3 text-[13px]">
+          <div role="alert" className="rounded-xl border border-subtle bg-surface p-3 text-[13px]">
             <p className="text-secondary">Could not load related videos.</p>
             <Button size="sm" variant="secondary" onClick={() => detail.refetch()} className="mt-2">
               Try again
@@ -233,11 +250,11 @@ function WatchPage() {
         )}
 
         {detail.isSuccess && related.length === 0 && (
-          <p className="mt-2 text-[13px] text-secondary">No related videos available.</p>
+          <p className="text-[13px] text-secondary">No related videos available.</p>
         )}
 
         {related.length > 0 && (
-          <ul className="mt-2 flex flex-col gap-1">
+          <ul className="flex flex-col gap-1">
             {related.map((item) => (
               <li key={item.id}>
                 <button
@@ -288,22 +305,7 @@ function WatchPage() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            {channelThumbnail ? (
-              <img
-                src={channelThumbnail}
-                alt=""
-                width={36}
-                height={36}
-                className="size-9 shrink-0 rounded-full bg-hover object-cover"
-              />
-            ) : (
-              <span
-                aria-hidden
-                className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-subtle text-sm font-semibold text-primary"
-              >
-                {(channelName || "?").slice(0, 1).toUpperCase()}
-              </span>
-            )}
+            <ChannelAvatar name={channelName} src={channelThumbnail} size="sm" />
             <div className="min-w-0">
               {channelId ? (
                 <Link
@@ -322,6 +324,17 @@ function WatchPage() {
                 </p>
               )}
             </div>
+            {channelId && channelName && (
+              <SubscribeButton
+                channel={{
+                  id: channelId,
+                  name: channelName,
+                  thumbnail: channelThumbnail,
+                }}
+                size="sm"
+                className="ml-1 shrink-0"
+              />
+            )}
           </div>
 
           {currentVideo && (

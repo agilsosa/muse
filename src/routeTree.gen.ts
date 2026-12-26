@@ -17,6 +17,7 @@ import { Route as LikedRouteImport } from './routes/liked'
 import { Route as SearchRouteImport } from './routes/search'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SignInRouteImport } from './routes/sign-in'
+import { Route as SubscriptionsRouteImport } from './routes/subscriptions'
 import { Route as WatchRouteImport } from './routes/watch'
 import { Route as ChannelIdRouteImport } from './routes/channel.$id'
 import { Route as PlaylistIdRouteImport } from './routes/playlist.$id'
@@ -62,6 +63,11 @@ const SignInRoute = SignInRouteImport.update({
   path: '/sign-in',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SubscriptionsRoute = SubscriptionsRouteImport.update({
+  id: '/subscriptions',
+  path: '/subscriptions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WatchRoute = WatchRouteImport.update({
   id: '/watch',
   path: '/watch',
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/watch': typeof WatchRoute
   '/channel/$id': typeof ChannelIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
@@ -106,6 +113,7 @@ export interface FileRoutesByTo {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/watch': typeof WatchRoute
   '/channel/$id': typeof ChannelIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
@@ -121,6 +129,7 @@ export interface FileRoutesById {
   '/search': typeof SearchRoute
   '/settings': typeof SettingsRoute
   '/sign-in': typeof SignInRoute
+  '/subscriptions': typeof SubscriptionsRoute
   '/watch': typeof WatchRoute
   '/channel/$id': typeof ChannelIdRoute
   '/playlist/$id': typeof PlaylistIdRoute
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/sign-in'
+    | '/subscriptions'
     | '/watch'
     | '/channel/$id'
     | '/playlist/$id'
@@ -151,6 +161,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/sign-in'
+    | '/subscriptions'
     | '/watch'
     | '/channel/$id'
     | '/playlist/$id'
@@ -165,6 +176,7 @@ export interface FileRouteTypes {
     | '/search'
     | '/settings'
     | '/sign-in'
+    | '/subscriptions'
     | '/watch'
     | '/channel/$id'
     | '/playlist/$id'
@@ -180,6 +192,7 @@ export interface RootRouteChildren {
   SearchRoute: typeof SearchRoute
   SettingsRoute: typeof SettingsRoute
   SignInRoute: typeof SignInRoute
+  SubscriptionsRoute: typeof SubscriptionsRoute
   WatchRoute: typeof WatchRoute
   ChannelIdRoute: typeof ChannelIdRoute
   PlaylistIdRoute: typeof PlaylistIdRoute
@@ -244,6 +257,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignInRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/subscriptions': {
+      id: '/subscriptions'
+      path: '/subscriptions'
+      fullPath: '/subscriptions'
+      preLoaderRoute: typeof SubscriptionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/watch': {
       id: '/watch'
       path: '/watch'
@@ -284,6 +304,7 @@ const rootRouteChildren: RootRouteChildren = {
   SearchRoute: SearchRoute,
   SettingsRoute: SettingsRoute,
   SignInRoute: SignInRoute,
+  SubscriptionsRoute: SubscriptionsRoute,
   WatchRoute: WatchRoute,
   ChannelIdRoute: ChannelIdRoute,
   PlaylistIdRoute: PlaylistIdRoute,

@@ -107,21 +107,42 @@ function usePlayerSessionValue() {
   const toggleRef = useRef<() => void>(() => {});
   const nextRef = useRef<() => void>(() => {});
 
-  const next = useCallback(() => {
-    if (!queue) return;
-    const target = queue.items[index + 1];
-    if (target) {
-      setIndex(index + 1);
+  const syncWatchUrl = useCallback(
+    (videoId: string) => {
+      if (
+        !inRoomRef.current &&
+        typeof window !== "undefined" &&
+        window.location.pathname === "/watch"
+      ) {
+        void navigate({ to: "/watch", search: { v: videoId }, replace: true });
+      }
+    },
+    [navigate],
+  );
+
+  const playQueueIndex = useCallback(
+    (targetIndex: number) => {
+      if (!queue) return;
+      const target = queue.items[targetIndex];
+      if (!target) return;
+      setIndex(targetIndex);
       setResumeAt(0);
       setSoloVideo(toVideo(target));
+      syncWatchUrl(target.videoId);
+    },
+    [queue, syncWatchUrl],
+  );
+
+  const next = useCallback(() => {
+    if (!queue) return;
+    if (queue.items[index + 1]) {
+      playQueueIndex(index + 1);
       return;
     }
     if (repeat === "all" && queue.items.length > 0) {
-      setIndex(0);
-      setResumeAt(0);
-      setSoloVideo(toVideo(queue.items[0]));
+      playQueueIndex(0);
     }
-  }, [queue, index, repeat]);
+  }, [queue, index, repeat, playQueueIndex]);
 
   nextRef.current = next;
 
@@ -434,18 +455,14 @@ function usePlayerSessionValue() {
     if (!queue) return;
 
     if (index > 0) {
-      setIndex(index - 1);
-      setResumeAt(0);
-      setSoloVideo(toVideo(queue.items[index - 1]));
+      playQueueIndex(index - 1);
       return;
     }
 
     if (repeat === "all" && queue.items.length > 0) {
-      setIndex(queue.items.length - 1);
-      setResumeAt(0);
-      setSoloVideo(toVideo(queue.items[queue.items.length - 1]));
+      playQueueIndex(queue.items.length - 1);
     }
-  }, [queue, index, repeat]);
+  }, [queue, index, repeat, playQueueIndex]);
 
   const close = useCallback(() => {
     setSoloVideo(null);
@@ -476,6 +493,7 @@ function usePlayerSessionValue() {
     repeat,
     play,
     playPlaylist,
+    playQueueIndex,
     syncPlaylist,
     clearQueue,
     toggleShuffle,

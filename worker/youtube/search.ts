@@ -1,7 +1,7 @@
 import type { Types, YT } from "youtubei.js";
 import { getClient } from "./client";
 import type { Channel, SearchFilters, SearchPage, Video } from "./types";
-import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId } from "./url";
+import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId, pickAvatarUrl } from "./url";
 
 type SearchFeed = YT.Search;
 
@@ -55,7 +55,7 @@ function toChannel(item: unknown): Channel | null {
     id,
     name: channel.author?.name ?? "",
     subscribers: (channel.subscribers ?? channel.subscriber_count)?.toString() ?? null,
-    thumbnail: httpsUrl(channel.author?.thumbnails?.[0]?.url),
+    thumbnail: pickAvatarUrl(channel.author?.thumbnails),
   };
 }
 

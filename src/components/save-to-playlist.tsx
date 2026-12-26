@@ -1,55 +1,74 @@
-import { BookmarkSimple, Plus } from "@phosphor-icons/react";
+import { Popover } from "@base-ui/react/popover";
+import { BookmarkSimple, Check, Plus, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import {
   addPlaylistItem,
   createPlaylist,
   playlistColors,
   playlistTone,
   playlistsQuery,
+  removePlaylistItem,
+  type Playlist,
 } from "../lib/playlists";
 import type { Video } from "../lib/search";
 import { useSession } from "../lib/session";
+import { Button, IconButton, Skeleton } from "./ui";
 
 export function SaveToPlaylist({ video }: { video: Video }) {
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const lists = useQuery({ ...playlistsQuery(video.id), enabled: Boolean(session) });
-  const saved = lists.data?.some((item) => item.saved === 1) ?? false;
+  const savedCount = lists.data?.filter((item) => item.saved === 1).length ?? 0;
+  const saved = savedCount > 0;
+
   const [open, setOpen] = useState(false);
   const [creating, setCreating] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [creatingSubmit, setCreatingSubmit] = useState(false);
   const [name, setName] = useState("");
   const [color, setColor] = useState<string>(playlistColors[0]);
-  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   if (!session) return null;
 
-  async function save(playlistId: string, label: string) {
-    setPending(true);
-    setMessage(null);
-
-    try {
-      await addPlaylistItem(playlistId, video);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["playlists"] }),
-        queryClient.invalidateQueries({ queryKey: ["playlist", playlistId] }),
-      ]);
-      setMessage(`Saved to ${label}.`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not save. Try again.");
-    } finally {
-      setPending(false);
+  function handleOpenChange(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (!nextOpen) {
+      setCreating(false);
+      setError(null);
     }
   }
 
-  async function create(event: React.FormEvent<HTMLFormElement>) {
+  async function toggle(item: Playlist) {
+    setBusyId(item.id);
+    setError(null);
+    const wasSaved = item.saved === 1;
+
+    try {
+      if (wasSaved) {
+        await removePlaylistItem(item.id, video.id);
+      } else {
+        await addPlaylistItem(item.id, video);
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["playlists"] }),
+        queryClient.invalidateQueries({ queryKey: ["playlist", item.id] }),
+      ]);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not update playlist. Try again.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleCreate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
 
-    setPending(true);
-    setMessage(null);
+    setCreatingSubmit(true);
+    setError(null);
 
     try {
       const created = await createPlaylist(trimmed, color);
@@ -57,141 +76,200 @@ export function SaveToPlaylist({ video }: { video: Video }) {
       await queryClient.invalidateQueries({ queryKey: ["playlists"] });
       setName("");
       setCreating(false);
-      setMessage(`Saved to ${created.name}.`);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not create the playlist.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not create the playlist.");
     } finally {
-      setPending(false);
+      setCreatingSubmit(false);
     }
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          setOpen(!open);
-          setCreating(false);
-          setMessage(null);
-        }}
-        aria-expanded={open}
-        aria-label={saved ? "Saved to playlist" : "Save to playlist"}
-        className="flex h-[var(--control-h-sm)] w-fit items-center gap-2 rounded-lg border border-strong bg-surface px-2.5 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-      >
-        <BookmarkSimple size={16} weight={saved ? "fill" : "regular"} aria-hidden />
-        Save to playlist
-      </button>
+    <Popover.Root open={open} onOpenChange={handleOpenChange}>
+      <Popover.Trigger
+        render={
+          <Button
+            size="sm"
+            variant="secondary"
+            aria-label={saved ? `Saved in ${savedCount} playlist${savedCount === 1 ? "" : "s"}` : "Save to playlist"}
+          >
+            <BookmarkSimple
+              size={15}
+              weight={saved ? "fill" : "regular"}
+              className={saved ? "text-accent" : ""}
+              aria-hidden
+            />
+            {saved ? "Saved" : "Save"}
+          </Button>
+        }
+      />
 
-      {open && (
-        <div className="w-full rounded-xl border border-subtle bg-elevated p-3 text-left shadow-[var(--shadow-float)]">
-          <p className="text-[12px] font-semibold text-ink-soft">Save to playlist</p>
-
-          {lists.isPending && <p className="mt-2 text-[13px] text-ink-soft">Loading playlists…</p>}
-
-          {lists.isError && (
-            <div role="alert" className="mt-2 text-[13px]">
-              <p className="text-danger">{lists.error.message}</p>
-              <button
-                type="button"
-                onClick={() => lists.refetch()}
-                className="mt-2 rounded-lg border border-line px-2.5 py-1 text-[12px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-              >
-                Try again
-              </button>
+      <Popover.Portal>
+        <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
+          <Popover.Popup className="w-72 rounded-xl border border-subtle bg-elevated text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+            <div className="flex items-center justify-between border-b border-subtle px-3 py-2.5">
+              <Popover.Title className="text-[13px] font-semibold text-primary">
+                Save to playlist
+              </Popover.Title>
+              <Popover.Close
+                render={
+                  <IconButton size="sm" aria-label="Close">
+                    <X size={14} aria-hidden />
+                  </IconButton>
+                }
+              />
             </div>
-          )}
 
-          {lists.data && lists.data.length === 0 && (
-            <p className="mt-2 text-[13px] text-ink-soft">No playlists yet.</p>
-          )}
+            <div className="p-2">
+              {lists.isPending && (
+                <div aria-label="Loading playlists" className="flex flex-col gap-1.5 p-1">
+                  {[0, 1, 2].map((idx) => (
+                    <Skeleton key={idx} className="h-8 w-full rounded-lg" />
+                  ))}
+                </div>
+              )}
 
-          {lists.data && lists.data.length > 0 && (
-            <ul className="mt-2 flex max-h-40 flex-col gap-0.5 overflow-y-auto">
-              {lists.data.map((item) => (
-                <li key={item.id}>
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => save(item.id, item.name)}
-                    className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+              {lists.isError && (
+                <div role="alert" className="p-2 text-[12px]">
+                  <p className="text-danger">{lists.error.message}</p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => lists.refetch()}
+                    className="mt-2"
                   >
-                    <span className="min-w-0 flex-1 truncate">{item.name}</span>
-                    {item.saved === 1 && <BookmarkSimple size={14} weight="fill" aria-hidden />}
-                    <span className="text-[12px] tabular-nums text-ink-soft">{item.itemCount}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                    Try again
+                  </Button>
+                </div>
+              )}
 
-          {!creating && (
-            <button
-              type="button"
-              onClick={() => {
-                setCreating(true);
-                setMessage(null);
-              }}
-              className="mt-2 flex h-8 w-full items-center gap-2 rounded-lg border border-line px-2 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-            >
-              <Plus size={14} aria-hidden />
-              New playlist
-            </button>
-          )}
+              {lists.data && lists.data.length === 0 && !creating && (
+                <p className="px-2 py-3 text-center text-[13px] text-secondary">
+                  No playlists yet. Create one below.
+                </p>
+              )}
 
-          {creating && (
-            <form onSubmit={create} className="mt-2 flex flex-col gap-1.5">
-              <label htmlFor="new-playlist-name" className="sr-only">
-                New playlist name
-              </label>
+              {lists.data && lists.data.length > 0 && (
+                <ul className="flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                  {lists.data.map((item) => {
+                    const isSaved = item.saved === 1;
+                    const isBusy = busyId === item.id;
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          role="checkbox"
+                          aria-checked={isSaved}
+                          disabled={isBusy || creatingSubmit}
+                          onClick={() => toggle(item)}
+                          className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <span
+                            aria-hidden
+                            className={`grid size-4 shrink-0 place-items-center rounded border transition-colors duration-150 ${
+                              isSaved
+                                ? "border-accent bg-accent text-accent-fg"
+                                : "border-strong bg-surface"
+                            }`}
+                          >
+                            {isSaved && <Check size={11} weight="bold" />}
+                          </span>
+                          <span
+                            aria-hidden
+                            className={`h-3 w-1 shrink-0 rounded-full ${playlistTone[item.color] ?? "bg-accent"}`}
+                          />
+                          <span className="min-w-0 flex-1 truncate font-semibold text-primary">
+                            {item.name}
+                          </span>
+                          <span className="text-[11px] tabular-nums text-muted">
+                            {item.itemCount}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
 
-              <div role="group" aria-label="Playlist color" className="flex items-center gap-1.5">
-                {playlistColors.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-label={`${value} color`}
-                    aria-pressed={color === value}
-                    onClick={() => setColor(value)}
-                    className={`size-4 rounded-full ring-1 ring-ink/25 ring-inset transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink aria-pressed:ring-2 aria-pressed:ring-ink aria-pressed:ring-offset-2 aria-pressed:ring-offset-panel ${playlistTone[value]}`}
-                  />
-                ))}
-              </div>
+              {error && (
+                <p role="alert" className="mt-2 px-2 text-[12px] text-danger">
+                  {error}
+                </p>
+              )}
+            </div>
 
-              <div className="flex gap-1.5">
-                <input
-                  id="new-playlist-name"
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  placeholder="New playlist"
-                  maxLength={60}
-                  autoComplete="off"
-                  className="h-8 min-w-0 flex-1 rounded-lg border border-line bg-transparent px-2 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
-                />
-                <button
-                  type="submit"
-                  disabled={pending || name.trim().length === 0}
-                  className="h-8 rounded-lg bg-accent px-2.5 text-[12px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  Create
-                </button>
+            <div className="border-t border-subtle p-2">
+              {!creating ? (
                 <button
                   type="button"
-                  onClick={() => setCreating(false)}
-                  className="h-8 rounded-lg border border-line px-2 text-[13px] font-semibold transition-colors duration-150 hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                  onClick={() => {
+                    setCreating(true);
+                    setError(null);
+                  }}
+                  className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  Cancel
+                  <Plus size={14} aria-hidden />
+                  New playlist
                 </button>
-              </div>
-            </form>
-          )}
+              ) : (
+                <form onSubmit={handleCreate} className="flex flex-col gap-2 p-1">
+                  <label htmlFor="new-playlist-name" className="sr-only">
+                    New playlist name
+                  </label>
 
-          {message && (
-            <p role="status" className="mt-2 text-[12px] text-ink-soft">
-              {message}
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+                  <input
+                    id="new-playlist-name"
+                    value={name}
+                    onChange={(event) => setName(event.target.value)}
+                    placeholder="Playlist name"
+                    maxLength={60}
+                    autoComplete="off"
+                    autoFocus
+                    className="h-8 w-full rounded-lg border border-strong bg-surface px-2.5 text-[13px] text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  />
+
+                  <div className="flex items-center justify-between gap-2">
+                    <div role="group" aria-label="Playlist color" className="flex items-center gap-2">
+                      {playlistColors.map((value) => (
+                        <button
+                          key={value}
+                          type="button"
+                          aria-label={`${value} color`}
+                          aria-pressed={color === value}
+                          onClick={() => setColor(value)}
+                          className={`size-4 rounded-full transition-transform duration-150 hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-pressed:ring-2 aria-pressed:ring-primary aria-pressed:ring-offset-2 aria-pressed:ring-offset-elevated ${playlistTone[value]}`}
+                        />
+                      ))}
+                    </div>
+
+                    <div className="flex items-center gap-1.5">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setCreating(false);
+                          setName("");
+                          setError(null);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                      <Button
+                        type="submit"
+                        size="sm"
+                        variant="primary"
+                        disabled={creatingSubmit || name.trim().length === 0}
+                      >
+                        {creatingSubmit ? "Saving…" : "Create"}
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              )}
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
   );
 }

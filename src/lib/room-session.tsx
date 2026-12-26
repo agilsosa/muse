@@ -27,13 +27,17 @@ function useRoomSessionValue() {
   }, [activeRoomId]);
 
   useEffect(() => {
-    if (connection.status !== "ended") return;
+    const failedWithoutRoom = connection.status === "error" && !connection.room;
+    if (connection.status !== "ended" && !failedWithoutRoom) return;
     try {
       localStorage.removeItem(storageKey);
     } catch {
       // Storage can be unavailable in private browsing.
     }
-  }, [connection.status]);
+    if (failedWithoutRoom && !window.location.pathname.startsWith("/rooms/")) {
+      setActiveRoomId(null);
+    }
+  }, [connection.status, connection.room]);
 
   const enterRoom = useCallback((roomId: string) => {
     setActiveRoomId((current) => (current === roomId ? current : roomId));

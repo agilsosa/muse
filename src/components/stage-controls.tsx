@@ -76,7 +76,7 @@ export function StageControls() {
               disabled={controlDisabled}
               aria-label="Shuffle queue"
               aria-pressed={shuffle}
-              className="aria-pressed:bg-surface-hover aria-pressed:text-primary"
+              className="aria-pressed:bg-accent-subtle aria-pressed:text-accent"
             >
               <Shuffle size={16} weight={shuffle ? "bold" : "regular"} aria-hidden />
             </IconButton>
@@ -107,7 +107,7 @@ export function StageControls() {
                 repeat === "one" ? "Repeat one" : repeat === "all" ? "Repeat all" : "Repeat off"
               }
               aria-pressed={repeat !== "off"}
-              className="aria-pressed:bg-surface-hover aria-pressed:text-primary"
+              className="aria-pressed:bg-accent-subtle aria-pressed:text-accent"
             >
               {repeat === "one" ? (
                 <RepeatOnce size={16} weight="bold" aria-hidden />

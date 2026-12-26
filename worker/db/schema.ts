@@ -151,3 +151,21 @@ export const roomRequest = sqliteTable(
     index("room_request_fromUserId_idx").on(table.fromUserId),
   ],
 );
+
+export const subscription = sqliteTable(
+  "subscription",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    channelId: text("channel_id").notNull(),
+    name: text("name").notNull(),
+    handle: text("handle"),
+    thumbnail: text("thumbnail"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.channelId] }),
+    index("subscription_user_created_idx").on(table.userId, table.createdAt),
+  ],
+);

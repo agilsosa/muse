@@ -10,6 +10,7 @@ import { playlists } from "./playlists";
 import { recentSearches } from "./recent-searches";
 import { home } from "./recommendations";
 import { rooms } from "./rooms";
+import { subscriptions } from "./subscriptions";
 import { searchPage, suggestQueries } from "./youtube/search";
 import { getVideoDetail } from "./youtube/video";
 
@@ -61,6 +62,7 @@ app.route("/friends", friends);
 app.route("/gifs", gifs);
 app.route("/home", home);
 app.route("/rooms", rooms);
+app.route("/subscriptions", subscriptions);
 
 app.get("/videos/:id", async (c) => {
   const parsed = videoIdSchema.safeParse(c.req.param("id"));

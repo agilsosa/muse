@@ -188,8 +188,25 @@ export function useYouTubePlayer({
               if (iframe) {
                 iframe.title = `Playing ${videoRef.current?.title ?? "video"}`;
                 iframe.allowFullscreen = true;
-                iframe.allow =
-                  "accelerometer; autoplay; clipboard-write; encrypted-media; fullscreen; gyroscope; picture-in-picture; web-share";
+                const desired = [
+                  "accelerometer",
+                  "autoplay",
+                  "clipboard-write",
+                  "encrypted-media",
+                  "fullscreen",
+                  "gyroscope",
+                  "picture-in-picture",
+                  "web-share",
+                ];
+                const supported = (
+                  document as Document & { featurePolicy?: { features?: () => string[] } }
+                ).featurePolicy?.features?.();
+                const allowed = supported
+                  ? desired.filter((feature) => supported.includes(feature))
+                  : /firefox/i.test(navigator.userAgent)
+                    ? ["fullscreen", "picture-in-picture", "web-share"]
+                    : desired;
+                iframe.allow = allowed.join("; ");
               }
 
               const current = videoRef.current;

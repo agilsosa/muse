@@ -1,6 +1,7 @@
 import { Menu } from "@base-ui/react/menu";
 import {
   ArrowLeft,
+  BellSimple,
   Books,
   DoorOpen,
   Gear,
@@ -31,7 +32,9 @@ import {
 import { useRoomSession } from "../lib/room-session";
 import { fetchSuggestions } from "../lib/search";
 import { useSession } from "../lib/session";
+import { subscriptionsQuery } from "../lib/subscriptions";
 import { clearWatchProgress } from "../lib/watch-progress";
+import { ChannelAvatar } from "./channel-avatar";
 import { FriendsMobileDrawerButton, FriendsSidebarSection } from "./friends-sidebar";
 import { PlayerSlot } from "./player-slot";
 import { RoomRequestAlerts } from "./room-request-prompt";
@@ -133,6 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
+  const subscriptions = useQuery({ ...subscriptionsQuery(), enabled: Boolean(session) });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
@@ -252,6 +256,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     queryClient.removeQueries({ queryKey: ["history"] });
     queryClient.removeQueries({ queryKey: ["recent-searches"] });
     queryClient.removeQueries({ queryKey: ["friends"] });
+    queryClient.removeQueries({ queryKey: ["subscriptions"] });
     navigate({ to: "/sign-in" });
   }
 
@@ -466,14 +471,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div role="separator" className="my-1 h-px bg-subtle" />
                     <Menu.Item
                       onClick={() => setSettingsOpen(true)}
-                      className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
                     >
                       <Gear size={16} aria-hidden />
                       Settings
                     </Menu.Item>
                     <Menu.Item
                       onClick={signOut}
-                      className="flex cursor-default items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
+                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
                     >
                       <SignOut size={16} aria-hidden />
                       Sign out
@@ -518,6 +523,15 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <House size={18} aria-hidden />
               {!collapsed && <span>Home</span>}
+            </Link>
+            <Link
+              to="/subscriptions"
+              activeProps={{ className: "bg-active text-primary" }}
+              title="Subscriptions"
+              className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
+            >
+              <BellSimple size={18} aria-hidden />
+              {!collapsed && <span>Subscriptions</span>}
             </Link>
             <Link
               to="/library"
@@ -589,6 +603,40 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
               </div>
 
+              {session && subscriptions.data && subscriptions.data.subscriptions.length > 0 && (
+                <div className="mt-5">
+                  <div className="flex items-center justify-between px-2.5">
+                    <h2 className="text-[11px] font-semibold text-muted">Subscriptions</h2>
+                    <Link
+                      to="/subscriptions"
+                      className="text-[11px] font-semibold text-muted transition-colors duration-150 hover:text-primary"
+                    >
+                      All
+                    </Link>
+                  </div>
+                  <ul className="mt-1.5 flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                    {subscriptions.data.subscriptions.slice(0, 12).map((channel) => (
+                      <li key={channel.channelId}>
+                        <Link
+                          to="/channel/$id"
+                          params={{ id: channel.channelId }}
+                          activeProps={{ className: "bg-active text-primary" }}
+                          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                        >
+                          <ChannelAvatar
+                            name={channel.name}
+                            src={channel.thumbnail}
+                            size="xs"
+                            className="size-5 text-[10px]"
+                          />
+                          <span className="min-w-0 flex-1 truncate">{channel.name}</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <FriendsSidebarSection />
             </div>
           )}
@@ -615,10 +663,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Mobile Bottom Navigation (3 focused tabs; Search lives in top bar) */}
+      {/* Mobile Bottom Navigation (4 tabs; Search lives in top bar) */}
       <nav
         aria-label="Mobile navigation"
-        className="z-30 grid shrink-0 grid-cols-3 border-t border-subtle bg-sidebar px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] wide:hidden"
+        className="z-30 grid shrink-0 grid-cols-4 border-t border-subtle bg-sidebar px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] wide:hidden"
       >
         <Link
           to="/"
@@ -628,6 +676,14 @@ export function AppShell({ children }: { children: ReactNode }) {
         >
           <House size={20} aria-hidden />
           <span className="text-[11px] font-semibold">Home</span>
+        </Link>
+        <Link
+          to="/subscriptions"
+          activeProps={{ className: "text-accent" }}
+          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <BellSimple size={20} aria-hidden />
+          <span className="text-[11px] font-semibold">Subs</span>
         </Link>
         <Link
           to="/library"

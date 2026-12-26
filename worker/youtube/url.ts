@@ -26,3 +26,21 @@ export function isPlayableTitle(title: string | null): title is string {
   if (!clean || clean === "Untitled") return false;
   return !BLOCKED_TITLE_PATTERN.test(clean);
 }
+
+type ThumbnailLike = { url?: string; width?: number };
+
+export function pickAvatarUrl(
+  ...lists: (readonly ThumbnailLike[] | undefined | null)[]
+): string | null {
+  let fallback: string | null = null;
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const url = httpsUrl(item?.url);
+      if (!isUsableThumbnail(url)) continue;
+      if (typeof item?.width === "number" && item.width >= 88) return url;
+      if (!fallback) fallback = url;
+    }
+  }
+  return fallback;
+}

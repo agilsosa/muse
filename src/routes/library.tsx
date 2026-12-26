@@ -1,6 +1,9 @@
-import { ClockCounterClockwise, Heart } from "@phosphor-icons/react";
+import { ClockCounterClockwise, DownloadSimple, GitMerge, Heart } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+import { ImportPlaylistDialog } from "../components/import-playlist-dialog";
+import { MergePlaylistsDialog } from "../components/merge-playlists-dialog";
 import { PlaylistCover } from "../components/playlist-cover";
 import { Button, Skeleton, buttonClassName } from "../components/ui";
 import { playlistTone, playlistsQuery } from "../lib/playlists";
@@ -9,6 +12,10 @@ import { useSession } from "../lib/session";
 function LibraryPage() {
   const { data: session } = useSession();
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
+  const [importOpen, setImportOpen] = useState(false);
+  const [mergeOpen, setMergeOpen] = useState(false);
+
+  const playlistList = playlists.data ?? [];
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
@@ -16,13 +23,25 @@ function LibraryPage() {
         <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">Library</h1>
 
         {session && (
-          <Link
-            to="/history"
-            className={buttonClassName({ variant: "secondary", size: "sm" })}
-          >
-            <ClockCounterClockwise size={15} aria-hidden />
-            History
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
+              <DownloadSimple size={15} aria-hidden />
+              Import playlist
+            </Button>
+            {playlistList.length >= 2 && (
+              <Button size="sm" variant="secondary" onClick={() => setMergeOpen(true)}>
+                <GitMerge size={15} aria-hidden />
+                Merge
+              </Button>
+            )}
+            <Link
+              to="/history"
+              className={buttonClassName({ variant: "secondary", size: "sm" })}
+            >
+              <ClockCounterClockwise size={15} aria-hidden />
+              History
+            </Link>
+          </div>
         )}
       </div>
 
@@ -133,6 +152,20 @@ function LibraryPage() {
             )}
           </section>
         </div>
+      )}
+      {session && (
+        <>
+          <ImportPlaylistDialog
+            open={importOpen}
+            onOpenChange={setImportOpen}
+            existingPlaylists={playlistList}
+          />
+          <MergePlaylistsDialog
+            open={mergeOpen}
+            onOpenChange={setMergeOpen}
+            playlists={playlistList}
+          />
+        </>
       )}
     </div>
   );
