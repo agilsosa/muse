@@ -25,10 +25,13 @@ type InnerTubeClientSpec = {
 const CLIENTS: InnerTubeClientSpec[] = [
   {
     name: "WEB",
-    url: "https://www.youtube.com/youtubei/v1/search?prettyPrint=false",
+    url: "https://www.youtube.com/youtubei/v1/search?prettyPrint=false&alt=json",
     headers: {
+      Accept: "*/*",
       Origin: "https://www.youtube.com",
       Referer: "https://www.youtube.com/",
+      "X-Youtube-Client-Name": "1",
+      "X-Youtube-Client-Version": "2.20260401.01.00",
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
     },
@@ -41,10 +44,13 @@ const CLIENTS: InnerTubeClientSpec[] = [
   },
   {
     name: "MWEB",
-    url: "https://m.youtube.com/youtubei/v1/search?prettyPrint=false",
+    url: "https://m.youtube.com/youtubei/v1/search?prettyPrint=false&alt=json",
     headers: {
+      Accept: "*/*",
       Origin: "https://m.youtube.com",
       Referer: "https://m.youtube.com/",
+      "X-Youtube-Client-Name": "2",
+      "X-Youtube-Client-Version": "2.20260401.01.00",
       "User-Agent":
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36",
     },
@@ -57,8 +63,11 @@ const CLIENTS: InnerTubeClientSpec[] = [
   },
   {
     name: "ANDROID",
-    url: "https://youtubei.googleapis.com/youtubei/v1/search?prettyPrint=false",
+    url: "https://youtubei.googleapis.com/youtubei/v1/search?prettyPrint=false&alt=json",
     headers: {
+      Accept: "*/*",
+      "X-Youtube-Client-Name": "3",
+      "X-Youtube-Client-Version": "20.10.38",
       "User-Agent": "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip",
       "X-Goog-Api-Format-Version": "2",
     },
@@ -72,7 +81,7 @@ const CLIENTS: InnerTubeClientSpec[] = [
   },
 ];
 
-const FETCH_TIMEOUT_MS = 6_000;
+const FETCH_TIMEOUT_MS = 4_000;
 const SUGGEST_TIMEOUT_MS = 4_000;
 const PAGE_SIZE = 20;
 const MEMORY_TTL_MS = 5 * 60_000;
@@ -340,6 +349,42 @@ async function fetchInnerTubeSearch(
   return extractSearchResponse(json);
 }
 
+async function fetchHtmlResultsSearch(
+  query: string,
+  encodedParams?: string,
+): Promise<ExtractedPage> {
+  const spPart = encodedParams ? `&sp=${encodedParams}` : "";
+  const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}${spPart}&hl=en&gl=US`;
+  const res = await fetch(url, {
+    headers: {
+      Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+      "Accept-Language": "en-US,en;q=0.9",
+      "User-Agent":
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+    },
+    signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+  });
+
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+
+  const html = await res.text();
+  const marker = "var ytInitialData = ";
+  const idx = html.indexOf(marker);
+  if (idx === -1) {
+    throw new Error("no ytInitialData");
+  }
+  const start = idx + marker.length;
+  const end = html.indexOf(";</script>", start);
+  if (end === -1) {
+    throw new Error("unterminated ytInitialData");
+  }
+
+  const json = JSON.parse(html.slice(start, end));
+  return extractSearchResponse(json);
+}
+
 function publishedAfterForDate(date: SearchFilters["date"]): string | undefined {
   const now = Date.now();
   const day = 24 * 60 * 60 * 1000;
@@ -506,37 +551,76 @@ export async function searchPage(
     staleFallback = cached.stale;
   }
 
-  // 3. Fetch live via direct InnerTube multi-client fallback (WEB -> MWEB -> ANDROID).
+  // 3. Race WEB, ANDROID, and HTML /results in parallel so a tarpitted endpoint
+  //    doesn't stall the request for 18s. Fall back to MWEB if all three fail.
   const params = encodeSearchParams(filters);
   const errors: string[] = [];
 
   if (!entry || Date.now() - entry.at > MEMORY_TTL_MS) {
     entry = undefined;
-    for (const spec of CLIENTS) {
+    const webSpec = CLIENTS[0];
+    const mwebSpec = CLIENTS[1];
+    const androidSpec = CLIENTS[2];
+
+    const attempt = async (
+      label: string,
+      clientForContinuation: InnerTubeClientSpec,
+      run: () => Promise<ExtractedPage>,
+    ): Promise<{ client: InnerTubeClientSpec; extracted: ExtractedPage }> => {
       try {
-        const extracted = await fetchInnerTubeSearch(spec, {
-          query,
-          ...(params ? { params } : {}),
-        });
+        const extracted = await run();
         if (extracted.videos.length === 0 && extracted.channels.length === 0) {
-          errors.push(`${spec.name}:empty`);
-          continue;
+          errors.push(`${label}:empty`);
+          throw new Error("empty");
         }
-        entry = {
-          at: Date.now(),
-          client: spec,
-          pool: extracted.videos,
-          ids: new Set(extracted.videos.map((v) => v.id)),
-          channels: extracted.channels,
-          continuation: extracted.continuation,
-        };
-        if (memoryCache.size >= 50) memoryCache.delete(memoryCache.keys().next().value!);
-        memoryCache.set(memKey, entry);
-        break;
+        return { client: clientForContinuation, extracted };
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
-        errors.push(`${spec.name}:${reason}`);
+        if (reason !== "empty") errors.push(`${label}:${reason}`);
+        throw err;
       }
+    };
+
+    try {
+      const winner = await Promise.any([
+        attempt("HTML", webSpec, () => fetchHtmlResultsSearch(query, params)),
+        attempt("WEB", webSpec, () =>
+          fetchInnerTubeSearch(webSpec, { query, ...(params ? { params } : {}) }),
+        ),
+        attempt("ANDROID", androidSpec, () =>
+          fetchInnerTubeSearch(androidSpec, { query, ...(params ? { params } : {}) }),
+        ),
+      ]);
+      entry = {
+        at: Date.now(),
+        client: winner.client,
+        pool: winner.extracted.videos,
+        ids: new Set(winner.extracted.videos.map((v) => v.id)),
+        channels: winner.extracted.channels,
+        continuation: winner.extracted.continuation,
+      };
+    } catch {
+      // One last quick attempt via MWEB before falling back to Data API / stale cache.
+      try {
+        const fallback = await attempt("MWEB", mwebSpec, () =>
+          fetchInnerTubeSearch(mwebSpec, { query, ...(params ? { params } : {}) }),
+        );
+        entry = {
+          at: Date.now(),
+          client: fallback.client,
+          pool: fallback.extracted.videos,
+          ids: new Set(fallback.extracted.videos.map((v) => v.id)),
+          channels: fallback.extracted.channels,
+          continuation: fallback.extracted.continuation,
+        };
+      } catch {
+        // Handled below via Data API v3 or stale D1 cache.
+      }
+    }
+
+    if (entry) {
+      if (memoryCache.size >= 50) memoryCache.delete(memoryCache.keys().next().value!);
+      memoryCache.set(memKey, entry);
     }
   }
 
