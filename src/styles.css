@@ -293,6 +293,15 @@
   animation-delay: -20s;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .studio-grid-bg {
   background-image:
     linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),

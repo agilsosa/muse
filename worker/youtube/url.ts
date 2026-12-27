@@ -29,6 +29,46 @@ export function isPlayableTitle(title: string | null): title is string {
 
 type ThumbnailLike = { url?: string; width?: number };
 
+const LOW_RES_YTIMG_PATTERN =
+  /^https?:\/\/i\d*\.ytimg\.com\/vi(?:_webp)?\/([A-Za-z0-9_-]{11})\/(?:default|mqdefault|hqdefault)\.(?:jpg|webp)(?:\?.*)?$/i;
+
+/**
+ * Pick the highest-resolution usable thumbnail across one or more InnerTube lists.
+ * Falls back to the last usable entry when widths are missing (InnerTube orders smallest -> largest).
+ */
+export function pickBestThumbnail(
+  videoId: string | null | undefined,
+  ...lists: (readonly ThumbnailLike[] | undefined | null)[]
+): string | null {
+  let bestUrl: string | null = null;
+  let bestWidth = -1;
+
+  for (const list of lists) {
+    if (!Array.isArray(list)) continue;
+    for (const item of list) {
+      const url = httpsUrl(item?.url);
+      if (!isUsableThumbnail(url)) continue;
+      const width = typeof item?.width === "number" && Number.isFinite(item.width) ? item.width : 0;
+      if (width > bestWidth || (width === bestWidth && width === 0)) {
+        bestWidth = width;
+        bestUrl = url;
+      }
+    }
+  }
+
+  if (!bestUrl) return null;
+
+  // Upgrade low-res 4:3/small i.ytimg.com thumbnails to crisp 16:9 hq720.jpg
+  if (videoId && isYouTubeVideoId(videoId)) {
+    const lowResMatch = bestUrl.match(LOW_RES_YTIMG_PATTERN);
+    if (lowResMatch || (bestWidth > 0 && bestWidth < 480)) {
+      return `https://i.ytimg.com/vi/${videoId}/hq720.jpg`;
+    }
+  }
+
+  return bestUrl;
+}
+
 export function pickAvatarUrl(
   ...lists: (readonly ThumbnailLike[] | undefined | null)[]
 ): string | null {

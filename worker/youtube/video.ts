@@ -1,6 +1,12 @@
 import { getClient } from "./client";
 import type { Video, VideoDetail } from "./types";
-import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId, pickAvatarUrl } from "./url";
+import {
+  isPlayableTitle,
+  isUsableThumbnail,
+  isYouTubeVideoId,
+  pickAvatarUrl,
+  pickBestThumbnail,
+} from "./url";
 
 type CacheEntry = { at: number; data: VideoDetail };
 
@@ -75,7 +81,11 @@ function parseRelatedItem(item: unknown): Video | null {
   if (isYouTubeVideoId(directId)) {
     const title = textOf(raw.title);
     if (!isPlayableTitle(title)) return null;
-    const thumbnail = httpsUrl(raw.best_thumbnail?.url ?? raw.thumbnails?.[0]?.url);
+    const thumbnail = pickBestThumbnail(
+      directId,
+      raw.thumbnails,
+      raw.best_thumbnail ? [raw.best_thumbnail] : null,
+    );
     if (!isUsableThumbnail(thumbnail)) return null;
     return {
       id: directId,
@@ -91,7 +101,7 @@ function parseRelatedItem(item: unknown): Video | null {
   if (isYouTubeVideoId(raw.content_id) && raw.metadata) {
     const title = textOf(raw.metadata.title);
     if (!isPlayableTitle(title)) return null;
-    const thumbnail = httpsUrl(raw.content_image?.image?.[0]?.url);
+    const thumbnail = pickBestThumbnail(raw.content_id, raw.content_image?.image);
     if (!isUsableThumbnail(thumbnail)) return null;
     const channel =
       textOf(raw.metadata.metadata?.metadata_rows?.[0]?.metadata_parts?.[0]?.text) ?? "";
@@ -128,9 +138,9 @@ export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
     secondary?.owner?.author?.name?.trim() || basic.author?.trim() || basic.channel?.name?.trim() || "";
   const channelId =
     secondary?.owner?.author?.id ?? basic.channel_id ?? basic.channel?.id ?? null;
-  const thumbnail = httpsUrl(
-    basic.thumbnail?.[0]?.url ?? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-  );
+  const thumbnail =
+    pickBestThumbnail(videoId, basic.thumbnail) ??
+    `https://i.ytimg.com/vi/${videoId}/hq720.jpg`;
   const channelThumbnail = pickAvatarUrl(
     secondary?.owner?.author?.thumbnails,
     (basic.channel as { thumbnail?: { url?: string; width?: number }[] } | undefined)?.thumbnail,

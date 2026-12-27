@@ -291,6 +291,12 @@ export function HomeHero({
                     alt=""
                     width={640}
                     height={360}
+                    onError={(event) => {
+                      const img = event.currentTarget;
+                      if (img.dataset.fallbackApplied) return;
+                      img.dataset.fallbackApplied = "1";
+                      img.src = `https://i.ytimg.com/vi/${spotlightVideo.id}/hqdefault.jpg`;
+                    }}
                     className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none"
                   />
                 )}

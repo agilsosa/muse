@@ -1,7 +1,13 @@
 import type { Types, YT } from "youtubei.js";
-import { getClient } from "./client";
+import { withClient } from "./client";
 import type { Channel, SearchFilters, SearchPage, Video } from "./types";
-import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId, pickAvatarUrl } from "./url";
+import {
+  isPlayableTitle,
+  isUsableThumbnail,
+  isYouTubeVideoId,
+  pickAvatarUrl,
+  pickBestThumbnail,
+} from "./url";
 
 type SearchFeed = YT.Search;
 
@@ -9,7 +15,8 @@ type RawVideo = {
   video_id?: string;
   title?: { toString(): string };
   author?: { id?: string; name?: string };
-  best_thumbnail?: { url?: string };
+  thumbnails?: { url?: string; width?: number }[];
+  best_thumbnail?: { url?: string; width?: number };
   duration?: { text?: string };
 };
 
@@ -33,7 +40,11 @@ export function toVideo(item: unknown): Video | null {
   const title = video.title?.toString()?.trim() ?? null;
   if (!isPlayableTitle(title)) return null;
 
-  const thumbnail = httpsUrl(video.best_thumbnail?.url);
+  const thumbnail = pickBestThumbnail(
+    video.video_id,
+    video.thumbnails,
+    video.best_thumbnail ? [video.best_thumbnail] : null,
+  );
   if (!isUsableThumbnail(thumbnail)) return null;
 
   return {
@@ -113,7 +124,7 @@ export async function searchPage(query: string, offset: number, filters: SearchF
   const key = `${query.trim().toLowerCase()}\n${filterKey(filters)}`;
   let entry = cache.get(key);
   if (!entry || Date.now() - entry.at > ttl) {
-    const feed = await (await getClient()).search(query, toYouTubeFilters(filters));
+    const feed = await withClient((yt) => yt.search(query, toYouTubeFilters(filters)));
     const pool: Video[] = [];
     const ids = new Set<string>();
     for (const video of feed.videos.map(toVideo)) {
@@ -173,7 +184,7 @@ export async function suggestQueries(query: string): Promise<string[]> {
   if (hit && Date.now() - hit.at < 60_000) return hit.items;
 
   try {
-    const raw = await (await getClient()).getSearchSuggestions(query);
+    const raw = await withClient((yt) => yt.getSearchSuggestions(query));
     const items = [...new Set(raw.map(toSuggestion).filter((item): item is string => Boolean(item)))].slice(0, 8);
     if (suggestCache.size >= 100) suggestCache.delete(suggestCache.keys().next().value!);
     suggestCache.set(key, { at: Date.now(), items });

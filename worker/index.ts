@@ -88,7 +88,30 @@ app.get("/search/suggest", async (c) => {
   const parsed = suggestQuerySchema.safeParse({ q: c.req.query("q") });
   if (!parsed.success) return c.json({ suggestions: [] });
 
-  return c.json({ suggestions: await suggestQueries(parsed.data.q) });
+  const q = parsed.data.q;
+  const cache = typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
+  const cacheKey = new Request(
+    `https://muse-edge-cache.internal/api/search/suggest?q=${encodeURIComponent(q.toLowerCase())}`,
+    { method: "GET" },
+  );
+
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
+
+  const suggestions = await suggestQueries(q);
+  const response = c.json(
+    { suggestions },
+    200,
+    suggestions.length > 0 ? { "Cache-Control": "public, max-age=300" } : { "Cache-Control": "no-store" },
+  );
+
+  if (cache && suggestions.length > 0) {
+    c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+  }
+
+  return response;
 });
 
 app.get("/search", async (c) => {
@@ -106,8 +129,40 @@ app.get("/search", async (c) => {
   }
 
   const { q, offset, type, date, duration, sort, features } = parsed.data;
+  const cache = typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
+  const canonicalParams = new URLSearchParams({
+    q: q.toLowerCase(),
+    offset: String(offset),
+    type,
+    date,
+    duration,
+    sort,
+    features: features.join(","),
+  });
+  const cacheKey = new Request(
+    `https://muse-edge-cache.internal/api/search?${canonicalParams.toString()}`,
+    { method: "GET" },
+  );
+
+  if (cache) {
+    const cached = await cache.match(cacheKey);
+    if (cached) return cached;
+  }
+
   try {
-    return c.json(await searchPage(q, offset, { type, date, duration, sort, features }));
+    const data = await searchPage(q, offset, { type, date, duration, sort, features });
+    const hasResults = data.videos.length > 0 || data.channels.length > 0;
+    const response = c.json(
+      data,
+      200,
+      hasResults ? { "Cache-Control": "public, max-age=180" } : { "Cache-Control": "no-store" },
+    );
+
+    if (cache && hasResults) {
+      c.executionCtx.waitUntil(cache.put(cacheKey, response.clone()));
+    }
+
+    return response;
   } catch (error) {
     console.error("search failed", error);
     return c.json({ error: "Search is unavailable right now. Try again." }, 502);

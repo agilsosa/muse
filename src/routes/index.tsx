@@ -95,6 +95,12 @@ function RecommendationCard({
                 width={360}
                 height={202}
                 loading="lazy"
+                onError={(event) => {
+                  const img = event.currentTarget;
+                  if (img.dataset.fallbackApplied) return;
+                  img.dataset.fallbackApplied = "1";
+                  img.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+                }}
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
               />
             )}
@@ -395,7 +401,7 @@ function Home() {
             <div
               role="tablist"
               aria-label="Home topics"
-              className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto pb-1"
+              className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
             >
               {homeTopics.map((item) => {
                 const selected = topic === item.id;
