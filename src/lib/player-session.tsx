@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ROOM_MAX_QUEUE } from "../../worker/room-types";
 import type { PlaylistDetail, PlaylistItem } from "./playlists";
 import { toVideo } from "./playlists";
 import { usePreferences } from "./preferences";
@@ -414,14 +415,29 @@ function usePlayerSessionValue() {
     player.play();
   }, [player]);
 
-  // Solo playback actions
+  // Unified playback actions (routes to room when in a room, solo otherwise)
   const play = useCallback(
     (item: Video, startAt = 0, options?: { openWatch?: boolean }) => {
+      if (inRoomRef.current && roomRef.current) {
+        const currentRoom = roomRef.current;
+        if (!currentRoom.you.canControl) return;
+        const sent = roomSessionRef.current.sendPlayback({
+          video: item,
+          playing: true,
+          positionSeconds: startAt,
+          rate: currentRoom.playback.rate,
+        });
+        if (sent && options?.openWatch !== false) {
+          void navigate({ to: "/rooms/$id", params: { id: currentRoom.id } });
+        }
+        return;
+      }
+
       setQueue(null);
       setIndex(0);
       setResumeAt(startAt);
       setSoloVideo(item);
-      if (options?.openWatch !== false && !inRoomRef.current) {
+      if (options?.openWatch !== false) {
         void navigate({ to: "/watch", search: { v: item.id } });
       }
     },
@@ -467,6 +483,34 @@ function usePlayerSessionValue() {
       const found = videoId ? playlist.items.findIndex((item) => item.videoId === videoId) : 0;
       const start = found >= 0 ? found : 0;
       const current = playlist.items[start];
+
+      if (inRoomRef.current && roomRef.current) {
+        const currentRoom = roomRef.current;
+        if (!currentRoom.you.canControl) return;
+
+        const sent = roomSessionRef.current.sendPlayback({
+          video: toVideo(current),
+          playing: true,
+          positionSeconds: options?.startAt ?? 0,
+          rate: currentRoom.playback.rate,
+        });
+        if (!sent) return;
+
+        // When playing the whole playlist ("Play all"), also add the rest to the room queue.
+        if (!videoId) {
+          const rest = playlist.items.slice(start + 1);
+          const remainingSlots = Math.max(0, ROOM_MAX_QUEUE - currentRoom.queue.length);
+          for (const item of rest.slice(0, remainingSlots)) {
+            roomSessionRef.current.sendQueueAdd(toVideo(item));
+          }
+        }
+
+        if (options?.openWatch !== false) {
+          void navigate({ to: "/rooms/$id", params: { id: currentRoom.id } });
+        }
+        return;
+      }
+
       const items = shuffle
         ? [current, ...shuffleItems(playlist.items.filter((item) => item.videoId !== current.videoId))]
         : playlist.items;
@@ -480,7 +524,7 @@ function usePlayerSessionValue() {
       setIndex(shuffle ? 0 : start);
       setResumeAt(options?.startAt ?? 0);
       setSoloVideo(toVideo(current));
-      if (options?.openWatch !== false && !inRoomRef.current) {
+      if (options?.openWatch !== false) {
         void navigate({
           to: "/watch",
           search: { v: current.videoId, list: playlist.id },

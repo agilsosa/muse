@@ -10,6 +10,7 @@ import {
   LockSimple,
   PencilSimple,
   Play,
+  Plus,
   Trash,
   UsersThree,
   X,
@@ -17,6 +18,7 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { ROOM_MAX_QUEUE } from "../../worker/room-types";
 import { PlaylistCover } from "../components/playlist-cover";
 import { Badge, Button } from "../components/ui";
 import {
@@ -69,6 +71,8 @@ function PlaylistPage() {
   const playlist = useQuery(playlistQuery(id));
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [roomNotice, setRoomNotice] = useState<string | null>(null);
+  const [queuedId, setQueuedId] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draftName, setDraftName] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -296,6 +300,98 @@ function PlaylistPage() {
   const currentVisibilityLabel =
     visibilityOptions.find((opt) => opt.id === currentVisibility)?.label ?? "Private";
 
+  const activeRoom = roomSession.room;
+  const canControlRoom = Boolean(activeRoom?.you.canControl && roomSession.status === "connected");
+  const canQueueRoom = Boolean(
+    activeRoom && !activeRoom.you.guest && roomSession.status === "connected",
+  );
+
+  function handleQueueSingle(item: PlaylistDetail["items"][number]) {
+    if (!activeRoom || !canQueueRoom) return;
+    if (activeRoom.queue.length >= ROOM_MAX_QUEUE) {
+      setRoomNotice(`The room queue is full (${ROOM_MAX_QUEUE} videos max).`);
+      return;
+    }
+    if (roomSession.sendQueueAdd(toVideo(item))) {
+      setQueuedId(item.videoId);
+      setRoomNotice(null);
+      window.setTimeout(() => {
+        setQueuedId((prev) => (prev === item.videoId ? null : prev));
+      }, 1800);
+    }
+  }
+
+  function handlePlayAll() {
+    if (!playlist.data || playlist.data.items.length === 0) return;
+    setRoomNotice(null);
+
+    if (!activeRoom) {
+      playPlaylist(playlist.data);
+      return;
+    }
+
+    if (roomSession.status !== "connected") {
+      setRoomNotice("Still connecting to the room. Try again in a moment.");
+      return;
+    }
+
+    if (canControlRoom) {
+      playPlaylist(playlist.data);
+      return;
+    }
+
+    if (canQueueRoom) {
+      const slots = Math.max(0, ROOM_MAX_QUEUE - activeRoom.queue.length);
+      if (slots === 0) {
+        setRoomNotice(`The room queue is full (${ROOM_MAX_QUEUE} videos max).`);
+        return;
+      }
+      const toAdd = playlist.data.items.slice(0, slots);
+      let added = 0;
+      for (const item of toAdd) {
+        if (roomSession.sendQueueAdd(toVideo(item))) added += 1;
+      }
+      if (added > 0) {
+        setRoomNotice(
+          `Added ${added} ${added === 1 ? "video" : "videos"} to the room queue.`,
+        );
+      }
+      return;
+    }
+
+    setRoomNotice("Sign in or leave the room to play from playlists.");
+  }
+
+  function handlePlayItem(item: PlaylistDetail["items"][number]) {
+    if (!playlist.data) return;
+    setRoomNotice(null);
+
+    if (!activeRoom) {
+      playPlaylist(playlist.data, item.videoId);
+      return;
+    }
+
+    if (roomSession.status !== "connected") {
+      setRoomNotice("Still connecting to the room. Try again in a moment.");
+      return;
+    }
+
+    if (canControlRoom) {
+      playPlaylist(playlist.data, item.videoId);
+      return;
+    }
+
+    if (canQueueRoom) {
+      handleQueueSingle(item);
+      setRoomNotice(
+        `Only the host can switch playback. Added “${item.title}” to the room queue.`,
+      );
+      return;
+    }
+
+    setRoomNotice("Sign in or leave the room to play videos.");
+  }
+
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <div
@@ -427,10 +523,19 @@ function PlaylistPage() {
                   <Button
                     size="sm"
                     variant="primary"
-                    onClick={() => playPlaylist(playlist.data)}
+                    onClick={handlePlayAll}
                   >
-                    <Play size={13} weight="fill" aria-hidden />
-                    Play all
+                    {activeRoom && !canControlRoom && canQueueRoom ? (
+                      <>
+                        <Plus size={14} weight="bold" aria-hidden />
+                        Queue all
+                      </>
+                    ) : (
+                      <>
+                        <Play size={13} weight="fill" aria-hidden />
+                        {activeRoom ? "Play in room" : "Play all"}
+                      </>
+                    )}
                   </Button>
                 )}
 
@@ -521,6 +626,12 @@ function PlaylistPage() {
                 )}
               </div>
             </div>
+          )}
+
+          {roomNotice && (
+            <p role="status" className="mt-2.5 text-[13px] text-secondary">
+              {roomNotice}
+            </p>
           )}
         </div>
       </div>
@@ -663,7 +774,7 @@ function PlaylistPage() {
 
                 <button
                   type="button"
-                  onClick={() => playPlaylist(playlist.data, item.videoId)}
+                  onClick={() => handlePlayItem(item)}
                   className="flex min-w-0 flex-1 cursor-pointer gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
                   {item.thumbnail ? (
@@ -687,6 +798,29 @@ function PlaylistPage() {
                     </p>
                   </div>
                 </button>
+
+                {canQueueRoom && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleQueueSingle(item)}
+                    aria-label={`Add ${item.title} to room queue`}
+                    className="shrink-0"
+                  >
+                    {queuedId === item.videoId ? (
+                      <>
+                        <Check size={14} weight="bold" aria-hidden />
+                        Queued
+                      </>
+                    ) : (
+                      <>
+                        <Plus size={14} weight="bold" aria-hidden />
+                        Queue
+                      </>
+                    )}
+                  </Button>
+                )}
 
                 {isOwner && (
                   <>
