@@ -260,7 +260,7 @@ export function SecuritySection({
               Passkeys
             </h2>
             <p className="mt-0.5 text-[13px] text-secondary">
-              Register multiple devices or security keys so you are never locked out.
+              Add devices or security keys.
             </p>
           </div>
           <Button
@@ -288,7 +288,7 @@ export function SecuritySection({
           </div>
         ) : passkeysQuery.data.length === 0 ? (
           <p className="mt-3 rounded-lg border border-subtle bg-canvas px-3 py-2.5 text-[13px] text-secondary">
-            No passkeys registered yet. Add one for faster, phishing-resistant sign-in.
+            No passkeys registered yet.
           </p>
         ) : (
           <ul className="mt-3 divide-y divide-subtle rounded-lg border border-subtle">
@@ -395,7 +395,7 @@ export function SecuritySection({
               Recovery codes
             </h2>
             <p className="mt-0.5 text-[13px] text-secondary">
-              Single-use offline codes for regaining access if you lose all passkeys.{" "}
+              Single-use codes if you lose your passkeys.{" "}
               {summary && (
                 <span className="font-semibold tabular-nums text-primary">
                   {summary.recoveryCodesRemaining} remaining.
@@ -417,8 +417,7 @@ export function SecuritySection({
         {freshCodes && (
           <div className="mt-3 rounded-lg border border-subtle bg-canvas p-3">
             <p className="text-[12px] text-secondary">
-              Previous recovery codes are now invalid. Save these codes once—they will not be shown
-              again.
+              Old codes are invalid. Save these now—shown once.
             </p>
             <div className="mt-2.5 grid grid-cols-2 gap-1.5 font-mono text-[13px] tabular-nums text-primary">
               {freshCodes.map((code) => (
@@ -465,8 +464,7 @@ export function SecuritySection({
       <section className="border-t border-subtle pt-6">
         <h2 className="text-sm font-semibold text-primary">Authenticator app (TOTP)</h2>
         <p className="mt-0.5 text-[13px] text-secondary">
-          Offline 6-digit codes (Aegis, Ente Auth, 1Password, Google Authenticator) for account
-          recovery and password sign-in protection.
+          6-digit codes for recovery and password sign-in.
         </p>
 
         {summaryQuery.isPending ? (
@@ -499,8 +497,7 @@ export function SecuritySection({
         ) : totpUri ? (
           <div className="mt-3 flex flex-col gap-3 rounded-lg border border-subtle bg-canvas p-4">
             <p className="text-[13px] text-secondary">
-              Scan this QR code with your authenticator app, then enter the 6-digit code to finish
-              setup.
+              Scan with your authenticator app, then enter the 6-digit code.
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <QrCode value={totpUri} label="Authenticator setup QR code" size={160} />
@@ -585,7 +582,7 @@ export function SecuritySection({
               Link another screen
             </h2>
             <p className="mt-0.5 text-[13px] text-secondary">
-              Approve a short code or QR code shown on a TV or secondary browser.
+              Approve a code from another screen.
             </p>
           </div>
           <Link
@@ -605,8 +602,8 @@ export function SecuritySection({
         </h2>
         <p className="mt-0.5 text-[13px] text-secondary">
           {summary?.hasPassword
-            ? "You have a username + password fallback configured."
-            : "Optional backup for environments where passkeys are unavailable."}
+            ? "Password fallback is set."
+            : "Optional backup when passkeys aren't available."}
         </p>
 
         <form onSubmit={handleSavePassword} className="mt-3 flex flex-col gap-2.5 sm:max-w-xs">

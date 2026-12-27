@@ -1,13 +1,11 @@
 import type { ReactNode } from "react";
 
 export function PageHeader({
-  eyebrow,
   title,
   subtitle,
   actions,
   className = "",
 }: {
-  eyebrow?: string;
   title: string;
   subtitle?: string;
   actions?: ReactNode;
@@ -18,10 +16,7 @@ export function PageHeader({
       className={`flex flex-wrap items-end justify-between gap-4 border-b border-subtle pb-4 ${className}`.trim()}
     >
       <div className="min-w-0">
-        {eyebrow && (
-          <p className="text-[11px] font-semibold text-muted">{eyebrow}</p>
-        )}
-        <h1 className="mt-1 truncate text-[24px] font-semibold leading-tight tracking-[-0.025em] text-primary sm:text-[28px]">
+        <h1 className="truncate text-[24px] font-semibold leading-tight tracking-[-0.025em] text-primary sm:text-[28px]">
           {title}
         </h1>
         {subtitle && <p className="mt-1 max-w-2xl text-[13px] text-secondary">{subtitle}</p>}

@@ -296,11 +296,8 @@ function SignIn() {
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
                 Welcome back
               </h1>
-              <p className="mt-1.5 text-sm text-secondary">
-                Sign in with your passkey—no email or password needed.
-              </p>
 
-              <div className="mt-6 flex flex-col gap-3">
+              <div className="mt-5 flex flex-col gap-3">
                 <Button
                   type="button"
                   variant="primary"
@@ -310,15 +307,15 @@ function SignIn() {
                   className="w-full"
                 >
                   <Fingerprint size={18} weight="bold" aria-hidden />
-                  {pending ? "Waiting for passkey…" : "Sign in with a passkey"}
+                  {pending ? "Waiting for passkey…" : "Sign in with passkey"}
                 </Button>
 
                 <Link
                   to="/link"
-                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-strong bg-surface px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 whitespace-nowrap rounded-[var(--radius-control)] border border-strong bg-surface px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
-                  <Monitor size={16} aria-hidden />
-                  Link from another device (QR / code)
+                  <Monitor size={16} className="shrink-0" aria-hidden />
+                  Link another device
                 </Link>
               </div>
 
@@ -329,7 +326,7 @@ function SignIn() {
                     type="text"
                     name="username"
                     autoComplete="username webauthn"
-                    placeholder="Choose saved passkey or type username"
+                    placeholder="Enter username"
                     required
                   />
                 </label>
@@ -360,7 +357,7 @@ function SignIn() {
                     className="inline-flex w-fit items-center gap-1.5 text-[13px] font-semibold text-secondary hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <Key size={14} aria-hidden />
-                    Use password fallback instead
+                    Use password
                   </button>
                 )}
 
@@ -397,11 +394,8 @@ function SignIn() {
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
                 Create an account
               </h1>
-              <p className="mt-1.5 text-sm text-secondary">
-                Pick a username and register a passkey on this device or your phone.
-              </p>
 
-              <form className="mt-6 flex flex-col gap-4" onSubmit={handleCreateAccount}>
+              <form className="mt-5 flex flex-col gap-4" onSubmit={handleCreateAccount}>
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
                   Display name
                   <Input type="text" name="name" autoComplete="name" maxLength={60} required />
@@ -454,9 +448,6 @@ function SignIn() {
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
                 Two-factor check
               </h1>
-              <p className="mt-1.5 text-sm text-secondary">
-                Enter a code from your authenticator app or a single-use backup code.
-              </p>
 
               <div role="tablist" className="mt-5 grid grid-cols-2 gap-1.5 rounded-lg bg-canvas p-1">
                 <button
@@ -549,8 +540,7 @@ function SignIn() {
                 </h1>
               </div>
               <p className="mt-1.5 text-sm text-secondary">
-                Save these now—they won&apos;t be shown again. Without them, losing your passkeys
-                means losing your account.
+                Shown once. Save them in case you lose your passkey.
               </p>
 
               <div className="mt-4 grid grid-cols-2 gap-2 rounded-lg border border-subtle bg-canvas p-3 font-mono text-[13px] tabular-nums text-primary">
@@ -585,7 +575,7 @@ function SignIn() {
                   onChange={(event) => setSavedConfirmed(event.target.checked)}
                   className="size-4 rounded border-strong accent-[var(--accent)]"
                 />
-                I saved these codes in a safe place
+                I saved these codes
               </label>
 
               <Button

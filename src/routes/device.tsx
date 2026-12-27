@@ -102,9 +102,6 @@ function DeviceApprove() {
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
                 Sign in to approve device
               </h1>
-              <p className="mt-1.5 text-sm text-secondary">
-                Sign in on this device first so you can link your other screen.
-              </p>
               <a
                 href={`/sign-in?redirect=${encodeURIComponent(redirectTarget)}`}
                 className="mt-5 inline-flex h-[var(--control-h-lg)] w-full items-center justify-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-[filter] duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
@@ -118,7 +115,7 @@ function DeviceApprove() {
                 Approve a device
               </h1>
               <p className="mt-1.5 text-sm text-secondary">
-                Enter the code shown on your TV or other screen to sign it in as{" "}
+                Enter the code from your other screen to sign in as{" "}
                 <span className="font-semibold text-primary">
                   @{session.user.displayUsername ?? session.user.username ?? session.user.name}
                 </span>
@@ -165,7 +162,7 @@ function DeviceApprove() {
                 </h1>
               </div>
               <p className="mt-2 text-sm text-secondary">
-                Confirm the code matches what is on your other screen before approving.
+                Make sure this code matches your other screen.
               </p>
 
               <div className="mt-4 rounded-lg border border-subtle bg-canvas px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.14em] tabular-nums text-primary">
@@ -208,7 +205,7 @@ function DeviceApprove() {
               <CheckCircle size={36} weight="fill" className="text-accent" aria-hidden />
               <h1 className="text-xl font-semibold text-primary">Device approved</h1>
               <p className="text-sm text-secondary">
-                Your other screen will finish signing in automatically.
+                Your other screen is signing in.
               </p>
               <Link
                 to="/"
@@ -221,7 +218,6 @@ function DeviceApprove() {
             <div role="status" className="flex flex-col items-center gap-2 py-4 text-center">
               <XCircle size={36} className="text-danger" aria-hidden />
               <h1 className="text-xl font-semibold text-primary">Request denied</h1>
-              <p className="text-sm text-secondary">No session was granted to that device.</p>
               <Link
                 to="/"
                 className="mt-3 inline-flex h-[var(--control-h-md)] items-center rounded-lg border border-strong px-4 text-sm font-semibold text-primary hover:bg-hover"

@@ -28,12 +28,11 @@ function LibraryPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
-        eyebrow="Personal collection"
         title="Library"
         subtitle={
           session
-            ? `${playlistList.length} playlist${playlistList.length === 1 ? "" : "s"}, likes, and watch history.`
-            : "Your playlists, likes, and watch history in one studio space."
+            ? `${playlistList.length} playlist${playlistList.length === 1 ? "" : "s"}`
+            : undefined
         }
         actions={
           session ? (
@@ -68,8 +67,7 @@ function LibraryPage() {
           >
             <h2 className="text-base font-semibold text-primary">Sign in to use your library</h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
-              Playlists, likes and watch history live in muse with your account. Browse and watch
-              without one.
+              Save playlists, likes, and watch history with your account.
             </p>
             <Link
               to="/sign-in"

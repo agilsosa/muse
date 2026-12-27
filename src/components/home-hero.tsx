@@ -213,12 +213,6 @@ export function HomeHero({
             {headline}
           </h1>
 
-          <p className="mt-2 line-clamp-2 max-w-lg text-[13px] leading-snug text-secondary sm:mt-4 sm:line-clamp-none sm:text-[15px] sm:leading-relaxed">
-            {spotlightVideo
-              ? `${isResumable ? "Up next from your history" : "Featured in your feed"}: ${spotlightVideo.title}`
-              : "Search, queue with friends, and shape every detail of your watch space."}
-          </p>
-
           <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-2.5">
             {spotlightVideo && (
               <button

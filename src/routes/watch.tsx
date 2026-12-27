@@ -165,7 +165,7 @@ function WatchPage() {
         <div className="max-w-sm text-center">
           <h1 className="text-2xl font-semibold tracking-tight">Nothing playing</h1>
           <p className="mt-2 text-sm text-secondary">
-            Pick a video from Home or Search to start watching.
+            Pick a video to start watching.
           </p>
           <div className="mt-4 flex justify-center gap-2">
             <Link

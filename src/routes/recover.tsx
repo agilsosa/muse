@@ -126,10 +126,6 @@ function RecoverAccount() {
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
                 Recover your account
               </h1>
-              <p className="mt-1.5 text-sm text-secondary">
-                Use a single-use recovery code or your offline authenticator app to register a
-                replacement passkey.
-              </p>
 
               <div role="tablist" className="mt-5 grid grid-cols-2 gap-1.5 rounded-lg bg-canvas p-1">
                 <button
@@ -180,7 +176,7 @@ function RecoverAccount() {
                 </label>
 
                 <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
-                  {method === "recovery_code" ? "Single-use recovery code" : "6-digit authenticator code"}
+                  {method === "recovery_code" ? "Recovery code" : "6-digit code"}
                   <Input
                     type="text"
                     name="code"
@@ -199,7 +195,7 @@ function RecoverAccount() {
                 )}
 
                 <Button type="submit" variant="primary" size="lg" disabled={pending} className="w-full">
-                  {pending ? "Verifying…" : "Verify & continue"}
+                  {pending ? "Verifying…" : "Verify"}
                 </Button>
               </form>
 
@@ -223,8 +219,7 @@ function RecoverAccount() {
                 </h1>
               </div>
               <p className="mt-1.5 text-sm text-secondary">
-                Your identity was verified for <span className="font-semibold text-primary">@{username}</span>.
-                Add a passkey on this device to restore access.
+                Verified <span className="font-semibold text-primary">@{username}</span>. Add a passkey on this device.
               </p>
 
               {error && (
@@ -242,7 +237,7 @@ function RecoverAccount() {
                 className="mt-5 w-full"
               >
                 <Fingerprint size={18} weight="bold" aria-hidden />
-                {pending ? "Waiting for passkey…" : "Register replacement passkey"}
+                {pending ? "Waiting for passkey…" : "Add passkey"}
               </Button>
             </>
           )}
@@ -256,11 +251,11 @@ function RecoverAccount() {
                 </h1>
               </div>
               <p className="mt-1.5 text-sm text-secondary">
-                Your new passkey is active. You have{" "}
+                Passkey active ·{" "}
                 <span className="font-semibold tabular-nums text-primary">
                   {remainingCodes ?? 0}
                 </span>{" "}
-                unused recovery codes left.
+                recovery codes left.
               </p>
 
               {newCodes && (

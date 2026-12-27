@@ -37,12 +37,11 @@ function LikedPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
-        eyebrow="Saved favorites"
         title="Liked videos"
         subtitle={
           session && items.length > 0
-            ? `${items.length} video${items.length === 1 ? "" : "s"} in your liked collection.`
-            : "Videos you hearted across Muse."
+            ? `${items.length} video${items.length === 1 ? "" : "s"}`
+            : undefined
         }
       />
 
@@ -53,9 +52,6 @@ function LikedPage() {
             style={{ borderRadius: "var(--radius-card)" }}
           >
             <h2 className="text-base font-semibold text-primary">Sign in to keep likes</h2>
-            <p className="mt-2 text-sm leading-6 text-secondary">
-              Likes live in muse with your account. Browse and watch without one.
-            </p>
             <Link
               to="/sign-in"
               className={buttonClassName({ variant: "primary", className: "mt-4" })}
@@ -94,7 +90,7 @@ function LikedPage() {
           <div className="max-w-[38ch] text-center">
             <h2 className="text-base font-semibold text-primary">No likes yet</h2>
             <p className="mt-2 text-sm text-secondary">
-              Use the heart while watching a video. Liked videos show up here.
+              Videos you like show up here.
             </p>
           </div>
         </div>

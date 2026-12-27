@@ -194,7 +194,7 @@ function LinkScreen() {
             Link this screen
           </h1>
           <p className="mt-1.5 text-sm text-secondary">
-            Scan the QR code on a device that is already signed in, or enter the code at{" "}
+            Scan the QR code or enter this code at{" "}
             <span className="font-semibold text-primary">/device</span>.
           </p>
 
@@ -214,12 +214,11 @@ function LinkScreen() {
               />
 
               <div className="text-center">
-                <p className="text-[12px] font-semibold text-secondary">Short code</p>
-                <p className="mt-1 font-mono text-3xl font-bold tracking-[0.14em] tabular-nums text-primary select-all">
+                <p className="font-mono text-3xl font-bold tracking-[0.14em] tabular-nums text-primary select-all">
                   {formatUserCode(pairing.userCode)}
                 </p>
                 <p className="mt-2 text-[12px] tabular-nums text-secondary">
-                  Waiting for approval · expires in {mins}:{secs}
+                  Expires in {mins}:{secs}
                 </p>
               </div>
             </div>
@@ -238,9 +237,9 @@ function LinkScreen() {
               <WarningCircle size={32} className="text-danger" aria-hidden />
               <p className="text-sm text-primary">
                 {status === "denied"
-                  ? "That link request was denied."
+                  ? "Link denied."
                   : status === "expired"
-                    ? "That code expired before it was approved."
+                    ? "Code expired."
                     : error ?? "Could not generate a pairing code."}
               </p>
               <Button type="button" variant="primary" size="md" onClick={startPairing}>

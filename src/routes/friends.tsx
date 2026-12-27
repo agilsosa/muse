@@ -165,12 +165,11 @@ function FriendsPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
-        eyebrow="Live presence"
         title="Friends"
         subtitle={
           data
             ? `${data.friends.filter((f) => f.online).length} online · ${data.friends.length} total`
-            : "See what friends are watching and launch watch rooms together."
+            : undefined
         }
       />
 
@@ -199,7 +198,7 @@ function FriendsPage() {
           >
             <h2 className="text-base font-semibold">Sign in to use friends</h2>
             <p className="mt-2 text-ink-soft">
-              Add friends by username, see what they are watching live, and start rooms together.
+              Add friends, see what they&apos;re watching, and start rooms together.
             </p>
             <Link
               to="/sign-in"

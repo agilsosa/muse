@@ -107,11 +107,10 @@ function SearchPage() {
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       {q && (
         <PageHeader
-          eyebrow="Search results"
           title={`“${q}”`}
           subtitle={
             videos.length > 0
-              ? `${videos.length} video${videos.length === 1 ? "" : "s"} loaded`
+              ? `${videos.length} video${videos.length === 1 ? "" : "s"}`
               : undefined
           }
         />

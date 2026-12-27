@@ -564,7 +564,7 @@ function PlaylistPage() {
 
         {playlist.data && playlist.data.items.length === 0 && (
           <p className="text-sm text-secondary">
-            This playlist is empty. Play a video, then save it from the watch page.
+            No videos in this playlist yet.
           </p>
         )}
 

@@ -197,12 +197,11 @@ function SubscriptionsPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
-        eyebrow="Chronological feed"
         title="Subscriptions"
         subtitle={
           session && subscribedList.length > 0
-            ? `${subscribedList.length} ${subscribedList.length === 1 ? "channel" : "channels"} followed`
-            : "Latest uploads from channels you follow, without algorithmic noise."
+            ? `${subscribedList.length} ${subscribedList.length === 1 ? "channel" : "channels"}`
+            : undefined
         }
         actions={
           session && subscribedList.length > 0 ? (
@@ -237,8 +236,7 @@ function SubscriptionsPage() {
               Sign in to follow channels
             </h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
-              Your subscriptions live in muse and give you a clean chronological feed of new
-              uploads from channels you follow.
+              Follow channels for a chronological feed of new uploads.
             </p>
             <Link
               to="/sign-in"
@@ -283,8 +281,7 @@ function SubscriptionsPage() {
           <div className="max-w-[40ch] rounded-xl border border-subtle bg-surface p-6">
             <h2 className="text-base font-semibold text-primary">No subscriptions yet</h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
-              Subscribe to any channel from a video, search result, or channel page to see their
-              latest uploads here in chronological order.
+              Subscribe to channels to see their latest uploads here.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link

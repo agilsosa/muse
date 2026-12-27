@@ -44,7 +44,7 @@ function AppearanceSection() {
         <div>
           <p className="text-[13px] font-semibold text-primary">Live Studio Customizer</p>
           <p className="text-[12px] text-secondary">
-            Presets, custom accent hex, sonar backdrop, card style, and home layout.
+            Presets, colors, backdrop, and home layout.
           </p>
         </div>
         <button
@@ -393,7 +393,7 @@ function ProfileSection({
         </form>
 
         <p className="mt-2 text-[13px] text-ink-soft">
-          Friends use your username to find and add you.
+          Used by friends to add you.
         </p>
 
         {usernameMessage && (
@@ -408,10 +408,6 @@ function ProfileSection({
           </p>
         )}
       </div>
-
-      <p className="text-[13px] text-ink-soft">
-        Your account uses passkeys and offline recovery—no email address is required.
-      </p>
     </section>
   );
 }
@@ -704,7 +700,7 @@ function SettingsBody({
         <div className="max-w-[38ch]">
           <h2 className="text-base font-semibold">Settings need an account</h2>
           <p className="mt-2 text-ink-soft">
-            Sign in to change your profile, the theme and your sessions.
+            Sign in to manage your account and settings.
           </p>
           <Link
             to="/sign-in"

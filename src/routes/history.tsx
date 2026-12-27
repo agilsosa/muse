@@ -61,9 +61,7 @@ function HistoryPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
-        eyebrow="Watch log"
         title="History"
-        subtitle="Pick up any video where you stopped."
         actions={
           session && items.length > 0 ? (
             <AlertDialog.Root
@@ -118,9 +116,6 @@ function HistoryPage() {
             style={{ borderRadius: "var(--radius-card)" }}
           >
             <h2 className="text-base font-semibold text-primary">Sign in to keep history</h2>
-            <p className="mt-2 text-sm leading-6 text-secondary">
-              History lives in muse with your account. Browse and watch without one.
-            </p>
             <Link
               to="/sign-in"
               className={buttonClassName({ variant: "primary", className: "mt-4" })}
@@ -159,7 +154,7 @@ function HistoryPage() {
           <div className="max-w-[38ch] text-center">
             <h2 className="text-base font-semibold text-primary">No watch history yet</h2>
             <p className="mt-2 text-sm text-secondary">
-              Videos you watch show up here, so you can pick up where you stopped.
+              Videos you watch show up here.
             </p>
           </div>
         </div>
