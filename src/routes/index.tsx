@@ -14,9 +14,9 @@ import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
 import { historyToVideo, latestHistoryQuery } from "../lib/history";
 import { usePlayerSession } from "../lib/player-session";
 import {
+  gridColumnsByDensity,
   usePreferences,
   type CardStyle,
-  type GridDensity,
   type HomeSectionId,
 } from "../lib/preferences";
 import { readRecentSearches } from "../lib/recent-searches";
@@ -40,12 +40,6 @@ function clock(seconds: number) {
     ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
     : `${minutes}:${String(rest).padStart(2, "0")}`;
 }
-
-const gridColumnsByDensity: Record<GridDensity, string> = {
-  spacious: "grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3",
-  balanced: "grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
-  dense: "grid-cols-1 gap-x-3.5 gap-y-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
-};
 
 function RecommendationCard({
   video,

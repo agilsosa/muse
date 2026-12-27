@@ -87,6 +87,12 @@ export type GlowIntensity = (typeof glowIntensities)[number]["id"];
 export type RadiusStyle = (typeof radiusStyles)[number]["id"];
 export type CardStyle = (typeof cardStyles)[number]["id"];
 export type GridDensity = (typeof gridDensities)[number]["id"];
+
+export const gridColumnsByDensity: Record<GridDensity, string> = {
+  spacious: "grid-cols-1 gap-x-5 gap-y-7 sm:grid-cols-2 lg:grid-cols-3",
+  balanced: "grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+  dense: "grid-cols-1 gap-x-3.5 gap-y-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
+};
 export type HeroStyle = (typeof heroStyles)[number]["id"];
 export type HomeSectionId = (typeof homeSectionIds)[number];
 

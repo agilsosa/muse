@@ -15,7 +15,7 @@ import { PageHeader } from "../components/page-header";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { usePlayerSession } from "../lib/player-session";
-import { usePreferences, type CardStyle } from "../lib/preferences";
+import { gridColumnsByDensity, usePreferences, type CardStyle } from "../lib/preferences";
 import { useRoomSession } from "../lib/room-session";
 import { useSession } from "../lib/session";
 import {
@@ -142,6 +142,7 @@ function FeedCard({ video, cardStyle }: { video: FeedVideo; cardStyle: CardStyle
 function SubscriptionsPage() {
   const { data: session } = useSession();
   const { preferences } = usePreferences();
+  const gridClass = gridColumnsByDensity[preferences.gridDensity];
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
 
@@ -255,7 +256,7 @@ function SubscriptionsPage() {
               <Skeleton key={idx} className="h-8 w-28 rounded-lg" />
             ))}
           </div>
-          <ul className="mt-6 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className={`mt-6 grid ${gridClass}`}>
             {Array.from({ length: 8 }).map((_, idx) => (
               <li key={idx}>
                 <Skeleton className="aspect-video w-full rounded-xl" />
@@ -377,7 +378,7 @@ function SubscriptionsPage() {
             {feed.isPending && (
               <ul
                 aria-label="Loading subscription feed"
-                className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                className={`grid ${gridClass}`}
               >
                 {Array.from({ length: 12 }).map((_, idx) => (
                   <li key={idx}>
@@ -419,7 +420,7 @@ function SubscriptionsPage() {
 
             {videos.length > 0 && (
               <>
-                <ul className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <ul className={`grid ${gridClass}`}>
                   {videos.map((video) => (
                     <FeedCard key={video.id} video={video} cardStyle={preferences.cardStyle} />
                   ))}
