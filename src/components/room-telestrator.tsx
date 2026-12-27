@@ -239,7 +239,9 @@ export function RoomTelestratorOverlay() {
   }
 
   function handlePointerDown(event: ReactPointerEvent<HTMLCanvasElement>) {
-    if (!interactive || event.button !== 0) return;
+    if (!interactive || !event.isPrimary) return;
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     const start = normalizedPoint(event);
     draftRef.current = {
@@ -254,7 +256,8 @@ export function RoomTelestratorOverlay() {
 
   function handlePointerMove(event: ReactPointerEvent<HTMLCanvasElement>) {
     const draft = draftRef.current;
-    if (!draft) return;
+    if (!draft || !event.isPrimary) return;
+    event.preventDefault();
     const next = normalizedPoint(event);
 
     if (draft.tool === "pen") {
@@ -298,7 +301,9 @@ export function RoomTelestratorOverlay() {
   return (
     <div
       aria-label="Paused frame telestrator overlay"
-      className="pointer-events-none absolute inset-x-0 top-0 bottom-[56px] z-10"
+      className={`pointer-events-none absolute inset-0 z-10 select-none ${
+        interactive ? "touch-none" : ""
+      }`}
     >
       <canvas
         ref={canvasRef}
@@ -306,7 +311,7 @@ export function RoomTelestratorOverlay() {
         onPointerMove={handlePointerMove}
         onPointerUp={finishStroke}
         onPointerCancel={finishStroke}
-        className={`size-full ${
+        className={`size-full select-none ${
           interactive ? "pointer-events-auto cursor-crosshair touch-none" : "pointer-events-none"
         }`}
       />
@@ -430,11 +435,11 @@ export function RoomTelestratorBar({
     <div
       role="toolbar"
       aria-label="Telestrator drawing tools"
-      className={`flex flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-subtle px-2 py-1 ${
+      className={`flex max-w-full items-center gap-1.5 overflow-x-auto rounded-[var(--radius-control)] border border-subtle px-2 py-1 ${
         floating ? "bg-elevated/95 shadow-[var(--shadow-float)]" : "bg-surface"
       }`}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex shrink-0 items-center gap-1.5">
         {/* Active Drawing indicator + Done button */}
         <button
           type="button"
@@ -521,7 +526,7 @@ export function RoomTelestratorBar({
       </div>
 
       {/* Actions */}
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
         <IconButton
           size="sm"
           variant="ghost"

@@ -6,6 +6,7 @@ import { InviteFriendPopover } from "../components/invite-friend-popover";
 import { LikeButton } from "../components/like-button";
 import { PlayerSlot } from "../components/player-slot";
 import { RoomPanel } from "../components/room-panel";
+import { RoomTelestratorBar } from "../components/room-telestrator";
 import { SaveToPlaylist } from "../components/save-to-playlist";
 import { StageControls } from "../components/stage-controls";
 import { Badge, Button } from "../components/ui";
@@ -261,6 +262,9 @@ function RoomPage() {
           </div>
 
           <div className="shrink-0">
+            <div className="px-4 pt-2 wide:hidden">
+              <RoomTelestratorBar />
+            </div>
             <StageControls />
           </div>
 
