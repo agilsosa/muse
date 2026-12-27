@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
+import { and, asc, eq, gt, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono, type Context } from "hono";
 import { createAuth } from "./auth";
@@ -611,7 +611,6 @@ friends.post("/room-requests/:id/accept", async (c) => {
   const meId = session.user.id;
   const requestId = parsedId.data;
   const nowMs = Date.now();
-  const now = new Date(nowMs);
   const freshCutoff = new Date(nowMs - FRIEND_PRESENCE_FRESH_MS);
 
   const [row] = await db

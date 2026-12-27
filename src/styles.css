@@ -95,14 +95,6 @@
   --tone-mist: #6d8db5;
   --tone-plum: #9a7aad;
 
-  /* Transition aliases */
-  --panel: var(--bg-canvas);
-  --ink: var(--text-primary);
-  --ink-soft: var(--text-secondary);
-  --line: var(--border-subtle);
-  --frame: var(--accent-subtle);
-  --frame-active: var(--bg-active);
-
   /* Radii */
   --radius-sm: 6px;
   --radius-md: 8px;
