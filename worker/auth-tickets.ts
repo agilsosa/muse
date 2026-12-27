@@ -1,5 +1,5 @@
 import { APIError } from "better-auth/api";
-import { and, eq, gt, isNull } from "drizzle-orm";
+import { and, count, eq, gt, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import * as schema from "./db/schema";
 
@@ -217,6 +217,76 @@ export async function resolveEnrollmentTicketUser(
   };
 }
 
+/**
+ * Delete a user row ONLY if it is a provably orphaned passkey-first signup
+ * (placeholder email, 0 passkeys, 0 password/OAuth accounts, 0 sessions).
+ * Returns true if an orphaned row was removed.
+ */
+export async function reclaimOrphanedSignupUser(
+  db: DrizzleD1Database<typeof schema>,
+  lookup: { userId?: string; username?: string },
+): Promise<boolean> {
+  const condition = lookup.userId
+    ? eq(schema.user.id, lookup.userId)
+    : lookup.username
+      ? eq(schema.user.username, lookup.username.toLowerCase())
+      : null;
+  if (!condition) return false;
+
+  const [candidate] = await db
+    .select({ id: schema.user.id, email: schema.user.email })
+    .from(schema.user)
+    .where(condition)
+    .limit(1);
+
+  if (!candidate || !candidate.email.endsWith("@local.muse.invalid")) {
+    return false;
+  }
+
+  const [[passkeyCount], [accountCount], [sessionCount]] = await Promise.all([
+    db.select({ total: count() }).from(schema.passkey).where(eq(schema.passkey.userId, candidate.id)),
+    db.select({ total: count() }).from(schema.account).where(eq(schema.account.userId, candidate.id)),
+    db.select({ total: count() }).from(schema.session).where(eq(schema.session.userId, candidate.id)),
+  ]);
+
+  if (
+    (passkeyCount?.total ?? 0) > 0 ||
+    (accountCount?.total ?? 0) > 0 ||
+    (sessionCount?.total ?? 0) > 0
+  ) {
+    return false;
+  }
+
+  await db.delete(schema.user).where(eq(schema.user.id, candidate.id));
+  return true;
+}
+
+export async function cancelPendingSignupTicket(
+  db: DrizzleD1Database<typeof schema>,
+  cookieHeader: string | null | undefined,
+): Promise<void> {
+  const rawToken = readCookie(cookieHeader, ENROLLMENT_COOKIE_NAME);
+  if (!rawToken) return;
+
+  const ticketId = await sha256Hex(rawToken);
+  const signupIdentifier = `${SIGNUP_VERIFICATION_PREFIX}${ticketId}`;
+  const [signupRow] = await db
+    .select()
+    .from(schema.verification)
+    .where(eq(schema.verification.identifier, signupIdentifier))
+    .limit(1);
+
+  if (signupRow) {
+    try {
+      const payload = JSON.parse(signupRow.value) as PendingSignupPayload;
+      await reclaimOrphanedSignupUser(db, { userId: payload.userId });
+    } catch {
+      // Ignore malformed ticket payload.
+    }
+    await db.delete(schema.verification).where(eq(schema.verification.id, signupRow.id));
+  }
+}
+
 export async function finalizeEnrollmentAfterVerification(
   db: DrizzleD1Database<typeof schema>,
   cookieHeader: string | null | undefined,
@@ -249,8 +319,11 @@ export async function finalizeEnrollmentAfterVerification(
       .limit(1);
 
     if (taken) {
-      await db.delete(schema.verification).where(eq(schema.verification.id, signupRow.id));
-      throw new APIError("CONFLICT", { message: "That username is taken." });
+      const reclaimed = await reclaimOrphanedSignupUser(db, { userId: taken.id });
+      if (!reclaimed) {
+        await db.delete(schema.verification).where(eq(schema.verification.id, signupRow.id));
+        throw new APIError("CONFLICT", { message: "That username is taken." });
+      }
     }
 
     await db.insert(schema.user).values({

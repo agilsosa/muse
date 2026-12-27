@@ -58,6 +58,10 @@ export function beginPasskeySignup(input: { name: string; username: string }) {
   );
 }
 
+export function cancelPasskeySignup() {
+  return postJson<{ ok: true }>("/api/auth-recovery/signup/cancel");
+}
+
 export function regenerateRecoveryCodes() {
   return postJson<{ codes: string[] }>("/api/auth-recovery/codes/regenerate");
 }

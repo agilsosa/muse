@@ -16,6 +16,7 @@ import { usePreferences } from "../lib/preferences";
 import {
   authClient,
   beginPasskeySignup,
+  cancelPasskeySignup,
   defaultPasskeyName,
   downloadRecoveryCodes,
   mapUsernameError,
@@ -157,11 +158,18 @@ function SignIn() {
       });
 
       if (added?.error) {
-        const errCode = "code" in added.error ? added.error.code : undefined;
+        await cancelPasskeySignup().catch(() => {});
+        const errCode = "code" in added.error ? String(added.error.code ?? "") : "";
+        const errMsg = added.error.message ?? "";
+        const alreadyRegistered =
+          errCode === "ERROR_AUTHENTICATOR_PREVIOUSLY_REGISTERED" ||
+          /previously|already registered|invalidstateerror/i.test(`${errCode} ${errMsg}`);
+
         setError(
-          mapUsernameError(added.error.message, errCode) ??
-            added.error.message ??
-            "Passkey registration was cancelled or failed. Try again.",
+          alreadyRegistered
+            ? "A passkey on this device was already registered. Try signing in with your passkey, or remove the unused passkey from your device's password manager and try again."
+            : (mapUsernameError(errMsg, errCode) ??
+                (errMsg || "Passkey registration was cancelled or failed. Try again.")),
         );
         return;
       }
@@ -179,11 +187,17 @@ function SignIn() {
 
       await queryClient.invalidateQueries({ queryKey: ["session"] });
 
-      const { codes } = await regenerateRecoveryCodes();
-      setCreatedUsername(username);
-      setRecoveryCodes(codes);
-      setMode("recovery-codes");
+      try {
+        const { codes } = await regenerateRecoveryCodes();
+        setCreatedUsername(username);
+        setRecoveryCodes(codes);
+        setMode("recovery-codes");
+      } catch {
+        // Account & passkey succeeded; don't trap the user on the create form if recovery code generation blipped.
+        await finishSignIn();
+      }
     } catch (cause) {
+      await cancelPasskeySignup().catch(() => {});
       setError(cause instanceof Error ? cause.message : "Could not create account.");
     } finally {
       setPending(false);

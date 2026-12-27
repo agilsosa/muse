@@ -6,11 +6,14 @@ import { z } from "zod";
 import { createAuth, isLocalUrl, usernamePattern } from "./auth";
 import {
   buildEnrollmentCookie,
+  cancelPendingSignupTicket,
+  clearEnrollmentCookie,
   generateRecoveryCodes,
   hmacSha256Hex,
   issueEnrollmentTicket,
   issuePendingSignupTicket,
   normalizeRecoveryCode,
+  reclaimOrphanedSignupUser,
   verifyTotpCode,
 } from "./auth-tickets";
 import * as schema from "./db/schema";
@@ -129,7 +132,7 @@ authRecovery.post("/signup/begin", async (c) => {
   const { name, username: displayUsername } = parsed.data;
   const canonicalUsername = displayUsername.toLowerCase();
 
-  // Check if username is already taken
+  // Check if username is already taken (reclaiming any orphaned incomplete passkey signup)
   const [existing] = await db
     .select({ id: schema.user.id })
     .from(schema.user)
@@ -137,7 +140,10 @@ authRecovery.post("/signup/begin", async (c) => {
     .limit(1);
 
   if (existing) {
-    return c.json({ error: "That username is taken." }, 409);
+    const reclaimed = await reclaimOrphanedSignupUser(db, { userId: existing.id });
+    if (!reclaimed) {
+      return c.json({ error: "That username is taken." }, 409);
+    }
   }
 
   const userId = crypto.randomUUID();
@@ -150,6 +156,19 @@ authRecovery.post("/signup/begin", async (c) => {
   c.header("Set-Cookie", buildEnrollmentCookie(ticketToken, 300, secure));
 
   return c.json({ ok: true, userId, username: displayUsername });
+});
+
+/**
+ * Passkey-first signup abort/cleanup:
+ * Deletes any pending signup ticket and cleans up any orphaned user row if
+ * WebAuthn registration was cancelled or failed.
+ */
+authRecovery.post("/signup/cancel", async (c) => {
+  const db = drizzle(c.env.DB, { schema });
+  await cancelPendingSignupTicket(db, c.req.header("cookie"));
+  const secure = !isLocalUrl(c.env.BETTER_AUTH_URL);
+  c.header("Set-Cookie", clearEnrollmentCookie(secure));
+  return c.json({ ok: true });
 });
 
 /**
