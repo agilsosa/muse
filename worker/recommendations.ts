@@ -1,9 +1,9 @@
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
-import { likedVideo, recentSearch, watchHistory } from "./db/schema";
+import { likedVideo, recentSearch, recommendationReset, watchHistory } from "./db/schema";
 import { searchPage, type SearchOptions } from "./youtube/search";
 import type { SearchFilters, Video } from "./youtube/types";
 import { getVideoDetail } from "./youtube/video";
@@ -86,6 +86,25 @@ function interleave(buckets: Video[][], exclude: Set<string>, limit: number): Vi
 
 export const home = new Hono<{ Bindings: Env }>();
 
+home.post("/recommendations/reset", async (c) => {
+  const session = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
+  if (!session?.user) {
+    return c.json({ error: "Sign in to reset recommendations." }, 401);
+  }
+
+  const db = drizzle(c.env.DB);
+  const resetAt = new Date();
+  await db
+    .insert(recommendationReset)
+    .values({ userId: session.user.id, resetAt })
+    .onConflictDoUpdate({
+      target: recommendationReset.userId,
+      set: { resetAt },
+    });
+
+  return c.json({ ok: true, resetAt: resetAt.getTime() });
+});
+
 home.get("/recommendations", async (c) => {
   const parsed = querySchema.safeParse({
     topic: c.req.query("topic") || undefined,
@@ -137,23 +156,42 @@ home.get("/recommendations", async (c) => {
       const db = drizzle(c.env.DB);
       const userId = session.user.id;
 
+      const [resetRow] = await db
+        .select({ resetAt: recommendationReset.resetAt })
+        .from(recommendationReset)
+        .where(eq(recommendationReset.userId, userId))
+        .limit(1);
+      const resetAt = resetRow?.resetAt ?? null;
+
       const [historyRows, likedRows, searchRows] = await Promise.all([
         db
           .select({ videoId: watchHistory.videoId })
           .from(watchHistory)
-          .where(eq(watchHistory.userId, userId))
+          .where(
+            resetAt
+              ? and(eq(watchHistory.userId, userId), gt(watchHistory.updatedAt, resetAt))
+              : eq(watchHistory.userId, userId),
+          )
           .orderBy(desc(watchHistory.updatedAt))
           .limit(12),
         db
           .select({ videoId: likedVideo.videoId })
           .from(likedVideo)
-          .where(eq(likedVideo.userId, userId))
+          .where(
+            resetAt
+              ? and(eq(likedVideo.userId, userId), gt(likedVideo.createdAt, resetAt))
+              : eq(likedVideo.userId, userId),
+          )
           .orderBy(desc(likedVideo.createdAt))
           .limit(12),
         db
           .select({ term: recentSearch.term })
           .from(recentSearch)
-          .where(eq(recentSearch.userId, userId))
+          .where(
+            resetAt
+              ? and(eq(recentSearch.userId, userId), gt(recentSearch.searchedAt, resetAt))
+              : eq(recentSearch.userId, userId),
+          )
           .orderBy(desc(recentSearch.searchedAt))
           .limit(6),
       ]);

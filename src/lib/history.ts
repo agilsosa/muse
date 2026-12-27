@@ -1,6 +1,7 @@
 import { infiniteQueryOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
 import { request } from "./api";
 import type { Video } from "./search";
+import { clearWatchProgress } from "./watch-progress";
 
 export type HistoryItem = {
   videoId: string;
@@ -83,5 +84,9 @@ export async function deleteHistoryItem(videoId: string, queryClient?: QueryClie
 
 export async function clearHistory(queryClient?: QueryClient): Promise<void> {
   await request("/history", { method: "DELETE" });
-  await queryClient?.invalidateQueries({ queryKey: ["history"] });
+  clearWatchProgress();
+  await Promise.all([
+    queryClient?.invalidateQueries({ queryKey: ["history"] }),
+    queryClient?.invalidateQueries({ queryKey: ["home-recommendations"] }),
+  ]);
 }

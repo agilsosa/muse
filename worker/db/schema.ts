@@ -217,3 +217,10 @@ export const youtubeCache = sqliteTable(
   },
   (table) => [index("youtube_cache_expiresAt_idx").on(table.expiresAt)],
 );
+
+export const recommendationReset = sqliteTable("recommendation_reset", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  resetAt: integer("reset_at", { mode: "timestamp_ms" }).notNull(),
+});

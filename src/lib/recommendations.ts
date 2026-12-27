@@ -1,4 +1,4 @@
-import { infiniteQueryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
 import type {
   RecommendationsResponse,
   RecommendationTopic,
@@ -48,4 +48,11 @@ export function recommendationsInfiniteQuery({
     staleTime: 5 * 60_000,
     retry: 1,
   });
+}
+
+export async function resetRecommendations(queryClient?: QueryClient): Promise<void> {
+  await request<{ ok: true; resetAt: number }>("/home/recommendations/reset", {
+    method: "POST",
+  });
+  await queryClient?.invalidateQueries({ queryKey: ["home-recommendations"] });
 }

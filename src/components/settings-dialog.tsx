@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { authClient, mapUsernameError } from "../lib/auth";
+import { clearHistory } from "../lib/history";
 import {
   accents,
   colorModes,
@@ -13,6 +14,7 @@ import {
   surfaces,
   usePreferences,
 } from "../lib/preferences";
+import { resetRecommendations } from "../lib/recommendations";
 import { useSession } from "../lib/session";
 import { PixelAvatarEditor } from "./pixel-avatar-editor";
 import { SecuritySection } from "./security-settings";
@@ -580,6 +582,159 @@ function SessionsSection({ currentToken, userId }: { currentToken: string; userI
   );
 }
 
+function ActivitySection() {
+  const queryClient = useQueryClient();
+  const [confirmHistory, setConfirmHistory] = useState(false);
+  const [confirmRecs, setConfirmRecs] = useState(false);
+  const [busy, setBusy] = useState<"history" | "recs" | null>(null);
+  const [historyMessage, setHistoryMessage] = useState<string | null>(null);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [recsMessage, setRecsMessage] = useState<string | null>(null);
+  const [recsError, setRecsError] = useState<string | null>(null);
+
+  async function handleClearHistory() {
+    setBusy("history");
+    setHistoryError(null);
+    setHistoryMessage(null);
+    try {
+      await clearHistory(queryClient);
+      setConfirmHistory(false);
+      setHistoryMessage("Watch history cleared.");
+    } catch (cause) {
+      setHistoryError(
+        cause instanceof Error ? cause.message : "Could not clear watch history.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleResetRecommendations() {
+    setBusy("recs");
+    setRecsError(null);
+    setRecsMessage(null);
+    try {
+      await resetRecommendations(queryClient);
+      setConfirmRecs(false);
+      setRecsMessage("Recommendations reset.");
+    } catch (cause) {
+      setRecsError(
+        cause instanceof Error ? cause.message : "Could not reset recommendations.",
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <section>
+        <h2 className="text-[12px] font-semibold text-ink-soft">Watch history</h2>
+        <p className="mt-1.5 text-[13px] text-ink-soft">
+          Clears your watch history and saved resume positions.
+        </p>
+
+        {!confirmHistory ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => {
+              setConfirmHistory(true);
+              setHistoryMessage(null);
+              setHistoryError(null);
+            }}
+            className="mt-3 h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            Reset watch history
+          </button>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleClearHistory}
+              className="h-9 rounded-lg bg-danger px-4 text-sm font-semibold text-panel transition-[filter] duration-150 hover:brightness-110 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-danger"
+            >
+              {busy === "history" ? "Clearing…" : "Confirm clear history"}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => setConfirmHistory(false)}
+              className="h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {historyMessage && (
+          <p role="status" className="mt-2 text-[13px] text-ink-soft">
+            {historyMessage}
+          </p>
+        )}
+        {historyError && (
+          <p role="alert" className="mt-2 text-[13px] text-danger">
+            {historyError}
+          </p>
+        )}
+      </section>
+
+      <section className="border-t border-subtle pt-6">
+        <h2 className="text-[12px] font-semibold text-ink-soft">Recommendations</h2>
+        <p className="mt-1.5 text-[13px] text-ink-soft">
+          Starts your For you feed from scratch without deleting your likes or playlists.
+        </p>
+
+        {!confirmRecs ? (
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => {
+              setConfirmRecs(true);
+              setRecsMessage(null);
+              setRecsError(null);
+            }}
+            className="mt-3 h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+          >
+            Reset recommendations
+          </button>
+        ) : (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={handleResetRecommendations}
+              className="h-9 rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {busy === "recs" ? "Resetting…" : "Confirm reset"}
+            </button>
+            <button
+              type="button"
+              disabled={busy !== null}
+              onClick={() => setConfirmRecs(false)}
+              className="h-9 rounded-lg border border-line px-4 text-sm font-semibold transition-colors duration-150 hover:bg-ink/5 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+            >
+              Cancel
+            </button>
+          </div>
+        )}
+
+        {recsMessage && (
+          <p role="status" className="mt-2 text-[13px] text-ink-soft">
+            {recsMessage}
+          </p>
+        )}
+        {recsError && (
+          <p role="alert" className="mt-2 text-[13px] text-danger">
+            {recsError}
+          </p>
+        )}
+      </section>
+    </div>
+  );
+}
+
 function DeleteSection({ confirmLabel, onDeleted }: { confirmLabel: string; onDeleted: () => void }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
@@ -755,13 +910,18 @@ function SettingsBody({
           <SessionsSection currentToken={session.session.token} userId={session.user.id} />
         </Tabs.Panel>
         <Tabs.Panel value="account">
-          <DeleteSection
-            confirmLabel={session.user.displayUsername ?? session.user.username ?? session.user.name}
-            onDeleted={() => {
-              onClose();
-              navigate({ to: "/sign-in" });
-            }}
-          />
+          <div className="flex flex-col gap-6">
+            <ActivitySection />
+            <div className="border-t border-subtle pt-6">
+              <DeleteSection
+                confirmLabel={session.user.displayUsername ?? session.user.username ?? session.user.name}
+                onDeleted={() => {
+                  onClose();
+                  navigate({ to: "/sign-in" });
+                }}
+              />
+            </div>
+          </div>
         </Tabs.Panel>
       </div>
     </Tabs.Root>
