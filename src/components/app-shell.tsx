@@ -631,7 +631,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </nav>
 
           {!collapsed && (
-            <div className="relative z-10 mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-subtle pt-5">
+            <div className="no-scrollbar relative z-10 mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-subtle pt-5 pb-4">
               <div>
                 <h2 className="px-3 text-[11px] font-semibold text-muted">Playlists</h2>
 
@@ -656,7 +656,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 )}
 
                 {session && playlists.data && playlists.data.length > 0 && (
-                  <ul className="mt-2 flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                  <ul className="mt-2 flex flex-col gap-0.5">
                     {playlists.data.map((item) => (
                       <li key={item.id}>
                         <Link
@@ -691,7 +691,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       All
                     </Link>
                   </div>
-                  <ul className="mt-2 flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                  <ul className="mt-2 flex flex-col gap-0.5">
                     {subscriptions.data.subscriptions.slice(0, 12).map((channel) => (
                       <li key={channel.channelId}>
                         <Link
