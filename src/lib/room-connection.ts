@@ -41,6 +41,8 @@ export function useRoomConnection(roomId: string | null) {
   const [attemptKey, setAttemptKey] = useState(0);
   const socketRef = useRef<WebSocket | null>(null);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clockOffsetMsRef = useRef(0);
+  const lastPlaybackActorIdRef = useRef<string | null>(null);
 
   function showNotice(message: string) {
     setNotice(message);
@@ -98,6 +100,10 @@ export function useRoomConnection(roomId: string | null) {
 
         if (message.type === "snapshot") {
           attempts = 0;
+          if (typeof message.serverTime === "number" && Number.isFinite(message.serverTime)) {
+            clockOffsetMsRef.current = message.serverTime - Date.now();
+          }
+          lastPlaybackActorIdRef.current = null;
           queryClient.setQueryData<RoomSnapshot | null>(key, message.room);
           setStatus("connected");
           setError(null);
@@ -120,6 +126,10 @@ export function useRoomConnection(roomId: string | null) {
         }
 
         if (message.type === "playback") {
+          if (typeof message.serverTime === "number" && Number.isFinite(message.serverTime)) {
+            clockOffsetMsRef.current = message.serverTime - Date.now();
+          }
+          lastPlaybackActorIdRef.current = message.actorId ?? null;
           updateRoom((current) =>
             current ? { ...current, playback: message.playback } : current,
           );
@@ -288,11 +298,17 @@ export function useRoomConnection(roomId: string | null) {
     setAttemptKey((key) => key + 1);
   }
 
+  function getServerNow() {
+    return Date.now() + clockOffsetMsRef.current;
+  }
+
   return {
     status,
     room,
     error,
     notice,
+    getServerNow,
+    lastPlaybackActorIdRef,
     sendChat,
     sendPlayback,
     sendQueueAdd,

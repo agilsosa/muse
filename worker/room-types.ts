@@ -107,7 +107,7 @@ export type RoomSnapshot = {
 };
 
 export type RoomServerMessage =
-  | { type: "snapshot"; room: RoomSnapshot }
+  | { type: "snapshot"; room: RoomSnapshot; serverTime?: number }
   | {
       type: "state";
       hostId: string;
@@ -115,7 +115,7 @@ export type RoomServerMessage =
       participants: RoomParticipant[];
       you: RoomYou;
     }
-  | { type: "playback"; playback: RoomPlayback }
+  | { type: "playback"; playback: RoomPlayback; actorId?: string; serverTime?: number }
   | { type: "queue"; queue: RoomQueueItem[] }
   | { type: "chat"; message: RoomChatMessage }
   | { type: "draw-stroke"; stroke: RoomDrawingStroke }

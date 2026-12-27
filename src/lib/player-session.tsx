@@ -68,7 +68,11 @@ function usePlayerSessionValue() {
 
   // Once connected to a room, clear solo queue so leaving the room doesn't resume an old solo video.
   useEffect(() => {
-    if (!inRoom) return;
+    if (!inRoom) {
+      lastSyncedVideoIdRef.current = null;
+      videoSettledRef.current = false;
+      return;
+    }
     setSoloVideo(null);
     setQueue(null);
     setIndex(0);
@@ -104,6 +108,8 @@ function usePlayerSessionValue() {
   const inRoomRef = useRef(inRoom);
   inRoomRef.current = inRoom;
   const suppressSyncUntilRef = useRef(0);
+  const lastSyncedVideoIdRef = useRef<string | null>(null);
+  const videoSettledRef = useRef(false);
   const toggleRef = useRef<() => void>(() => {});
   const nextRef = useRef<() => void>(() => {});
   const externalVideoChangeRef = useRef<(info: ExternalVideoInfo) => boolean>(() => false);
@@ -155,7 +161,10 @@ function usePlayerSessionValue() {
     video: activeVideo,
     resumeAt: () => {
       if (inRoomRef.current && roomRef.current) {
-        return playbackPositionAt(roomRef.current.playback, Date.now());
+        return playbackPositionAt(
+          roomRef.current.playback,
+          roomSessionRef.current.getServerNow(),
+        );
       }
       return resumeAt;
     },
@@ -180,17 +189,33 @@ function usePlayerSessionValue() {
       nextRef.current();
     },
     onStateChange: (state, time, rate) => {
-      if (!inRoomRef.current || Date.now() < suppressSyncUntilRef.current) return;
+      if (!inRoomRef.current) return;
       const currentRoom = roomRef.current;
-      if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      if (!currentRoom || !currentRoom.playback.video) return;
       if (state !== 1 && state !== 2) return;
 
+      // The first PLAYING event after loading a video is just initial buffering completing —
+      // never treat startup buffering lag as a user seek back to 0.
+      if (!videoSettledRef.current) {
+        videoSettledRef.current = true;
+        if (state === 1 && currentRoom.playback.playing) {
+          return;
+        }
+      }
+
+      if (Date.now() < suppressSyncUntilRef.current) return;
+      if (!currentRoom.you.canControl) return;
+
       const nextPlaying = state === 1;
-      const expectedTime = playbackPositionAt(currentRoom.playback, Date.now());
+      const expectedTime = playbackPositionAt(
+        currentRoom.playback,
+        roomSessionRef.current.getServerNow(),
+      );
       if (
         nextPlaying !== currentRoom.playback.playing ||
-        Math.abs(time - expectedTime) > 1.5
+        Math.abs(time - expectedTime) > 1.75
       ) {
+        suppressSyncUntilRef.current = Date.now() + 1500;
         roomSessionRef.current.sendPlayback({
           video: currentRoom.playback.video,
           playing: nextPlaying,
@@ -205,6 +230,7 @@ function usePlayerSessionValue() {
       if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
       if (Math.abs(rate - currentRoom.playback.rate) <= 0.01) return;
 
+      suppressSyncUntilRef.current = Date.now() + 1500;
       roomSessionRef.current.sendPlayback({
         video: currentRoom.playback.video,
         playing: currentRoom.playback.playing,
@@ -227,35 +253,67 @@ function usePlayerSessionValue() {
       return;
     }
 
-    const target = playbackPositionAt(roomPlayback, Date.now());
+    // Initial load of a new video: useYouTubePlayer already called loadVideoById / cueVideoById
+    // at resumeAt with autoPlay = roomPlayback.playing. Don't double-seek or restart its buffer.
+    if (lastSyncedVideoIdRef.current !== roomVideoId) {
+      lastSyncedVideoIdRef.current = roomVideoId;
+      videoSettledRef.current = false;
+      suppressSyncUntilRef.current = Date.now() + 3000;
+      if (Math.abs(player.getPlaybackRate() - roomPlayback.rate) > 0.01) {
+        player.changeRate(roomPlayback.rate);
+      }
+      return;
+    }
+
+    // Ignore echoes of our own playback commands — we already applied them locally.
+    const currentRoom = roomRef.current;
+    if (
+      currentRoom &&
+      roomSessionRef.current.lastPlaybackActorIdRef.current === currentRoom.you.id
+    ) {
+      return;
+    }
+
+    const target = playbackPositionAt(roomPlayback, roomSessionRef.current.getServerNow());
     const actualRate = player.getPlaybackRate();
     const actualTime = player.getCurrentTime();
+    const actualState = player.getPlayerState();
 
-    suppressSyncUntilRef.current = Date.now() + 1000;
+    suppressSyncUntilRef.current = Date.now() + 2000;
     if (Math.abs(actualRate - roomPlayback.rate) > 0.01) {
       player.changeRate(roomPlayback.rate);
     }
-    if (Math.abs(actualTime - target) > 1.25) {
+    if (Math.abs(actualTime - target) > 1.75) {
       player.seek(target);
     }
 
-    if (roomPlayback.playing) player.play();
-    else player.pause();
+    if (roomPlayback.playing) {
+      if (actualState !== 1 && actualState !== 3) player.play();
+    } else if (actualState !== 2 && actualState !== 5) {
+      player.pause();
+    }
   }, [inRoom, loadedId, ready, roomVideoId, roomPlayback]);
 
-  // Periodic drift correction while in a room
+  // Periodic drift correction while watching with others in a room
   useEffect(() => {
     if (!inRoom || !ready || !loadedId || !roomVideoId) return;
 
     const interval = setInterval(() => {
       const currentRoom = roomRef.current;
       if (!currentRoom || !currentRoom.playback.playing || !currentRoom.playback.video) return;
-      const state = player.getPlayerState();
-      if (state === 3 || state !== 1) return;
+      // When alone in the room, don't seek back/forth against server wall-clock drift.
+      if (currentRoom.participants.length <= 1) return;
+      if (!videoSettledRef.current || Date.now() < suppressSyncUntilRef.current) return;
 
-      const target = playbackPositionAt(currentRoom.playback, Date.now());
+      const state = player.getPlayerState();
+      if (state !== 1) return;
+
+      const target = playbackPositionAt(
+        currentRoom.playback,
+        roomSessionRef.current.getServerNow(),
+      );
       if (Math.abs(player.getCurrentTime() - target) > 2.5) {
-        suppressSyncUntilRef.current = Date.now() + 1000;
+        suppressSyncUntilRef.current = Date.now() + 2000;
         player.seek(target);
       }
     }, 2000);
@@ -279,6 +337,7 @@ function usePlayerSessionValue() {
     const duration = player.getDuration();
     let position = Math.max(0, player.getCurrentTime());
 
+    suppressSyncUntilRef.current = Date.now() + 1500;
     if (nextPlaying) {
       if (Number.isFinite(duration) && duration > 0 && position >= duration - 0.5) {
         position = 0;
@@ -308,6 +367,7 @@ function usePlayerSessionValue() {
 
       const currentRoom = roomRef.current;
       if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      suppressSyncUntilRef.current = Date.now() + 1500;
       player.seek(value);
       roomSessionRef.current.sendPlayback({
         video: currentRoom.playback.video,
@@ -328,6 +388,7 @@ function usePlayerSessionValue() {
 
       const currentRoom = roomRef.current;
       if (!currentRoom || !currentRoom.you.canControl || !currentRoom.playback.video) return;
+      suppressSyncUntilRef.current = Date.now() + 1500;
       player.changeRate(value);
       roomSessionRef.current.sendPlayback({
         video: currentRoom.playback.video,
@@ -342,8 +403,12 @@ function usePlayerSessionValue() {
   const resumeBlocked = useCallback(() => {
     const currentRoom = roomRef.current;
     if (inRoomRef.current && currentRoom?.playback.playing) {
-      const target = playbackPositionAt(currentRoom.playback, Date.now());
+      const target = playbackPositionAt(
+        currentRoom.playback,
+        roomSessionRef.current.getServerNow(),
+      );
       const duration = player.getDuration();
+      suppressSyncUntilRef.current = Date.now() + 2000;
       player.seek(Number.isFinite(duration) && duration > 0 ? Math.min(target, duration) : target);
     }
     player.play();

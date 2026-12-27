@@ -290,7 +290,7 @@ export class Room extends DurableObject<Env> {
     this.ctx.storage.sql.exec("UPDATE meta SET empty_since = NULL WHERE id = 1");
     await this.ctx.storage.setAlarm(meta.created_at + ROOM_MAX_AGE_MS);
 
-    this.send(server, { type: "snapshot", room: this.snapshot(meta, state) });
+    this.send(server, { type: "snapshot", room: this.snapshot(meta, state), serverTime: Date.now() });
     this.broadcastState(meta, server);
 
     return new Response(null, { status: 101, webSocket: client });
@@ -408,7 +408,7 @@ export class Room extends DurableObject<Env> {
         playback.updatedAt,
       );
 
-      this.broadcast({ type: "playback", playback });
+      this.broadcast({ type: "playback", playback, actorId: state.id, serverTime: now });
       if (playback.playing || playback.video?.id !== previous.video?.id) {
         this.clearDrawingsAndBroadcast();
       }
@@ -459,7 +459,7 @@ export class Room extends DurableObject<Env> {
         );
         this.ctx.storage.sql.exec("DELETE FROM queue WHERE id = ?", id);
         this.broadcast({ type: "queue", queue: this.queue() });
-        this.broadcast({ type: "playback", playback });
+        this.broadcast({ type: "playback", playback, serverTime: now });
         this.clearDrawingsAndBroadcast();
         return;
       }
@@ -558,7 +558,7 @@ export class Room extends DurableObject<Env> {
         playback.updatedAt,
       );
       this.broadcast({ type: "queue", queue: this.queue() });
-      this.broadcast({ type: "playback", playback });
+      this.broadcast({ type: "playback", playback, serverTime: now });
       this.clearDrawingsAndBroadcast();
       return;
     }
