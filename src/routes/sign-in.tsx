@@ -12,6 +12,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button, Input } from "../components/ui";
+import { usePreferences } from "../lib/preferences";
 import {
   authClient,
   beginPasskeySignup,
@@ -31,6 +32,7 @@ function safeRedirectTarget(raw: string | null): string {
 function SignIn() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { preferences } = usePreferences();
 
   const searchParams = new URLSearchParams(window.location.search);
   const initialStep = searchParams.get("step") === "2fa" ? "2fa" : "sign-in";
@@ -222,10 +224,44 @@ function SignIn() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas px-6 py-8 text-primary sm:px-10">
+    <div className="relative flex min-h-dvh flex-col overflow-hidden bg-canvas px-6 py-8 text-primary sm:px-10">
+      {preferences.backdrop !== "clean" && (
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          {(preferences.backdrop === "sonar" || preferences.backdrop === "aura") && (
+            <div
+              className="absolute left-1/2 top-1/4 h-[460px] w-[720px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+              style={{
+                opacity: "var(--glow-opacity)",
+                background:
+                  "radial-gradient(ellipse at center, var(--accent) 0%, color-mix(in oklch, var(--accent) 28%, transparent) 42%, transparent 72%)",
+              }}
+            />
+          )}
+          {preferences.backdrop === "sonar" && (
+            <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+              <div className="relative flex size-24 items-center justify-center">
+                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
+                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
+                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
+                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
+              </div>
+            </div>
+          )}
+          {preferences.backdrop === "grid" && (
+            <div
+              className="echofi-grid-bg absolute inset-0 opacity-45"
+              style={{
+                maskImage: "radial-gradient(ellipse at 50% 45%, black 20%, transparent 75%)",
+                WebkitMaskImage: "radial-gradient(ellipse at 50% 45%, black 20%, transparent 75%)",
+              }}
+            />
+          )}
+        </div>
+      )}
+
       <Link
         to="/"
-        className="flex w-fit items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="relative z-10 flex w-fit items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <span
           aria-hidden
@@ -236,8 +272,11 @@ function SignIn() {
         <span className="text-[19px] font-bold tracking-[-0.04em] leading-none">muse</span>
       </Link>
 
-      <div className="mx-auto flex w-full max-w-[400px] flex-1 flex-col justify-center pb-12">
-        <div className="rounded-xl border border-subtle bg-surface p-6 sm:p-7">
+      <div className="relative z-10 mx-auto flex w-full max-w-[420px] flex-1 flex-col justify-center pb-12">
+        <div
+          className="border border-subtle bg-surface/90 p-6 shadow-[var(--shadow-float)] sm:p-8"
+          style={{ borderRadius: "var(--radius-card)" }}
+        >
           {mode === "sign-in" && (
             <>
               <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
@@ -262,7 +301,7 @@ function SignIn() {
 
                 <Link
                   to="/link"
-                  className="inline-flex h-[var(--control-h-lg)] w-full items-center justify-center gap-2 rounded-lg border border-strong bg-surface px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] border border-strong bg-surface px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <Monitor size={16} aria-hidden />
                   Link from another device (QR / code)

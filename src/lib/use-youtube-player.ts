@@ -161,6 +161,7 @@ export function useYouTubePlayer({
   function loadVideo(target: Video, startAt: number, shouldPlay: boolean) {
     const player = playerRef.current;
     if (!player) return;
+    setError(null);
     const start = startAt > 0 ? startAt : undefined;
     if (shouldPlay) player.loadVideoById(target.id, start);
     else player.cueVideoById(target.id, start);
@@ -263,7 +264,10 @@ export function useYouTubePlayer({
 
               setPlaying(event.data === 1);
               setBuffering(event.data === 3);
-              if (event.data === 1) setAutoplayBlocked(false);
+              if (event.data === 1) {
+                setAutoplayBlocked(false);
+                setError(null);
+              }
               if (event.data === 2) {
                 saveCurrent(videoRef.current, timeRef.current, durationRef.current);
               }
@@ -325,6 +329,7 @@ export function useYouTubePlayer({
       setPlaying(false);
       setBuffering(false);
       setAutoplayBlocked(false);
+      setError(null);
     };
   }, [hasVideo]);
 

@@ -442,7 +442,7 @@ function WatchPage() {
             <div className="sticky top-0 z-10 bg-canvas wide:static">
               <PlayerSlot
                 kind="stage"
-                className="mx-auto aspect-video max-h-[72dvh] w-full wide:rounded-xl"
+                className="mx-auto aspect-video max-h-[72dvh] w-full wide:rounded-[var(--radius-card)]"
               />
             </div>
             <StageControls />
@@ -457,7 +457,7 @@ function WatchPage() {
         <div className="flex flex-col gap-6 wide:grid wide:grid-cols-[minmax(0,1fr)_360px] wide:items-start wide:gap-6">
           <div className="min-w-0">
             <div className="sticky top-0 z-10 bg-canvas wide:static">
-              <PlayerSlot kind="stage" className="aspect-video w-full wide:rounded-xl" />
+              <PlayerSlot kind="stage" className="aspect-video w-full wide:rounded-[var(--radius-card)]" />
             </div>
             <StageControls />
             {metadataSection}

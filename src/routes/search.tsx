@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ChannelAvatar } from "../components/channel-avatar";
+import { PageHeader } from "../components/page-header";
 import { Button, Skeleton } from "../components/ui";
 import { LoadMore } from "../components/load-more";
 import { RecentSearches } from "../components/recent-searches";
@@ -105,11 +106,15 @@ function SearchPage() {
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       {q && (
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
-            Results for “{q}”
-          </h1>
-        </div>
+        <PageHeader
+          eyebrow="Search results"
+          title={`“${q}”`}
+          subtitle={
+            videos.length > 0
+              ? `${videos.length} video${videos.length === 1 ? "" : "s"} loaded`
+              : undefined
+          }
+        />
       )}
 
       {!q && (

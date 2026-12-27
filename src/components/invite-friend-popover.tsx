@@ -44,7 +44,7 @@ export function InviteFriendPopover({ roomId }: { roomId: string }) {
       />
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
-          <Popover.Popup className="w-72 rounded-xl border border-subtle bg-elevated p-3 shadow-[var(--shadow-float)]">
+          <Popover.Popup className="w-72 rounded-[var(--radius-card)] border border-subtle bg-elevated p-3 shadow-[var(--shadow-float)]">
             <p className="text-[12px] font-semibold text-secondary">Invite online friends</p>
 
             {online.length === 0 ? (
@@ -58,7 +58,7 @@ export function InviteFriendPopover({ roomId }: { roomId: string }) {
                   return (
                     <li
                       key={friend.id}
-                      className="flex items-center gap-2 rounded-lg border border-subtle bg-surface px-2.5 py-2"
+                      className="flex items-center gap-2 rounded-[var(--radius-thumb)] border border-subtle bg-surface px-2.5 py-2"
                     >
                       <span className="relative grid size-7 shrink-0 place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-primary">
                         {(friend.name || friend.username || "?").slice(0, 1).toUpperCase()}

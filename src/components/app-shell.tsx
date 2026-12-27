@@ -3,12 +3,13 @@ import {
   ArrowLeft,
   BellSimple,
   Books,
+  CaretLeft,
+  CaretRight,
   DoorOpen,
   Gear,
   House,
   MagnifyingGlass,
   Play,
-  SidebarSimple,
   SignIn,
   SignOut,
   UsersThree,
@@ -36,6 +37,7 @@ import { subscriptionsQuery } from "../lib/subscriptions";
 import { clearWatchProgress } from "../lib/watch-progress";
 import { ChannelAvatar } from "./channel-avatar";
 import { FriendsMobileDrawerButton, FriendsSidebarSection } from "./friends-sidebar";
+import { HomeCustomizer } from "./home-customizer";
 import { PlayerSlot } from "./player-slot";
 import { RoomRequestAlerts } from "./room-request-prompt";
 import { SettingsDialog } from "./settings-dialog";
@@ -141,6 +143,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const playlists = useQuery({ ...playlistsQuery(), enabled: Boolean(session) });
   const subscriptions = useQuery({ ...subscriptionsQuery(), enabled: Boolean(session) });
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [customizerOpen, setCustomizerOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const [debouncedDraft, setDebouncedDraft] = useState("");
@@ -172,6 +175,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   usePresenceHeartbeat({ video, inRoom });
 
   useEffect(() => {
+    const onOpenCustomizer = () => {
+      setSettingsOpen(false);
+      setCustomizerOpen(true);
+    };
+    window.addEventListener("muse:open-customizer", onOpenCustomizer);
+    return () => window.removeEventListener("muse:open-customizer", onOpenCustomizer);
+  }, []);
+
+  useEffect(() => {
     setSettingsOpen(false);
     setSuggestOpen(false);
   }, [href]);
@@ -197,12 +209,19 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
   }, [mobileSearchOpen]);
 
-  // Global "/" shortcut to focus top search bar
+  // Global "/" shortcut to focus top search bar, and Cmd/Ctrl+B to toggle sidebar
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable='true']")) return;
+
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === "b") {
+        event.preventDefault();
+        updatePreferences({ sidebarCollapsed: !preferences.sidebarCollapsed });
+        return;
+      }
+
+      if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
       if (!searchInputRef.current) return;
       event.preventDefault();
       searchInputRef.current.focus();
@@ -210,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [preferences.sidebarCollapsed, updatePreferences]);
 
   function runSearch(raw: string) {
     const q = raw.trim();
@@ -264,12 +283,16 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const navLinkClass =
-    "flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+    "group relative flex items-center gap-3 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+
+  const activeNavProps = {
+    className: "border-subtle bg-surface text-primary",
+  };
 
   return (
     <div className="flex h-dvh w-full flex-col overflow-hidden bg-canvas font-sans text-primary">
       {/* Persistent Top Bar */}
-      <header className="relative z-[45] flex h-[52px] shrink-0 items-center gap-2 border-b border-subtle bg-canvas px-3 wide:gap-3 wide:px-4">
+      <header className="relative z-[45] flex h-[56px] shrink-0 items-center gap-2 border-b border-subtle bg-canvas px-3 wide:gap-3 wide:px-4">
         {mobileSearchOpen ? (
           <form
             onSubmit={submitTopSearch}
@@ -341,16 +364,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </form>
         ) : (
           <>
-            <div className="flex items-center gap-1.5">
-              <IconButton
-                size="md"
-                onClick={() => updatePreferences({ sidebarCollapsed: !collapsed })}
-                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-                aria-expanded={!collapsed}
-                className="hidden wide:grid"
-              >
-                <SidebarSimple size={18} aria-hidden />
-              </IconButton>
+            <div className="flex items-center">
               <Wordmark />
             </div>
 
@@ -378,7 +392,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }}
                   placeholder="Search videos and channels…"
                   aria-label="Search YouTube"
-                  className="h-9 w-full rounded-lg border border-strong bg-surface pl-3.5 pr-16 text-[13px] text-primary placeholder:text-muted transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="h-9 w-full rounded-[var(--radius-control)] border border-subtle bg-surface/85 pl-4 pr-16 text-[13px] text-primary placeholder:text-muted transition-colors duration-150 focus:border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 />
                 {!searchDraft && (
                   <kbd
@@ -391,7 +405,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <button
                   type="submit"
                   aria-label="Submit search"
-                  className="absolute right-1 grid size-7 place-items-center rounded-md text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="absolute right-1.5 grid size-7 place-items-center rounded-[var(--radius-control)] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   <MagnifyingGlass size={15} aria-hidden />
                 </button>
@@ -401,7 +415,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ul
                   role="listbox"
                   aria-label="Search suggestions"
-                  className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-subtle bg-elevated p-1 shadow-[var(--shadow-float)]"
+                  className="absolute inset-x-0 top-full z-50 mt-2 max-h-72 overflow-y-auto border border-subtle bg-elevated p-1.5 shadow-[var(--shadow-float)]"
+                  style={{ borderRadius: "var(--radius-card)" }}
                 >
                   {dropdownItems.slice(0, 8).map((item) => (
                     <li key={item}>
@@ -409,7 +424,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         type="button"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => runSearch(item)}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-primary hover:bg-hover"
+                        className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-left text-[13px] text-primary hover:bg-hover"
                       >
                         <MagnifyingGlass size={14} className="shrink-0 text-muted" aria-hidden />
                         <span className="truncate">{item}</span>
@@ -492,10 +507,18 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <Link
               to="/sign-in"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="echofi-roll-btn inline-flex h-8 items-center rounded-[var(--radius-control)] bg-accent px-4 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <SignIn size={15} aria-hidden />
-              Sign in
+              <span className="echofi-roll-label">
+                <span className="echofi-roll-primary">
+                  <SignIn size={14} aria-hidden />
+                  Sign in
+                </span>
+                <span aria-hidden className="echofi-roll-clone">
+                  <SignIn size={14} aria-hidden />
+                  Sign in
+                </span>
+              </span>
             </Link>
               )}
             </div>
@@ -511,84 +534,146 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Desktop Left Sidebar */}
         <aside
           aria-label="Primary navigation"
-          className={`z-30 hidden shrink-0 flex-col border-r border-subtle bg-sidebar transition-[width] duration-200 wide:flex ${
-            collapsed ? "w-[64px] items-center px-2 py-3" : "w-[240px] px-3 py-3"
+          className={`group/sidebar relative z-30 hidden shrink-0 flex-col border-r border-subtle bg-sidebar transition-[width] duration-200 wide:flex ${
+            collapsed ? "w-[68px] items-center px-2.5 py-4" : "w-[248px] px-3.5 py-4"
           }`}
         >
-          <nav aria-label="Library" className="flex w-full flex-col gap-0.5">
+          {preferences.backdrop !== "clean" && (
+            <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+              <div
+                className="absolute -top-20 left-1/2 h-44 w-56 -translate-x-1/2 rounded-full blur-3xl"
+                style={{
+                  opacity: "calc(var(--glow-opacity) * 0.55)",
+                  background:
+                    "radial-gradient(ellipse at center, var(--accent) 0%, transparent 72%)",
+                }}
+              />
+            </div>
+          )}
+
+          {/* Subtle border-edge rail toggle (also Cmd/Ctrl+B) */}
+          <button
+            type="button"
+            onClick={() => updatePreferences({ sidebarCollapsed: !collapsed })}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            title={collapsed ? "Expand sidebar (Ctrl+B)" : "Collapse sidebar (Ctrl+B)"}
+            className="group/rail absolute -right-2.5 inset-y-0 z-40 flex w-5 items-center justify-center focus-visible:outline-none"
+          >
+            <span
+              aria-hidden
+              className="absolute inset-y-0 left-1/2 z-0 w-px -translate-x-1/2 bg-accent/0 transition-colors duration-150 group-hover/rail:bg-accent/55"
+            />
+            <span className="relative z-10 grid size-6 place-items-center rounded-[var(--radius-control)] border border-subtle bg-elevated text-secondary opacity-0 shadow-sm transition-all duration-150 group-hover/sidebar:opacity-100 group-hover/rail:border-strong group-hover/rail:text-primary group-focus-visible/rail:opacity-100 group-focus-visible/rail:outline-2 group-focus-visible/rail:outline-offset-2 group-focus-visible/rail:outline-accent">
+              {collapsed ? (
+                <CaretRight size={12} weight="bold" aria-hidden />
+              ) : (
+                <CaretLeft size={12} weight="bold" aria-hidden />
+              )}
+            </span>
+          </button>
+
+          <nav aria-label="Library" className="relative z-10 flex w-full flex-col gap-1">
             <Link
               to="/"
               activeOptions={{ exact: true }}
-              activeProps={{ className: "bg-active text-primary" }}
+              activeProps={activeNavProps}
               title="Home"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
               <House size={18} aria-hidden />
-              {!collapsed && <span>Home</span>}
+              {!collapsed && <span className="flex-1">Home</span>}
+              {!collapsed && (
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
+                />
+              )}
             </Link>
             <Link
               to="/subscriptions"
-              activeProps={{ className: "bg-active text-primary" }}
+              activeProps={activeNavProps}
               title="Subscriptions"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
               <BellSimple size={18} aria-hidden />
-              {!collapsed && <span>Subscriptions</span>}
+              {!collapsed && <span className="flex-1">Subscriptions</span>}
+              {!collapsed && (
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
+                />
+              )}
             </Link>
             <Link
               to="/library"
-              activeProps={{ className: "bg-active text-primary" }}
+              activeProps={activeNavProps}
               title="Library"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
               <Books size={18} aria-hidden />
-              {!collapsed && <span>Library</span>}
+              {!collapsed && <span className="flex-1">Library</span>}
+              {!collapsed && (
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
+                />
+              )}
             </Link>
             <Link
               to="/friends"
-              activeProps={{ className: "bg-active text-primary" }}
+              activeProps={activeNavProps}
               title="Friends"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
               <UsersThree size={18} aria-hidden />
-              {!collapsed && <span>Friends</span>}
+              {!collapsed && <span className="flex-1">Friends</span>}
+              {!collapsed && (
+                <span
+                  aria-hidden
+                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
+                />
+              )}
             </Link>
           </nav>
 
           {!collapsed && (
-            <div className="mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto">
+            <div className="relative z-10 mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-subtle pt-5">
               <div>
-                <h2 className="px-2.5 text-[11px] font-semibold text-muted">Playlists</h2>
+                <h2 className="flex items-center gap-2 px-3 text-[11px] font-semibold text-muted">
+                  <span className="size-1 rounded-full bg-accent/80" aria-hidden />
+                  Playlists
+                </h2>
 
                 {!session && (
-                  <p className="mt-2 px-2.5 text-[12px] leading-5 text-secondary">
+                  <p className="mt-2 px-3 text-[12px] leading-5 text-secondary">
                     Sign in to build playlists.
                   </p>
                 )}
 
                 {session && playlists.isPending && (
-                  <p className="mt-2 px-2.5 text-[12px] text-secondary">Loading…</p>
+                  <p className="mt-2 px-3 text-[12px] text-secondary">Loading…</p>
                 )}
 
                 {session && playlists.isError && (
-                  <p className="mt-2 px-2.5 text-[12px] text-danger">{playlists.error.message}</p>
+                  <p className="mt-2 px-3 text-[12px] text-danger">{playlists.error.message}</p>
                 )}
 
                 {session && playlists.data?.length === 0 && (
-                  <p className="mt-2 px-2.5 text-[12px] leading-5 text-secondary">
+                  <p className="mt-2 px-3 text-[12px] leading-5 text-secondary">
                     Save a video to create your first playlist.
                   </p>
                 )}
 
                 {session && playlists.data && playlists.data.length > 0 && (
-                  <ul className="mt-1.5 flex max-h-52 flex-col gap-0.5 overflow-y-auto">
+                  <ul className="mt-2 flex max-h-52 flex-col gap-0.5 overflow-y-auto">
                     {playlists.data.map((item) => (
                       <li key={item.id}>
                         <Link
                           to="/playlist/$id"
                           params={{ id: item.id }}
-                          activeProps={{ className: "bg-active text-primary" }}
-                          className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          activeProps={activeNavProps}
+                          className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-transparent px-3 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <span
                             aria-hidden
@@ -606,9 +691,12 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
 
               {session && subscriptions.data && subscriptions.data.subscriptions.length > 0 && (
-                <div className="mt-5">
-                  <div className="flex items-center justify-between px-2.5">
-                    <h2 className="text-[11px] font-semibold text-muted">Subscriptions</h2>
+                <div className="mt-5 border-t border-subtle pt-5">
+                  <div className="flex items-center justify-between px-3">
+                    <h2 className="flex items-center gap-2 text-[11px] font-semibold text-muted">
+                      <span className="size-1 rounded-full bg-accent/80" aria-hidden />
+                      Subscriptions
+                    </h2>
                     <Link
                       to="/subscriptions"
                       className="text-[11px] font-semibold text-muted transition-colors duration-150 hover:text-primary"
@@ -616,14 +704,14 @@ export function AppShell({ children }: { children: ReactNode }) {
                       All
                     </Link>
                   </div>
-                  <ul className="mt-1.5 flex max-h-48 flex-col gap-0.5 overflow-y-auto">
+                  <ul className="mt-2 flex max-h-48 flex-col gap-0.5 overflow-y-auto">
                     {subscriptions.data.subscriptions.slice(0, 12).map((channel) => (
                       <li key={channel.channelId}>
                         <Link
                           to="/channel/$id"
                           params={{ id: channel.channelId }}
-                          activeProps={{ className: "bg-active text-primary" }}
-                          className="flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          activeProps={activeNavProps}
+                          className="flex items-center gap-2 rounded-[var(--radius-control)] border border-transparent px-3 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <ChannelAvatar
                             name={channel.name}
@@ -640,20 +728,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
 
               <FriendsSidebarSection />
-            </div>
-          )}
-
-          {session && (
-            <div className="mt-auto w-full border-t border-subtle pt-3">
-              <button
-                type="button"
-                onClick={() => setSettingsOpen(true)}
-                title="Settings"
-                className={`w-full ${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
-              >
-                <Gear size={18} aria-hidden />
-                {!collapsed && <span>Settings</span>}
-              </button>
             </div>
           )}
         </aside>
@@ -706,6 +780,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </nav>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <HomeCustomizer open={customizerOpen} onClose={() => setCustomizerOpen(false)} />
     </div>
   );
 }

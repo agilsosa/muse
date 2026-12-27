@@ -3,6 +3,7 @@ import { X } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { PageHeader } from "../components/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { clearHistory, deleteHistoryItem, historyQuery, historyToVideo } from "../lib/history";
 import { usePlayer } from "../lib/player";
@@ -59,56 +60,63 @@ function HistoryPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">History</h1>
-
-        {session && items.length > 0 && (
-          <AlertDialog.Root
-            open={confirmOpen}
-            onOpenChange={(next) => {
-              setConfirmOpen(next);
-              if (!next) setClearError(null);
-            }}
-          >
-            <AlertDialog.Trigger
-              disabled={busy !== null}
-              render={
-                <Button size="sm" variant="secondary">
-                  Clear history
-                </Button>
-              }
-            />
-            <AlertDialog.Portal>
-              <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-              <AlertDialog.Popup className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-subtle bg-elevated p-6 shadow-[var(--shadow-float)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0">
-                <AlertDialog.Title className="text-lg font-semibold text-primary">
-                  Clear watch history?
-                </AlertDialog.Title>
-                <AlertDialog.Description className="mt-2 text-sm text-secondary">
-                  Every video leaves your history. This cannot be undone.
-                </AlertDialog.Description>
-                {clearError && (
-                  <p role="alert" className="mt-3 text-[13px] text-danger">
-                    {clearError}
-                  </p>
-                )}
-                <div className="mt-6 flex justify-end gap-2">
-                  <AlertDialog.Close
-                    render={<Button variant="secondary">Cancel</Button>}
-                  />
-                  <Button variant="danger" onClick={clear} disabled={busy === "clear"}>
+      <PageHeader
+        eyebrow="Watch log"
+        title="History"
+        subtitle="Pick up any video where you stopped."
+        actions={
+          session && items.length > 0 ? (
+            <AlertDialog.Root
+              open={confirmOpen}
+              onOpenChange={(next) => {
+                setConfirmOpen(next);
+                if (!next) setClearError(null);
+              }}
+            >
+              <AlertDialog.Trigger
+                disabled={busy !== null}
+                render={
+                  <Button size="sm" variant="secondary">
                     Clear history
                   </Button>
-                </div>
-              </AlertDialog.Popup>
-            </AlertDialog.Portal>
-          </AlertDialog.Root>
-        )}
-      </div>
+                }
+              />
+              <AlertDialog.Portal>
+                <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+                <AlertDialog.Popup
+                  className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 border border-subtle bg-elevated p-6 shadow-[var(--shadow-float)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0"
+                  style={{ borderRadius: "var(--radius-card)" }}
+                >
+                  <AlertDialog.Title className="text-lg font-semibold text-primary">
+                    Clear watch history?
+                  </AlertDialog.Title>
+                  <AlertDialog.Description className="mt-2 text-sm text-secondary">
+                    Every video leaves your history. This cannot be undone.
+                  </AlertDialog.Description>
+                  {clearError && (
+                    <p role="alert" className="mt-3 text-[13px] text-danger">
+                      {clearError}
+                    </p>
+                  )}
+                  <div className="mt-6 flex justify-end gap-2">
+                    <AlertDialog.Close render={<Button variant="secondary">Cancel</Button>} />
+                    <Button variant="danger" onClick={clear} disabled={busy === "clear"}>
+                      Clear history
+                    </Button>
+                  </div>
+                </AlertDialog.Popup>
+              </AlertDialog.Portal>
+            </AlertDialog.Root>
+          ) : undefined
+        }
+      />
 
       {!session && (
         <div className="flex flex-1 items-center justify-center py-12">
-          <div className="max-w-[38ch] rounded-xl border border-subtle bg-surface p-6">
+          <div
+            className="max-w-[38ch] border border-subtle bg-surface p-6"
+            style={{ borderRadius: "var(--radius-card)" }}
+          >
             <h2 className="text-base font-semibold text-primary">Sign in to keep history</h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
               History lives in muse with your account. Browse and watch without one.

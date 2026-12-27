@@ -140,7 +140,7 @@ function RoomPage() {
   return (
     <div className="flex min-h-full flex-col wide:h-full wide:overflow-hidden">
       {/* Room Header */}
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-subtle bg-canvas px-4 py-2.5 wide:px-6">
+      <header className="relative z-30 flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-subtle bg-canvas px-4 py-2.5 wide:px-6">
         <div className="flex min-w-0 items-center gap-2.5">
           <Badge variant={status === "connected" ? "online" : "danger"}>
             <span
@@ -200,7 +200,7 @@ function RoomPage() {
               />
               <AlertDialog.Portal>
                 <AlertDialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-                <AlertDialog.Popup className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border border-subtle bg-elevated p-6 shadow-[var(--shadow-float)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0">
+                <AlertDialog.Popup className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,420px)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-card)] border border-subtle bg-elevated p-6 shadow-[var(--shadow-float)] transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0">
                   <AlertDialog.Title className="text-lg font-semibold text-primary">
                     End this room for everyone?
                   </AlertDialog.Title>
@@ -246,12 +246,12 @@ function RoomPage() {
 
       {/* Stage + Room Panel */}
       <div className="flex min-h-0 flex-1 flex-col gap-4 wide:grid wide:grid-cols-[minmax(0,1fr)_360px] wide:gap-5 wide:overflow-hidden wide:p-5">
-        <div className="flex min-w-0 flex-col wide:min-h-0 wide:overflow-y-auto">
-          {/* Sticky video stage on mobile */}
-          <div className="sticky top-0 z-10 bg-canvas wide:static">
+        <div className="flex min-w-0 flex-col wide:min-h-0 wide:overflow-hidden">
+          {/* Sticky video stage on mobile; exact 16:9 fit flush-aligned with metadata on desktop */}
+          <div className="sticky top-0 z-10 shrink-0 bg-canvas wide:static wide:flex wide:min-h-0 wide:flex-1 wide:shrink wide:items-start wide:justify-start wide:[container-type:size]">
             <PlayerSlot
               kind="stage"
-              className="aspect-video w-full wide:rounded-xl"
+              className="aspect-video w-full wide:w-[min(100cqw,calc(100cqh*16/9))] wide:rounded-[var(--radius-card)]"
               emptyLabel={
                 room.you.canControl
                   ? "No video playing. Add a video from the Queue tab to start watching together."
@@ -260,10 +260,12 @@ function RoomPage() {
             />
           </div>
 
-          <StageControls />
+          <div className="shrink-0">
+            <StageControls />
+          </div>
 
           {video && (
-            <div className="mt-4 flex flex-col gap-3 px-4 wide:px-0">
+            <div className="mt-3 flex shrink-0 flex-col gap-2.5 px-4 wide:px-0">
               <div>
                 <h1 className="text-lg font-semibold leading-snug tracking-[-0.015em] text-primary sm:text-xl">
                   {video.title}

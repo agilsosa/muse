@@ -14,5 +14,5 @@ export type SurfaceProps = HTMLAttributes<HTMLDivElement> & {
 };
 
 export function Surface({ tone = "surface", className = "", ...props }: SurfaceProps) {
-  return <div className={`rounded-xl ${tones[tone]} ${className}`.trim()} {...props} />;
+  return <div className={`rounded-[var(--radius-card)] ${tones[tone]} ${className}`.trim()} {...props} />;
 }

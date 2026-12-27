@@ -38,11 +38,11 @@ export function StageControls() {
   const hasNext = queue ? !(index >= queue.items.length - 1 && repeat !== "all") : false;
 
   return (
-    <div className="mt-2 flex flex-col gap-2 rounded-xl border border-subtle bg-surface px-3 py-2.5 sm:px-4">
+    <div className="mt-2 flex flex-col gap-2 rounded-[var(--radius-card)] border border-subtle bg-surface px-3 py-2.5 sm:px-4">
       {showAutoplayBlocked && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-subtle bg-canvas px-3 py-2 text-[13px]"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-thumb)] border border-subtle bg-canvas px-3 py-2 text-[13px]"
         >
           <span className="text-secondary">
             Autoplay was paused by your browser. Click play to sync.

@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
+import { PageHeader } from "../components/page-header";
 import {
   acceptFriendRequest,
   deleteFriendRequest,
@@ -161,8 +162,16 @@ function FriendsPage() {
   const activeOutgoingRoom = data?.outgoingRoomRequests[0] ?? null;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-3xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">Friends</h1>
+    <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
+      <PageHeader
+        eyebrow="Live presence"
+        title="Friends"
+        subtitle={
+          data
+            ? `${data.friends.filter((f) => f.online).length} online · ${data.friends.length} total`
+            : "See what friends are watching and launch watch rooms together."
+        }
+      />
 
       {sessionPending && (
         <div role="status" aria-label="Loading friends" className="mt-8 motion-safe:animate-pulse">
@@ -183,14 +192,17 @@ function FriendsPage() {
 
       {!sessionPending && !session && (
         <div className="flex flex-1 items-center justify-center py-12">
-          <div className="max-w-[38ch]">
+          <div
+            className="max-w-[38ch] border border-subtle bg-surface p-6"
+            style={{ borderRadius: "var(--radius-card)" }}
+          >
             <h2 className="text-base font-semibold">Sign in to use friends</h2>
             <p className="mt-2 text-ink-soft">
               Add friends by username, see what they are watching live, and start rooms together.
             </p>
             <Link
               to="/sign-in"
-              className="mt-4 inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="mt-4 inline-flex h-9 items-center rounded-[var(--radius-control)] bg-accent px-4 text-sm font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               Sign in
             </Link>

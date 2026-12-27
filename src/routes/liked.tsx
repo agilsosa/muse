@@ -2,6 +2,7 @@ import { X } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
+import { PageHeader } from "../components/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/likes";
 import { usePlayer } from "../lib/player";
@@ -35,11 +36,22 @@ function LikedPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">Liked videos</h1>
+      <PageHeader
+        eyebrow="Saved favorites"
+        title="Liked videos"
+        subtitle={
+          session && items.length > 0
+            ? `${items.length} video${items.length === 1 ? "" : "s"} in your liked collection.`
+            : "Videos you hearted across Muse."
+        }
+      />
 
       {!session && (
         <div className="flex flex-1 items-center justify-center py-12">
-          <div className="max-w-[38ch] rounded-xl border border-subtle bg-surface p-6">
+          <div
+            className="max-w-[38ch] border border-subtle bg-surface p-6"
+            style={{ borderRadius: "var(--radius-card)" }}
+          >
             <h2 className="text-base font-semibold text-primary">Sign in to keep likes</h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
               Likes live in muse with your account. Browse and watch without one.

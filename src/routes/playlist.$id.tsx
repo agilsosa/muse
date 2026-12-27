@@ -54,10 +54,10 @@ function VisibilityIcon({ visibility, size = 14 }: { visibility: PlaylistVisibil
 }
 
 const iconButton =
-  "grid size-8 shrink-0 place-items-center rounded-lg text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "grid size-8 shrink-0 place-items-center rounded-[var(--radius-control)] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 const textButton =
-  "h-8 rounded-lg border border-strong bg-surface px-2.5 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+  "h-8 rounded-[var(--radius-control)] border border-strong bg-surface px-3 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
 function PlaylistPage() {
   const { id } = Route.useParams();
@@ -298,7 +298,10 @@ function PlaylistPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      <div className="flex items-start gap-4">
+      <div
+        className="flex items-start gap-5 border border-subtle bg-surface/75 p-5 sm:p-6"
+        style={{ borderRadius: "var(--radius-card)" }}
+      >
         {playlist.data && (
           <PlaylistCover
             thumbnails={playlist.data.items.map((item) => item.thumbnail)}

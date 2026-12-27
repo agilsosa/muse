@@ -1,6 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Tabs } from "@base-ui/react/tabs";
-import { Check, X } from "@phosphor-icons/react";
+import { Check, SlidersHorizontal, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -32,10 +32,30 @@ function AppearanceSection() {
   const { preferences, updatePreferences } = usePreferences();
 
   const optionButton =
-    "h-[var(--control-h-sm)] rounded-lg border px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+    "h-[var(--control-h-sm)] rounded-[var(--radius-control)] border px-3 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
   return (
     <div className="flex flex-col gap-6">
+      <div
+        className="flex flex-wrap items-center justify-between gap-3 border border-subtle bg-surface/80 p-3.5"
+        style={{ borderRadius: "var(--radius-card)" }}
+      >
+        <div>
+          <p className="text-[13px] font-semibold text-primary">Live Studio Customizer</p>
+          <p className="text-[12px] text-secondary">
+            Presets, custom accent hex, sonar backdrop, card style, and home layout.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new CustomEvent("muse:open-customizer"))}
+          className="inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] bg-accent px-3.5 text-[12px] font-semibold text-accent-fg hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        >
+          <SlidersHorizontal size={14} aria-hidden />
+          Open Studio
+        </button>
+      </div>
+
       <section>
         <h2 className="text-[12px] font-semibold text-secondary">Color mode</h2>
         <div role="group" aria-label="Color mode" className="mt-2.5 flex flex-wrap gap-2">
@@ -705,7 +725,7 @@ function SettingsBody({
           <Tabs.Tab
             key={tab.id}
             value={tab.id}
-            className="shrink-0 rounded-lg px-3 py-2 text-[13px] font-semibold text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-active:bg-frame-active data-active:text-ink"
+            className="shrink-0 rounded-[var(--radius-control)] px-3 py-2 text-[13px] font-semibold text-ink-soft transition-colors duration-150 hover:bg-ink/5 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink data-active:bg-frame-active data-active:text-ink"
           >
             {tab.label}
           </Tabs.Tab>
@@ -764,7 +784,7 @@ export function SettingsDialog({
     >
       <Dialog.Portal>
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0" />
-        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 z-50 flex flex-col overflow-hidden bg-elevated transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-xl wide:border wide:border-subtle wide:shadow-[var(--shadow-float)]">
+        <Dialog.Popup className="fixed inset-x-0 bottom-0 top-0 z-50 flex flex-col overflow-hidden bg-elevated transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0 wide:inset-auto wide:left-1/2 wide:top-1/2 wide:max-h-[min(80dvh,640px)] wide:w-[min(92vw,760px)] wide:-translate-x-1/2 wide:-translate-y-1/2 wide:rounded-[var(--radius-card)] wide:border wide:border-subtle wide:shadow-[var(--shadow-float)]">
           <div className="flex shrink-0 items-center justify-between px-6 py-4 sm:px-8">
             <Dialog.Title className="text-xl font-semibold tracking-tight">Settings</Dialog.Title>
             <Dialog.Close

@@ -11,6 +11,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { ImportPlaylistDialog } from "../components/import-playlist-dialog";
 import { MergePlaylistsDialog } from "../components/merge-playlists-dialog";
+import { PageHeader } from "../components/page-header";
 import { PlaylistCover } from "../components/playlist-cover";
 import { Button, Skeleton, buttonClassName } from "../components/ui";
 import { playlistTone, playlistsQuery } from "../lib/playlists";
@@ -26,35 +27,45 @@ function LibraryPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">Library</h1>
-
-        {session && (
-          <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
-              <DownloadSimple size={15} aria-hidden />
-              Import playlist
-            </Button>
-            {playlistList.length >= 2 && (
-              <Button size="sm" variant="secondary" onClick={() => setMergeOpen(true)}>
-                <GitMerge size={15} aria-hidden />
-                Merge
+      <PageHeader
+        eyebrow="Personal collection"
+        title="Library"
+        subtitle={
+          session
+            ? `${playlistList.length} playlist${playlistList.length === 1 ? "" : "s"}, likes, and watch history.`
+            : "Your playlists, likes, and watch history in one studio space."
+        }
+        actions={
+          session ? (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setImportOpen(true)}>
+                <DownloadSimple size={15} aria-hidden />
+                Import playlist
               </Button>
-            )}
-            <Link
-              to="/history"
-              className={buttonClassName({ variant: "secondary", size: "sm" })}
-            >
-              <ClockCounterClockwise size={15} aria-hidden />
-              History
-            </Link>
-          </div>
-        )}
-      </div>
+              {playlistList.length >= 2 && (
+                <Button size="sm" variant="secondary" onClick={() => setMergeOpen(true)}>
+                  <GitMerge size={15} aria-hidden />
+                  Merge
+                </Button>
+              )}
+              <Link
+                to="/history"
+                className={buttonClassName({ variant: "secondary", size: "sm" })}
+              >
+                <ClockCounterClockwise size={15} aria-hidden />
+                History
+              </Link>
+            </>
+          ) : undefined
+        }
+      />
 
       {!session && (
         <div className="flex flex-1 items-center justify-center py-12">
-          <div className="max-w-[38ch] rounded-xl border border-subtle bg-surface p-6">
+          <div
+            className="max-w-[38ch] border border-subtle bg-surface p-6"
+            style={{ borderRadius: "var(--radius-card)" }}
+          >
             <h2 className="text-base font-semibold text-primary">Sign in to use your library</h2>
             <p className="mt-2 text-sm leading-6 text-secondary">
               Playlists, likes and watch history live in muse with your account. Browse and watch
@@ -74,7 +85,8 @@ function LibraryPage() {
         <div className="mt-6 flex-1">
           <Link
             to="/liked"
-            className="flex items-center gap-3 rounded-xl border border-subtle bg-surface p-3 transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="flex items-center gap-3.5 border border-subtle bg-surface/80 p-3.5 transition-colors duration-150 hover:border-strong hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            style={{ borderRadius: "var(--radius-card)" }}
           >
             <span
               aria-hidden

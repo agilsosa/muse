@@ -23,6 +23,7 @@ import {
   type ChannelTab,
 } from "../lib/channels";
 import { usePlayerSession } from "../lib/player-session";
+import { usePreferences } from "../lib/preferences";
 import { useRoomSession } from "../lib/room-session";
 import { uniqueVideos, type Video } from "../lib/search";
 
@@ -40,6 +41,7 @@ const sortOptions: { id: ChannelSort; label: string }[] = [
 
 function ChannelVideoCard({ video }: { video: Video }) {
   const { play, inRoom } = usePlayerSession();
+  const { preferences } = usePreferences();
   const { room, status, sendQueueAdd } = useRoomSession();
   const [queued, setQueued] = useState(false);
 
@@ -53,14 +55,26 @@ function ChannelVideoCard({ video }: { video: Video }) {
     }
   }
 
+  const cardStyle = preferences.cardStyle;
+  const wrapperClass =
+    cardStyle === "framed"
+      ? "group flex flex-col border border-subtle bg-surface/75 p-2.5 transition-colors duration-200 hover:border-strong hover:bg-surface"
+      : cardStyle === "elevated"
+        ? "group flex flex-col border border-subtle bg-surface/90 p-2 ring-4 ring-black/10 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-strong motion-reduce:hover:translate-y-0"
+        : "group flex flex-col";
+
   return (
-    <li className="group flex flex-col">
+    <li
+      className={wrapperClass}
+      style={cardStyle !== "borderless" ? { borderRadius: "var(--radius-card)" } : undefined}
+    >
       <div className="relative">
         <button
           type="button"
           onClick={() => play(video)}
           aria-label={`Play ${video.title}`}
-          className="block w-full overflow-hidden rounded-xl bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="block w-full overflow-hidden bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          style={{ borderRadius: "var(--radius-thumb)" }}
         >
           <div className="relative aspect-video w-full overflow-hidden">
             {video.thumbnail && (

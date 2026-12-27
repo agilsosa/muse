@@ -11,9 +11,11 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ChannelAvatar } from "../components/channel-avatar";
 import { LoadMore } from "../components/load-more";
+import { PageHeader } from "../components/page-header";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { usePlayerSession } from "../lib/player-session";
+import { usePreferences, type CardStyle } from "../lib/preferences";
 import { useRoomSession } from "../lib/room-session";
 import { useSession } from "../lib/session";
 import {
@@ -22,7 +24,7 @@ import {
   type FeedVideo,
 } from "../lib/subscriptions";
 
-function FeedCard({ video }: { video: FeedVideo }) {
+function FeedCard({ video, cardStyle }: { video: FeedVideo; cardStyle: CardStyle }) {
   const { play, inRoom } = usePlayerSession();
   const { room, status, sendQueueAdd } = useRoomSession();
   const [queued, setQueued] = useState(false);
@@ -36,14 +38,25 @@ function FeedCard({ video }: { video: FeedVideo }) {
     }
   }
 
+  const wrapperClass =
+    cardStyle === "framed"
+      ? "group flex flex-col border border-subtle bg-surface/75 p-2.5 transition-colors duration-200 hover:border-strong hover:bg-surface"
+      : cardStyle === "elevated"
+        ? "group flex flex-col border border-subtle bg-surface/90 p-2 ring-4 ring-black/10 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-strong motion-reduce:hover:translate-y-0"
+        : "group flex flex-col";
+
   return (
-    <li className="group flex flex-col">
+    <li
+      className={wrapperClass}
+      style={cardStyle !== "borderless" ? { borderRadius: "var(--radius-card)" } : undefined}
+    >
       <div className="relative">
         <button
           type="button"
           onClick={() => play(video)}
           aria-label={`Play ${video.title}`}
-          className="block w-full overflow-hidden rounded-xl bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          className="block w-full overflow-hidden bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          style={{ borderRadius: "var(--radius-thumb)" }}
         >
           <div className="relative aspect-video w-full overflow-hidden">
             {video.thumbnail && (
@@ -128,6 +141,7 @@ function FeedCard({ video }: { video: FeedVideo }) {
 
 function SubscriptionsPage() {
   const { data: session } = useSession();
+  const { preferences } = usePreferences();
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [manageOpen, setManageOpen] = useState(false);
 
@@ -182,45 +196,39 @@ function SubscriptionsPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2.5">
-          <h1 className="text-2xl font-semibold tracking-[-0.025em] text-primary">
-            Subscriptions
-          </h1>
-          {session && subscribedList.length > 0 && (
-            <span className="text-[13px] tabular-nums text-muted">
-              {subscribedList.length} {subscribedList.length === 1 ? "channel" : "channels"}
-            </span>
-          )}
-        </div>
-
-        {session && subscribedList.length > 0 && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() => setManageOpen(true)}
-            >
-              <SlidersHorizontal size={14} aria-hidden />
-              Manage
-            </Button>
-            <IconButton
-              size="md"
-              variant="secondary"
-              onClick={() => feed.refetch()}
-              disabled={feed.isFetching}
-              aria-label="Refresh subscription feed"
-              title="Refresh feed"
-            >
-              <ArrowsClockwise
-                size={16}
-                className={feed.isFetching ? "animate-spin" : ""}
-                aria-hidden
-              />
-            </IconButton>
-          </div>
-        )}
-      </div>
+      <PageHeader
+        eyebrow="Chronological feed"
+        title="Subscriptions"
+        subtitle={
+          session && subscribedList.length > 0
+            ? `${subscribedList.length} ${subscribedList.length === 1 ? "channel" : "channels"} followed`
+            : "Latest uploads from channels you follow, without algorithmic noise."
+        }
+        actions={
+          session && subscribedList.length > 0 ? (
+            <>
+              <Button size="sm" variant="secondary" onClick={() => setManageOpen(true)}>
+                <SlidersHorizontal size={14} aria-hidden />
+                Manage
+              </Button>
+              <IconButton
+                size="md"
+                variant="secondary"
+                onClick={() => feed.refetch()}
+                disabled={feed.isFetching}
+                aria-label="Refresh subscription feed"
+                title="Refresh feed"
+              >
+                <ArrowsClockwise
+                  size={16}
+                  className={feed.isFetching ? "animate-spin" : ""}
+                  aria-hidden
+                />
+              </IconButton>
+            </>
+          ) : undefined
+        }
+      />
 
       {!session && (
         <div className="flex flex-1 items-center justify-center py-12">
@@ -415,7 +423,7 @@ function SubscriptionsPage() {
               <>
                 <ul className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                   {videos.map((video) => (
-                    <FeedCard key={video.id} video={video} />
+                    <FeedCard key={video.id} video={video} cardStyle={preferences.cardStyle} />
                   ))}
                 </ul>
 

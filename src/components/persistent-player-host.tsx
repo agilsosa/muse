@@ -59,13 +59,28 @@ export function PersistentPlayerHost() {
     let raf = 0;
     const measure = () => {
       const rect = slotElement.getBoundingClientRect();
-      const scrollParent = slotElement.closest("main");
       let clipTop = 0;
       let clipBottom = 0;
-      if (scrollParent) {
-        const bounds = scrollParent.getBoundingClientRect();
-        clipTop = Math.max(0, bounds.top - rect.top);
-        clipBottom = Math.max(0, rect.bottom - bounds.bottom);
+
+      // Clip against every scrolling/clipping ancestor up to <main> so the fixed
+      // player never bleeds over sticky headers (like the Room controls bar).
+      let ancestor = slotElement.parentElement;
+      while (ancestor && ancestor !== document.body) {
+        const style = window.getComputedStyle(ancestor);
+        const overflowY = style.overflowY;
+        if (
+          ancestor.tagName === "MAIN" ||
+          overflowY === "auto" ||
+          overflowY === "scroll" ||
+          overflowY === "hidden" ||
+          overflowY === "clip"
+        ) {
+          const bounds = ancestor.getBoundingClientRect();
+          clipTop = Math.max(clipTop, bounds.top - rect.top);
+          clipBottom = Math.max(clipBottom, rect.bottom - bounds.bottom);
+        }
+        if (ancestor.tagName === "MAIN") break;
+        ancestor = ancestor.parentElement;
       }
 
       setSlotRect((prev) => {
@@ -193,9 +208,9 @@ export function PersistentPlayerHost() {
 
   const rootClass = isDockedToSlot
     ? `fixed left-0 top-0 z-20 overflow-hidden bg-player ${
-        slotKind === "stage" ? "wide:rounded-xl" : ""
+        slotKind === "stage" ? "wide:rounded-[var(--radius-card)]" : ""
       }`
-    : `fixed ${cornerPositionClass[preferences.miniPlayerCorner]} z-40 flex w-[340px] flex-col overflow-hidden rounded-xl border border-subtle bg-elevated shadow-[var(--shadow-float)]`;
+    : `fixed ${cornerPositionClass[preferences.miniPlayerCorner]} z-40 flex w-[340px] flex-col overflow-hidden rounded-[var(--radius-card)] border border-subtle bg-elevated shadow-[var(--shadow-float)]`;
 
   return (
     <aside

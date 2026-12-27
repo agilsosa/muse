@@ -42,7 +42,7 @@ function PermissionToggle({
       aria-pressed={allowed}
       aria-label={ariaLabel}
       title={ariaLabel}
-      className={`flex h-7 items-center gap-1 rounded-md border px-2 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+      className={`flex h-7 items-center gap-1 rounded-[var(--radius-control)] border px-2 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
         allowed
           ? "border-accent bg-accent-subtle text-primary"
           : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
@@ -160,7 +160,7 @@ function ChatTab({ room }: { room: RoomSnapshot }) {
               placeholder="Send a message"
               autoComplete="off"
               disabled={status !== "connected"}
-              className="h-9 min-w-0 flex-1 rounded-lg border border-strong bg-canvas px-3 text-[13px] text-primary placeholder:text-muted transition-colors duration-150 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border border-strong bg-canvas px-3 text-[13px] text-primary placeholder:text-muted transition-colors duration-150 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
             <IconButton
               type="submit"
@@ -193,7 +193,7 @@ function QueueTab({ room }: { room: RoomSnapshot }) {
   function QueueItem({ item, index }: { item: RoomQueueItem; index: number }) {
     const { video } = item;
     return (
-      <li className="flex flex-col gap-2 rounded-lg border border-subtle bg-canvas p-2">
+      <li className="flex flex-col gap-2 rounded-[var(--radius-thumb)] border border-subtle bg-canvas p-2">
         <div className="flex items-start gap-2.5">
           {video.thumbnail ? (
             <img
@@ -202,10 +202,10 @@ function QueueTab({ room }: { room: RoomSnapshot }) {
               width={80}
               height={45}
               loading="lazy"
-              className="aspect-video w-20 shrink-0 rounded-md bg-hover object-cover"
+              className="aspect-video w-20 shrink-0 rounded-[var(--radius-thumb)] bg-hover object-cover"
             />
           ) : (
-            <span className="aspect-video w-20 shrink-0 rounded-md bg-hover" />
+            <span className="aspect-video w-20 shrink-0 rounded-[var(--radius-thumb)] bg-hover" />
           )}
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[13px] font-semibold leading-4 text-primary">
@@ -476,7 +476,7 @@ export function RoomPanel({ room }: { room: RoomSnapshot }) {
   return (
     <section
       aria-label="Room panel"
-      className="flex min-h-[380px] flex-1 flex-col overflow-hidden rounded-xl border border-subtle bg-surface wide:min-h-0"
+      className="flex min-h-[380px] flex-1 flex-col overflow-hidden rounded-[var(--radius-card)] border border-subtle bg-surface wide:min-h-0"
     >
       <div
         role="tablist"
@@ -494,7 +494,7 @@ export function RoomPanel({ room }: { room: RoomSnapshot }) {
               aria-selected={active}
               aria-controls={`room-panel-${item.id}`}
               onClick={() => setTab(item.id)}
-              className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg px-2 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`flex h-8 flex-1 items-center justify-center gap-1.5 rounded-[var(--radius-control)] px-2 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 active
                   ? "bg-accent-subtle text-primary"
                   : "text-secondary hover:bg-hover hover:text-primary"
