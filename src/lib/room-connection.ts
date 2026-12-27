@@ -1,6 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ROOM_MAX_MESSAGES } from "../../worker/room-types";
+import {
+  ROOM_MAX_MESSAGES,
+  ROOM_MAX_STROKES,
+  type DrawingColor,
+  type DrawingPoint,
+  type DrawingSize,
+  type DrawingTool,
+} from "../../worker/room-types";
 import {
   roomSocketUrl,
   type RoomClientMessage,
@@ -138,6 +145,35 @@ export function useRoomConnection(roomId: string | null) {
           return;
         }
 
+        if (message.type === "draw-stroke") {
+          updateRoom((current) => {
+            if (!current) return current;
+            const filtered = current.strokes.filter((s) => s.id !== message.stroke.id);
+            return {
+              ...current,
+              strokes: [...filtered, message.stroke].slice(-ROOM_MAX_STROKES),
+            };
+          });
+          return;
+        }
+
+        if (message.type === "draw-remove") {
+          updateRoom((current) =>
+            current
+              ? {
+                  ...current,
+                  strokes: current.strokes.filter((s) => s.id !== message.strokeId),
+                }
+              : current,
+          );
+          return;
+        }
+
+        if (message.type === "draw-clear") {
+          updateRoom((current) => (current ? { ...current, strokes: [] } : current));
+          return;
+        }
+
         if (message.type === "error") showNotice(message.message);
       };
 
@@ -228,6 +264,24 @@ export function useRoomConnection(roomId: string | null) {
     return send({ type: "permission", userId, permission, allowed });
   }
 
+  function sendDrawStroke(input: {
+    id: string;
+    tool: DrawingTool;
+    color: DrawingColor;
+    size: DrawingSize;
+    points: DrawingPoint[];
+  }) {
+    return send({ type: "draw-stroke", ...input });
+  }
+
+  function sendDrawUndo() {
+    return send({ type: "draw-undo" });
+  }
+
+  function sendDrawClear() {
+    return send({ type: "draw-clear" });
+  }
+
   function retry() {
     setError(null);
     setStatus("connecting");
@@ -247,6 +301,9 @@ export function useRoomConnection(roomId: string | null) {
     sendQueuePlay,
     sendControlMode,
     sendPermission,
+    sendDrawStroke,
+    sendDrawUndo,
+    sendDrawClear,
     retry,
   };
 }

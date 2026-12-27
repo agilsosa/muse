@@ -1,5 +1,5 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
-import { Check, CopySimple, DoorOpen } from "@phosphor-icons/react";
+import { Check, CopySimple, CornersOut, DoorOpen } from "@phosphor-icons/react";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { InviteFriendPopover } from "../components/invite-friend-popover";
@@ -288,9 +288,18 @@ function RoomPage() {
                 )}
               </div>
 
-              <div className="flex flex-wrap items-start gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <LikeButton video={video} />
                 <SaveToPlaylist video={video} />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => window.dispatchEvent(new CustomEvent("muse:toggle-stage-fullscreen"))}
+                  title="Fullscreen stage (supports Pause-to-Draw)"
+                >
+                  <CornersOut size={14} aria-hidden />
+                  Fullscreen
+                </Button>
               </div>
             </div>
           )}

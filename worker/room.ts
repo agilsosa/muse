@@ -3,16 +3,24 @@ import { clientMessageSchema } from "./room-schema";
 import {
   ROOM_CHAT_RATE_LIMIT,
   ROOM_CHAT_RATE_WINDOW_MS,
+  ROOM_DRAW_RATE_LIMIT,
+  ROOM_DRAW_RATE_WINDOW_MS,
   ROOM_EMPTY_GRACE_MS,
   ROOM_ENDED_CLOSE_CODE,
   ROOM_MAX_AGE_MS,
   ROOM_MAX_MESSAGES,
   ROOM_MAX_PARTICIPANTS,
   ROOM_MAX_QUEUE,
+  ROOM_MAX_STROKES,
   ROOM_RATE_MAX,
   ROOM_RATE_MIN,
   type ControlMode,
+  type DrawingColor,
+  type DrawingPoint,
+  type DrawingSize,
+  type DrawingTool,
   type RoomChatMessage,
+  type RoomDrawingStroke,
   type RoomParticipant,
   type RoomPlayback,
   type RoomQueueItem,
@@ -62,6 +70,17 @@ type PermissionRow = {
   can_chat: number | null;
 };
 
+type DrawingStrokeRow = {
+  id: string;
+  user_id: string;
+  user_name: string;
+  tool: DrawingTool;
+  color: DrawingColor;
+  size: DrawingSize;
+  points_json: string;
+  created_at: number;
+};
+
 type Permission = {
   canControl: boolean | null;
   canChat: boolean | null;
@@ -76,6 +95,7 @@ type ConnectionState = {
   guest: boolean;
   joinedAt: number;
   chatTimes: number[];
+  drawTimes?: number[];
 };
 
 export type CreateRoomOptions = {
@@ -141,6 +161,17 @@ export class Room extends DurableObject<Env> {
           position INTEGER NOT NULL
         );
         CREATE INDEX IF NOT EXISTS queue_position_idx ON queue(position);
+        CREATE TABLE IF NOT EXISTS drawing_strokes (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          user_name TEXT NOT NULL,
+          tool TEXT NOT NULL,
+          color TEXT NOT NULL,
+          size TEXT NOT NULL,
+          points_json TEXT NOT NULL,
+          created_at INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS drawing_strokes_created_at_idx ON drawing_strokes(created_at);
       `);
     });
   }
@@ -242,6 +273,7 @@ export class Room extends DurableObject<Env> {
       guest: userId === null,
       joinedAt: now,
       chatTimes: [],
+      drawTimes: [],
     };
 
     const pair = new WebSocketPair();
@@ -350,6 +382,7 @@ export class Room extends DurableObject<Env> {
         return;
       }
 
+      const previous = this.playback();
       const playback: RoomPlayback = {
         video: incoming.video,
         playing: incoming.playing && incoming.video !== null,
@@ -370,6 +403,9 @@ export class Room extends DurableObject<Env> {
       );
 
       this.broadcast({ type: "playback", playback });
+      if (playback.playing || playback.video?.id !== previous.video?.id) {
+        this.clearDrawingsAndBroadcast();
+      }
       return;
     }
 
@@ -418,6 +454,7 @@ export class Room extends DurableObject<Env> {
         this.ctx.storage.sql.exec("DELETE FROM queue WHERE id = ?", id);
         this.broadcast({ type: "queue", queue: this.queue() });
         this.broadcast({ type: "playback", playback });
+        this.clearDrawingsAndBroadcast();
         return;
       }
 
@@ -516,6 +553,92 @@ export class Room extends DurableObject<Env> {
       );
       this.broadcast({ type: "queue", queue: this.queue() });
       this.broadcast({ type: "playback", playback });
+      this.clearDrawingsAndBroadcast();
+      return;
+    }
+
+    if (incoming.type === "draw-stroke") {
+      if (state.guest || !state.userId) {
+        this.sendError(ws, "Guests can watch and listen. Sign in to draw.");
+        return;
+      }
+
+      if (!this.canChat(meta, state, this.permissionMap())) {
+        this.sendError(ws, "You're muted in this room. The host can unmute you.");
+        return;
+      }
+
+      const currentPlayback = this.playback();
+      if (!currentPlayback.video || currentPlayback.playing) {
+        return;
+      }
+
+      const recentDraws = (state.drawTimes ?? []).filter(
+        (time) => now - time < ROOM_DRAW_RATE_WINDOW_MS,
+      );
+      if (recentDraws.length >= ROOM_DRAW_RATE_LIMIT) {
+        this.sendError(ws, "You're drawing too quickly. Wait a moment.");
+        return;
+      }
+
+      const stroke: RoomDrawingStroke = {
+        id: incoming.id,
+        userId: state.userId,
+        userName: state.name,
+        tool: incoming.tool,
+        color: incoming.color,
+        size: incoming.size,
+        points: incoming.points,
+        createdAt: now,
+      };
+
+      this.ctx.storage.sql.exec(
+        `INSERT OR REPLACE INTO drawing_strokes
+         (id, user_id, user_name, tool, color, size, points_json, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        stroke.id,
+        stroke.userId,
+        stroke.userName,
+        stroke.tool,
+        stroke.color,
+        stroke.size,
+        JSON.stringify(stroke.points),
+        stroke.createdAt,
+      );
+      this.ctx.storage.sql.exec(
+        `DELETE FROM drawing_strokes WHERE id NOT IN (
+          SELECT id FROM drawing_strokes ORDER BY created_at DESC, rowid DESC LIMIT ?
+        )`,
+        ROOM_MAX_STROKES,
+      );
+
+      state.drawTimes = [...recentDraws, now];
+      ws.serializeAttachment(state);
+      this.broadcast({ type: "draw-stroke", stroke });
+      return;
+    }
+
+    if (incoming.type === "draw-undo") {
+      if (state.guest || !state.userId) return;
+      if (!this.canChat(meta, state, this.permissionMap())) return;
+
+      const latest = this.ctx.storage.sql
+        .exec<{ id: string }>(
+          "SELECT id FROM drawing_strokes WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1",
+          state.userId,
+        )
+        .toArray()[0];
+
+      if (!latest) return;
+      this.ctx.storage.sql.exec("DELETE FROM drawing_strokes WHERE id = ?", latest.id);
+      this.broadcast({ type: "draw-remove", strokeId: latest.id });
+      return;
+    }
+
+    if (incoming.type === "draw-clear") {
+      if (state.guest || !state.userId) return;
+      if (!this.canChat(meta, state, this.permissionMap())) return;
+      this.clearDrawingsAndBroadcast();
       return;
     }
 
@@ -641,6 +764,7 @@ export class Room extends DurableObject<Env> {
     for (const socket of this.ctx.getWebSockets()) {
       this.closeSocket(socket, ROOM_ENDED_CLOSE_CODE, "Room ended");
     }
+    this.ctx.storage.sql.exec("DELETE FROM drawing_strokes");
     this.ctx.storage.sql.exec("DELETE FROM chat");
     this.ctx.storage.sql.exec("DELETE FROM queue");
     this.ctx.storage.sql.exec("DELETE FROM permissions");
@@ -799,6 +923,45 @@ export class Room extends DurableObject<Env> {
     };
   }
 
+  private drawingStrokes(): RoomDrawingStroke[] {
+    const rows = this.ctx.storage.sql
+      .exec<DrawingStrokeRow>(
+        "SELECT id, user_id, user_name, tool, color, size, points_json, created_at FROM drawing_strokes ORDER BY created_at ASC, rowid ASC LIMIT ?",
+        ROOM_MAX_STROKES,
+      )
+      .toArray();
+
+    const strokes: RoomDrawingStroke[] = [];
+    for (const row of rows) {
+      let points: DrawingPoint[];
+      try {
+        points = JSON.parse(row.points_json) as DrawingPoint[];
+      } catch {
+        continue;
+      }
+      strokes.push({
+        id: row.id,
+        userId: row.user_id,
+        userName: row.user_name,
+        tool: row.tool,
+        color: row.color,
+        size: row.size,
+        points,
+        createdAt: row.created_at,
+      });
+    }
+    return strokes;
+  }
+
+  private clearDrawingsAndBroadcast() {
+    const count = this.ctx.storage.sql
+      .exec<{ count: number }>("SELECT COUNT(*) AS count FROM drawing_strokes")
+      .toArray()[0]?.count;
+    if (!count) return;
+    this.ctx.storage.sql.exec("DELETE FROM drawing_strokes");
+    this.broadcast({ type: "draw-clear" });
+  }
+
   private snapshot(meta: MetaRow, state: ConnectionState): RoomSnapshot {
     const permissions = this.permissionMap();
     return {
@@ -811,6 +974,7 @@ export class Room extends DurableObject<Env> {
       queue: this.queue(),
       participants: this.participants(meta, permissions),
       messages: this.messages(),
+      strokes: this.drawingStrokes(),
       you: this.you(meta, state, permissions),
     };
   }

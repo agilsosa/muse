@@ -1,7 +1,9 @@
 import { z } from "zod";
 import {
+  ROOM_DRAW_COLORS,
   ROOM_MAX_MESSAGE_LENGTH,
   ROOM_MAX_QUEUE,
+  ROOM_MAX_STROKE_POINTS,
   ROOM_RATE_MAX,
   ROOM_RATE_MIN,
 } from "./room-types";
@@ -71,5 +73,22 @@ export const clientMessageSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("queue-play"),
     itemId: z.string().trim().min(1).max(64),
+  }),
+  z.object({
+    type: z.literal("draw-stroke"),
+    id: z.string().trim().min(1).max(64),
+    tool: z.enum(["pen", "arrow", "circle"]),
+    color: z.enum(ROOM_DRAW_COLORS),
+    size: z.enum(["thin", "medium", "thick"]),
+    points: z
+      .array(z.tuple([z.number().finite().min(0).max(1), z.number().finite().min(0).max(1)]))
+      .min(2)
+      .max(ROOM_MAX_STROKE_POINTS),
+  }),
+  z.object({
+    type: z.literal("draw-undo"),
+  }),
+  z.object({
+    type: z.literal("draw-clear"),
   }),
 ]);

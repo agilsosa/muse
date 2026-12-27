@@ -5,13 +5,14 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { usePlayerSession } from "../lib/player-session";
 import { toVideo } from "../lib/playlists";
 import { usePreferences } from "../lib/preferences";
 import { useRoomSession } from "../lib/room-session";
 import { createRoom } from "../lib/rooms";
 import { useSession } from "../lib/session";
+import { RoomTelestratorBar, RoomTelestratorOverlay } from "./room-telestrator";
 import { IconButton } from "./ui";
 
 type Rect = {
@@ -46,6 +47,29 @@ export function PersistentPlayerHost() {
 
   const [slotRect, setSlotRect] = useState<Rect | null>(null);
   const [startingRoom, setStartingRoom] = useState(false);
+  const [isStageFullscreen, setIsStageFullscreen] = useState(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onFullscreenChange = () => {
+      setIsStageFullscreen(Boolean(stageRef.current && document.fullscreenElement === stageRef.current));
+    };
+    const onToggleStageFullscreen = () => {
+      const el = stageRef.current;
+      if (!el) return;
+      if (document.fullscreenElement === el) {
+        void document.exitFullscreen?.();
+      } else {
+        void el.requestFullscreen?.();
+      }
+    };
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    window.addEventListener("muse:toggle-stage-fullscreen", onToggleStageFullscreen);
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+      window.removeEventListener("muse:toggle-stage-fullscreen", onToggleStageFullscreen);
+    };
+  }, []);
 
   const slotElement = activeSlot?.element ?? null;
   const slotKind = activeSlot?.kind ?? null;
@@ -280,6 +304,7 @@ export function PersistentPlayerHost() {
 
       <div
         key="video-stage"
+        ref={stageRef}
         className={`relative w-full overflow-hidden bg-player ${
           isDockedToSlot ? "min-h-0 flex-1 size-full" : "aspect-video"
         }`}
@@ -287,6 +312,21 @@ export function PersistentPlayerHost() {
         <div className="absolute inset-0 [&>div]:size-full [&_iframe]:size-full [&_iframe]:border-0">
           <div ref={player.hostRef} className="size-full" />
         </div>
+        {inRoom && slotKind === "stage" && isDockedToSlot && (
+          <>
+            <RoomTelestratorOverlay />
+            <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex justify-center px-3">
+              <div className="pointer-events-auto">
+                <RoomTelestratorBar
+                  floating
+                  onExitFullscreen={
+                    isStageFullscreen ? () => void document.exitFullscreen?.() : undefined
+                  }
+                />
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </aside>
   );

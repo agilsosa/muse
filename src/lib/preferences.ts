@@ -180,8 +180,8 @@ export const themePresets: ThemePreset[] = [
     },
   },
   {
-    id: "echo-dark",
-    label: "Echo Dark",
+    id: "obsidian-ember",
+    label: "Obsidian Ember",
     tagline: "Obsidian + Vermilion sonar",
     previewBg: "#0e0803",
     previewAccent: "#ff3b0e",

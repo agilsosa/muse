@@ -507,14 +507,14 @@ export function AppShell({ children }: { children: ReactNode }) {
           ) : (
             <Link
               to="/sign-in"
-              className="echofi-roll-btn inline-flex h-8 items-center rounded-[var(--radius-control)] bg-accent px-4 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="studio-roll-btn inline-flex h-8 items-center rounded-[var(--radius-control)] bg-accent px-4 text-[13px] font-semibold text-accent-fg transition-colors duration-150 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <span className="echofi-roll-label">
-                <span className="echofi-roll-primary">
+              <span className="studio-roll-label">
+                <span className="studio-roll-primary">
                   <SignIn size={14} aria-hidden />
                   Sign in
                 </span>
-                <span aria-hidden className="echofi-roll-clone">
+                <span aria-hidden className="studio-roll-clone">
                   <SignIn size={14} aria-hidden />
                   Sign in
                 </span>
@@ -583,12 +583,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <House size={18} aria-hidden />
               {!collapsed && <span className="flex-1">Home</span>}
-              {!collapsed && (
-                <span
-                  aria-hidden
-                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
-                />
-              )}
             </Link>
             <Link
               to="/subscriptions"
@@ -598,12 +592,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <BellSimple size={18} aria-hidden />
               {!collapsed && <span className="flex-1">Subscriptions</span>}
-              {!collapsed && (
-                <span
-                  aria-hidden
-                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
-                />
-              )}
             </Link>
             <Link
               to="/library"
@@ -613,12 +601,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Books size={18} aria-hidden />
               {!collapsed && <span className="flex-1">Library</span>}
-              {!collapsed && (
-                <span
-                  aria-hidden
-                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
-                />
-              )}
             </Link>
             <Link
               to="/friends"
@@ -628,22 +610,13 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <UsersThree size={18} aria-hidden />
               {!collapsed && <span className="flex-1">Friends</span>}
-              {!collapsed && (
-                <span
-                  aria-hidden
-                  className="size-1.5 rounded-full bg-accent opacity-0 transition-opacity duration-200 [.border-subtle_&]:opacity-100"
-                />
-              )}
             </Link>
           </nav>
 
           {!collapsed && (
             <div className="relative z-10 mt-6 flex min-h-0 flex-1 flex-col overflow-y-auto border-t border-subtle pt-5">
               <div>
-                <h2 className="flex items-center gap-2 px-3 text-[11px] font-semibold text-muted">
-                  <span className="size-1 rounded-full bg-accent/80" aria-hidden />
-                  Playlists
-                </h2>
+                <h2 className="px-3 text-[11px] font-semibold text-muted">Playlists</h2>
 
                 {!session && (
                   <p className="mt-2 px-3 text-[12px] leading-5 text-secondary">
@@ -693,10 +666,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               {session && subscriptions.data && subscriptions.data.subscriptions.length > 0 && (
                 <div className="mt-5 border-t border-subtle pt-5">
                   <div className="flex items-center justify-between px-3">
-                    <h2 className="flex items-center gap-2 text-[11px] font-semibold text-muted">
-                      <span className="size-1 rounded-full bg-accent/80" aria-hidden />
-                      Subscriptions
-                    </h2>
+                    <h2 className="text-[11px] font-semibold text-muted">Subscriptions</h2>
                     <Link
                       to="/subscriptions"
                       className="text-[11px] font-semibold text-muted transition-colors duration-150 hover:text-primary"

@@ -240,16 +240,16 @@ function SignIn() {
           {preferences.backdrop === "sonar" && (
             <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
               <div className="relative flex size-24 items-center justify-center">
-                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-                <span className="echofi-sonar-ring absolute size-24 rounded-full" />
+                <span className="studio-sonar-ring absolute size-24 rounded-full" />
+                <span className="studio-sonar-ring absolute size-24 rounded-full" />
+                <span className="studio-sonar-ring absolute size-24 rounded-full" />
+                <span className="studio-sonar-ring absolute size-24 rounded-full" />
               </div>
             </div>
           )}
           {preferences.backdrop === "grid" && (
             <div
-              className="echofi-grid-bg absolute inset-0 opacity-45"
+              className="studio-grid-bg absolute inset-0 opacity-45"
               style={{
                 maskImage: "radial-gradient(ellipse at 50% 45%, black 20%, transparent 75%)",
                 WebkitMaskImage: "radial-gradient(ellipse at 50% 45%, black 20%, transparent 75%)",

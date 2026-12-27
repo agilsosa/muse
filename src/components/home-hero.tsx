@@ -39,16 +39,16 @@ function HeroBackdrop({ backdrop }: { backdrop: BackdropStyle }) {
         />
       )}
 
-      {/* Concentric Echofi sonar rings */}
+      {/* Concentric sonar rings */}
       {backdrop === "sonar" && (
         <div className="absolute left-1/2 top-[38%] -translate-x-1/2 -translate-y-1/2">
           <div className="relative flex size-24 items-center justify-center">
-            <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-            <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-            <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-            <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-            <span className="echofi-sonar-ring absolute size-24 rounded-full" />
-            <span className="echofi-sonar-ring absolute size-24 rounded-full" />
+            <span className="studio-sonar-ring absolute size-24 rounded-full" />
+            <span className="studio-sonar-ring absolute size-24 rounded-full" />
+            <span className="studio-sonar-ring absolute size-24 rounded-full" />
+            <span className="studio-sonar-ring absolute size-24 rounded-full" />
+            <span className="studio-sonar-ring absolute size-24 rounded-full" />
+            <span className="studio-sonar-ring absolute size-24 rounded-full" />
           </div>
         </div>
       )}
@@ -56,7 +56,7 @@ function HeroBackdrop({ backdrop }: { backdrop: BackdropStyle }) {
       {/* Subtle architectural hairline grid */}
       {backdrop === "grid" && (
         <div
-          className="echofi-grid-bg absolute inset-0 opacity-60"
+          className="studio-grid-bg absolute inset-0 opacity-60"
           style={{
             maskImage: "radial-gradient(ellipse at 50% 30%, black 25%, transparent 80%)",
             WebkitMaskImage: "radial-gradient(ellipse at 50% 30%, black 25%, transparent 80%)",
@@ -67,7 +67,7 @@ function HeroBackdrop({ backdrop }: { backdrop: BackdropStyle }) {
   );
 }
 
-export function EchofiHero({
+export function HomeHero({
   heroStyle,
   backdrop,
   customHeadline,
@@ -121,10 +121,9 @@ export function EchofiHero({
         <HeroBackdrop backdrop={backdrop} />
         <div className="relative z-10 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[11px] font-medium text-secondary sm:text-[12px]">
-              <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-              <span>{isResumable ? "Ready to resume" : "Studio feed"}</span>
-            </div>
+            <p className="text-[11px] font-medium text-secondary sm:text-[12px]">
+              {isResumable ? "Ready to resume" : "Studio feed"}
+            </p>
             <h1 className="mt-0.5 truncate text-[20px] font-medium tracking-[-0.025em] text-primary sm:text-[26px]">
               {headline}
             </h1>
@@ -202,10 +201,9 @@ export function EchofiHero({
         {/* Left editorial column */}
         <div className="flex min-w-0 flex-col items-start">
           <span
-            className="inline-flex items-center gap-1.5 border border-subtle bg-canvas/70 px-2.5 py-0.5 text-[11px] font-medium text-secondary sm:gap-2 sm:px-3 sm:py-1 sm:text-[12px]"
+            className="inline-flex items-center border border-subtle bg-canvas/70 px-2.5 py-0.5 text-[11px] font-medium text-secondary sm:px-3 sm:py-1 sm:text-[12px]"
             style={{ borderRadius: "var(--radius-control)" }}
           >
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden />
             {isResumable ? "Pick up where you left off" : "Muse personal stage"}
           </span>
 
@@ -226,15 +224,15 @@ export function EchofiHero({
                 onClick={() =>
                   onPlay(spotlightVideo, isResumable ? resumable?.positionSeconds : undefined)
                 }
-                className="echofi-roll-btn inline-flex h-9 items-center bg-accent px-4 text-[13px] font-semibold text-accent-fg transition-colors duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-11 sm:px-6 sm:text-[14px]"
+                className="studio-roll-btn inline-flex h-9 items-center bg-accent px-4 text-[13px] font-semibold text-accent-fg transition-colors duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-11 sm:px-6 sm:text-[14px]"
                 style={{ borderRadius: "var(--radius-control)" }}
               >
-                <span className="echofi-roll-label">
-                  <span className="echofi-roll-primary">
+                <span className="studio-roll-label">
+                  <span className="studio-roll-primary">
                     <Play size={13} weight="fill" aria-hidden />
                     {isResumable ? "Resume watching" : "Play featured"}
                   </span>
-                  <span aria-hidden className="echofi-roll-clone">
+                  <span aria-hidden className="studio-roll-clone">
                     <Play size={13} weight="fill" aria-hidden />
                     {isResumable ? "Resume watching" : "Play featured"}
                   </span>
@@ -246,11 +244,11 @@ export function EchofiHero({
               type="button"
               onClick={onRefresh}
               disabled={isRefreshing}
-              className="echofi-roll-btn inline-flex h-9 items-center border border-strong bg-canvas/60 px-3.5 text-[13px] font-semibold text-primary transition-colors duration-200 hover:bg-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-11 sm:px-5 sm:text-[14px]"
+              className="studio-roll-btn inline-flex h-9 items-center border border-strong bg-canvas/60 px-3.5 text-[13px] font-semibold text-primary transition-colors duration-200 hover:bg-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-11 sm:px-5 sm:text-[14px]"
               style={{ borderRadius: "var(--radius-control)" }}
             >
-              <span className="echofi-roll-label">
-                <span className="echofi-roll-primary">
+              <span className="studio-roll-label">
+                <span className="studio-roll-primary">
                   <ArrowsClockwise
                     size={14}
                     className={isRefreshing ? "animate-spin" : ""}
@@ -258,7 +256,7 @@ export function EchofiHero({
                   />
                   Shuffle feed
                 </span>
-                <span aria-hidden className="echofi-roll-clone">
+                <span aria-hidden className="studio-roll-clone">
                   <ArrowsClockwise
                     size={14}
                     className={isRefreshing ? "animate-spin" : ""}
@@ -271,7 +269,7 @@ export function EchofiHero({
           </div>
         </div>
 
-        {/* Right framed Echofi spotlight stage */}
+        {/* Right framed spotlight stage */}
         {spotlightVideo && (
           <div
             className="group relative border border-subtle bg-canvas/60 p-1.5 shadow-[var(--shadow-float)] sm:p-2"

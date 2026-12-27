@@ -253,8 +253,8 @@
   --control-h-sm: 1.75rem;
 }
 
-/* Echofi Atmospheric Keyframes & Kinetic Controls */
-@keyframes echofi-pulse {
+/* Atmospheric Keyframes & Kinetic Controls */
+@keyframes studio-pulse {
   0% {
     opacity: 0;
     transform: scale(1);
@@ -271,90 +271,90 @@
   }
 }
 
-.echofi-sonar-ring {
-  animation: echofi-pulse 24s linear infinite;
+.studio-sonar-ring {
+  animation: studio-pulse 24s linear infinite;
   border: 1px solid var(--border-subtle);
   will-change: transform, opacity;
 }
 
-.echofi-sonar-ring:nth-child(2) {
+.studio-sonar-ring:nth-child(2) {
   animation-delay: -4s;
 }
-.echofi-sonar-ring:nth-child(3) {
+.studio-sonar-ring:nth-child(3) {
   animation-delay: -8s;
 }
-.echofi-sonar-ring:nth-child(4) {
+.studio-sonar-ring:nth-child(4) {
   animation-delay: -12s;
 }
-.echofi-sonar-ring:nth-child(5) {
+.studio-sonar-ring:nth-child(5) {
   animation-delay: -16s;
 }
-.echofi-sonar-ring:nth-child(6) {
+.studio-sonar-ring:nth-child(6) {
   animation-delay: -20s;
 }
 
-.echofi-grid-bg {
+.studio-grid-bg {
   background-image:
     linear-gradient(to right, var(--border-subtle) 1px, transparent 1px),
     linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
   background-size: 56px 56px;
 }
 
-.echofi-roll-btn {
+.studio-roll-btn {
   position: relative;
   overflow: hidden;
 }
 
-.echofi-roll-label {
+.studio-roll-label {
   position: relative;
   display: inline-flex;
   overflow: hidden;
   line-height: 1.15;
 }
 
-.echofi-roll-primary,
-.echofi-roll-clone {
+.studio-roll-primary,
+.studio-roll-clone {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
 }
 
-.echofi-roll-clone {
+.studio-roll-clone {
   position: absolute;
   inset: 0;
   transform: translateY(115%);
   opacity: 0;
 }
 
-.echofi-roll-btn:hover .echofi-roll-primary,
-.echofi-roll-btn:focus-visible .echofi-roll-primary {
+.studio-roll-btn:hover .studio-roll-primary,
+.studio-roll-btn:focus-visible .studio-roll-primary {
   transform: translateY(-115%);
   opacity: 0;
 }
 
-.echofi-roll-btn:hover .echofi-roll-clone,
-.echofi-roll-btn:focus-visible .echofi-roll-clone {
+.studio-roll-btn:hover .studio-roll-clone,
+.studio-roll-btn:focus-visible .studio-roll-clone {
   transform: translateY(0%);
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .echofi-sonar-ring {
+  .studio-sonar-ring {
     animation: none;
     opacity: 0.25;
   }
-  .echofi-roll-primary,
-  .echofi-roll-clone {
+  .studio-roll-primary,
+  .studio-roll-clone {
     transition: none;
   }
-  .echofi-roll-btn:hover .echofi-roll-primary,
-  .echofi-roll-btn:focus-visible .echofi-roll-primary {
+  .studio-roll-btn:hover .studio-roll-primary,
+  .studio-roll-btn:focus-visible .studio-roll-primary {
     transform: none;
     opacity: 1;
   }
-  .echofi-roll-btn:hover .echofi-roll-clone,
-  .echofi-roll-btn:focus-visible .echofi-roll-clone {
+  .studio-roll-btn:hover .studio-roll-clone,
+  .studio-roll-btn:focus-visible .studio-roll-clone {
     opacity: 0;
   }
 }

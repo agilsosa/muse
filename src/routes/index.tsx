@@ -8,7 +8,7 @@ import {
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { EchofiHero } from "../components/echofi-hero";
+import { HomeHero } from "../components/home-hero";
 import { Badge, Button, Skeleton } from "../components/ui";
 import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
 import { historyToVideo, latestHistoryQuery } from "../lib/history";
@@ -239,7 +239,7 @@ function Home() {
     switch (id) {
       case "hero":
         return (
-          <EchofiHero
+          <HomeHero
             key="hero"
             heroStyle={preferences.heroStyle}
             backdrop={preferences.backdrop}
@@ -527,12 +527,12 @@ function Home() {
                     <button
                       type="button"
                       onClick={() => recs.fetchNextPage()}
-                      className="echofi-roll-btn inline-flex h-10 items-center border border-strong bg-surface px-6 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="studio-roll-btn inline-flex h-10 items-center border border-strong bg-surface px-6 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                       style={{ borderRadius: "var(--radius-control)" }}
                     >
-                      <span className="echofi-roll-label">
-                        <span className="echofi-roll-primary">Load more</span>
-                        <span aria-hidden className="echofi-roll-clone">
+                      <span className="studio-roll-label">
+                        <span className="studio-roll-primary">Load more</span>
+                        <span aria-hidden className="studio-roll-clone">
                           Load more
                         </span>
                       </span>

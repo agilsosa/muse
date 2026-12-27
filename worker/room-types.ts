@@ -8,6 +8,17 @@ export const ROOM_MAX_MESSAGES = 100;
 export const ROOM_MAX_MESSAGE_LENGTH = 280;
 export const ROOM_CHAT_RATE_LIMIT = 5;
 export const ROOM_CHAT_RATE_WINDOW_MS = 10_000;
+export const ROOM_MAX_STROKES = 120;
+export const ROOM_MAX_STROKE_POINTS = 256;
+export const ROOM_DRAW_RATE_LIMIT = 30;
+export const ROOM_DRAW_RATE_WINDOW_MS = 10_000;
+export const ROOM_DRAW_COLORS = [
+  "#ff3b0e",
+  "#facc15",
+  "#22d3ee",
+  "#a855f7",
+  "#ffffff",
+] as const;
 export const ROOM_RATE_MIN = 0.25;
 export const ROOM_RATE_MAX = 2;
 export const ROOM_ENDED_CLOSE_CODE = 4001;
@@ -55,6 +66,22 @@ export type RoomQueueItem = {
   addedAt: number;
 };
 
+export type DrawingTool = "pen" | "arrow" | "circle";
+export type DrawingSize = "thin" | "medium" | "thick";
+export type DrawingColor = (typeof ROOM_DRAW_COLORS)[number];
+export type DrawingPoint = [number, number];
+
+export type RoomDrawingStroke = {
+  id: string;
+  userId: string;
+  userName: string;
+  tool: DrawingTool;
+  color: DrawingColor;
+  size: DrawingSize;
+  points: DrawingPoint[];
+  createdAt: number;
+};
+
 export type RoomYou = {
   id: string;
   name: string;
@@ -74,6 +101,7 @@ export type RoomSnapshot = {
   queue: RoomQueueItem[];
   participants: RoomParticipant[];
   messages: RoomChatMessage[];
+  strokes: RoomDrawingStroke[];
   you: RoomYou;
 };
 
@@ -89,6 +117,9 @@ export type RoomServerMessage =
   | { type: "playback"; playback: RoomPlayback }
   | { type: "queue"; queue: RoomQueueItem[] }
   | { type: "chat"; message: RoomChatMessage }
+  | { type: "draw-stroke"; stroke: RoomDrawingStroke }
+  | { type: "draw-remove"; strokeId: string }
+  | { type: "draw-clear" }
   | { type: "error"; message: string };
 
 export type RoomClientMessage =
@@ -110,4 +141,14 @@ export type RoomClientMessage =
   | { type: "queue-add"; video: Video }
   | { type: "queue-remove"; itemId: string }
   | { type: "queue-move"; itemId: string; direction: "up" | "down" }
-  | { type: "queue-play"; itemId: string };
+  | { type: "queue-play"; itemId: string }
+  | {
+      type: "draw-stroke";
+      id: string;
+      tool: DrawingTool;
+      color: DrawingColor;
+      size: DrawingSize;
+      points: DrawingPoint[];
+    }
+  | { type: "draw-undo" }
+  | { type: "draw-clear" };

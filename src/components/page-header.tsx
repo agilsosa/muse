@@ -19,10 +19,7 @@ export function PageHeader({
     >
       <div className="min-w-0">
         {eyebrow && (
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-muted">
-            <span className="size-1.5 rounded-full bg-accent" aria-hidden />
-            <span>{eyebrow}</span>
-          </div>
+          <p className="text-[11px] font-semibold text-muted">{eyebrow}</p>
         )}
         <h1 className="mt-1 truncate text-[24px] font-semibold leading-tight tracking-[-0.025em] text-primary sm:text-[28px]">
           {title}
