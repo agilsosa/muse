@@ -1,4 +1,4 @@
-import { getClient } from "./client";
+import { withClient } from "./client";
 import type { Video, VideoDetail } from "./types";
 import {
   isPlayableTitle,
@@ -126,8 +126,7 @@ export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
     return cached.data;
   }
 
-  const yt = await getClient();
-  const info = await yt.getInfo(videoId);
+  const info = await withClient((yt) => yt.getInfo(videoId));
 
   const basic = info.basic_info;
   const primary = info.primary_info;

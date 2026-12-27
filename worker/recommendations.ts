@@ -225,6 +225,7 @@ home.get("/recommendations", async (c) => {
       );
     }
 
+    let usedPersonalized = personalized;
     const settled = await Promise.all(tasks);
     let videos = interleave(settled, watchedIds, 20);
 
@@ -233,10 +234,33 @@ home.get("/recommendations", async (c) => {
       videos = interleave(settled, new Set(), 20);
     }
 
+    // If personalized sources all failed or came back empty, fall back to curated queries
+    if (videos.length === 0 && personalized) {
+      const q1 = fallbackQueries[(step * 2) % fallbackQueries.length];
+      const q2 = fallbackQueries[(step * 2 + 1) % fallbackQueries.length];
+      const fallbackSettled = await Promise.all([
+        searchPage(q1, 0, baseFilters)
+          .then((result) => result.videos)
+          .catch(() => []),
+        searchPage(q2, 0, baseFilters)
+          .then((result) => result.videos)
+          .catch(() => []),
+      ]);
+      videos = interleave(fallbackSettled, watchedIds, 20);
+      if (videos.length === 0) {
+        videos = interleave(fallbackSettled, new Set(), 20);
+      }
+      usedPersonalized = false;
+    }
+
+    if (videos.length === 0 && page === 0) {
+      return c.json({ error: "Could not load recommendations right now. Try again." }, 502);
+    }
+
     const body: RecommendationsResponse = {
       videos,
-      personalized,
-      sourceLabel: personalized
+      personalized: usedPersonalized,
+      sourceLabel: usedPersonalized
         ? "Based on your recent activity"
         : "Curated picks to get you started",
       nextPage: page < maxPage && videos.length > 0 ? page + 1 : null,

@@ -1,5 +1,5 @@
 import type { Types, YT } from "youtubei.js";
-import { withClient } from "./client";
+import { resetClient, withClient } from "./client";
 import type { Channel, SearchFilters, SearchPage, Video } from "./types";
 import {
   isPlayableTitle,
@@ -88,7 +88,6 @@ type Entry = {
   pool: Video[];
   ids: Set<string>;
   channels: Channel[];
-  pending: Promise<void>;
 };
 const cache = new Map<string, Entry>();
 const ttl = 5 * 60_000;
@@ -120,52 +119,66 @@ function filterKey(filters: SearchFilters): string {
   return [filters.type, filters.date, filters.duration, filters.sort, features].join("|");
 }
 
+function buildEntry(feed: SearchFeed): Entry {
+  const pool: Video[] = [];
+  const ids = new Set<string>();
+  for (const video of feed.videos.map(toVideo)) {
+    if (!video || ids.has(video.id)) continue;
+    ids.add(video.id);
+    pool.push(video);
+  }
+  return {
+    at: Date.now(),
+    feed,
+    pool,
+    ids,
+    channels: feed.channels.map(toChannel).filter((channel): channel is Channel => channel !== null),
+  };
+}
+
 export async function searchPage(query: string, offset: number, filters: SearchFilters): Promise<SearchPage> {
   const key = `${query.trim().toLowerCase()}\n${filterKey(filters)}`;
   let entry = cache.get(key);
   if (!entry || Date.now() - entry.at > ttl) {
-    const feed = await withClient((yt) => yt.search(query, toYouTubeFilters(filters)));
-    const pool: Video[] = [];
-    const ids = new Set<string>();
-    for (const video of feed.videos.map(toVideo)) {
-      if (!video || ids.has(video.id)) continue;
-      ids.add(video.id);
-      pool.push(video);
+    const ytFilters = toYouTubeFilters(filters);
+    let feed = await withClient((yt) => yt.search(query, ytFilters));
+    entry = buildEntry(feed);
+
+    // Retry once with a fresh visitor ID if YouTube returned an empty shelf.
+    if (entry.pool.length === 0 && entry.channels.length === 0) {
+      resetClient();
+      feed = await withClient((yt) => yt.search(query, ytFilters));
+      entry = buildEntry(feed);
     }
-    entry = {
-      at: Date.now(),
-      feed,
-      pool,
-      ids,
-      channels: feed.channels.map(toChannel).filter((channel): channel is Channel => channel !== null),
-      pending: Promise.resolve(),
-    };
-    if (cache.size >= 50) cache.delete(cache.keys().next().value!);
-    cache.set(key, entry);
+
+    if (entry.pool.length > 0 || entry.channels.length > 0) {
+      if (cache.size >= 50) cache.delete(cache.keys().next().value!);
+      cache.set(key, entry);
+    }
   }
 
-  // One request pages at a time: a continuation is a cursor shared by the cache entry.
-  const current = entry;
-  current.pending = current.pending.catch(() => {}).then(async () => {
-    let rounds = 0;
-    while (current.pool.length < offset + pageSize && current.feed.has_continuation && rounds < 10) {
-      current.feed = await current.feed.getContinuation();
-      rounds += 1;
-      for (const video of current.feed.videos.map(toVideo)) {
-        if (!video || current.ids.has(video.id)) continue;
-        current.ids.add(video.id);
-        current.pool.push(video);
-      }
+  let rounds = 0;
+  while (entry.pool.length < offset + pageSize && entry.feed.has_continuation && rounds < 10) {
+    try {
+      entry.feed = await entry.feed.getContinuation();
+    } catch {
+      cache.delete(key);
+      break;
     }
-  });
-  await current.pending;
+    rounds += 1;
+    for (const video of entry.feed.videos.map(toVideo)) {
+      if (!video || entry.ids.has(video.id)) continue;
+      entry.ids.add(video.id);
+      entry.pool.push(video);
+    }
+  }
 
-  const videos = current.pool.slice(offset, offset + pageSize);
+  const videos = entry.pool.slice(offset, offset + pageSize);
   // The route refuses offsets above 500, so never advertise one.
   const nextOffset =
     videos.length === 0 || offset + pageSize > 500
       ? null
-      : offset + pageSize < current.pool.length || current.feed.has_continuation
+      : offset + pageSize < entry.pool.length || entry.feed.has_continuation
         ? offset + pageSize
         : null;
 
