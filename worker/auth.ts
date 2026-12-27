@@ -1,7 +1,8 @@
 import { passkey } from "@better-auth/passkey";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
+import { setSessionCookie } from "better-auth/cookies";
 import { deviceAuthorization } from "better-auth/plugins/device-authorization";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { username } from "better-auth/plugins/username";
@@ -81,6 +82,14 @@ export const createAuth = (
       backgroundTasks: ctx
         ? { handler: (promise) => ctx.waitUntil(promise) }
         : undefined,
+    },
+
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path === "/device/token" && ctx.context.newSession) {
+          await setSessionCookie(ctx, ctx.context.newSession);
+        }
+      }),
     },
 
     user: {

@@ -115,10 +115,6 @@ function LinkScreen() {
 
         if (data?.access_token) {
           setStatus("approved");
-          await queryClient.invalidateQueries({ queryKey: ["session"] });
-          window.setTimeout(() => {
-            if (!cancelled) navigate({ to: "/" });
-          }, 600);
           return;
         }
 
@@ -152,7 +148,27 @@ function LinkScreen() {
       cancelled = true;
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
     };
-  }, [navigate, pairing, queryClient, status]);
+  }, [pairing, status]);
+
+  // Finish sign-in and redirect once approved
+  useEffect(() => {
+    if (status !== "approved") return;
+    let cancelled = false;
+    let timeoutId: number | undefined;
+
+    void (async () => {
+      await queryClient.invalidateQueries({ queryKey: ["session"] });
+      if (cancelled) return;
+      timeoutId = window.setTimeout(() => {
+        if (!cancelled) void navigate({ to: "/" });
+      }, 600);
+    })();
+
+    return () => {
+      cancelled = true;
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, [navigate, queryClient, status]);
 
   const mins = Math.floor(remainingSeconds / 60);
   const secs = String(remainingSeconds % 60).padStart(2, "0");
