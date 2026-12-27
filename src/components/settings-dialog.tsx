@@ -14,6 +14,7 @@ import {
   usePreferences,
 } from "../lib/preferences";
 import { useSession } from "../lib/session";
+import { PixelAvatarEditor } from "./pixel-avatar-editor";
 import { SecuritySection } from "./security-settings";
 
 export const settingsTabIds = ["profile", "security", "appearance", "sessions", "account"] as const;
@@ -230,10 +231,12 @@ function AppearanceSection() {
 }
 
 function ProfileSection({
+  userId,
   name,
   username,
   displayUsername,
 }: {
+  userId: string;
   name: string;
   username?: string | null;
   displayUsername?: string | null;
@@ -320,7 +323,9 @@ function ProfileSection({
 
   return (
     <section className="flex flex-col gap-6">
-      <div>
+      <PixelAvatarEditor userId={userId} />
+
+      <div className="border-t border-subtle pt-5">
         <form onSubmit={save} className="flex flex-col gap-2">
           <label htmlFor="display-name" className="text-sm font-semibold">
             Display name
@@ -735,6 +740,7 @@ function SettingsBody({
       <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8">
         <Tabs.Panel value="profile">
           <ProfileSection
+            userId={session.user.id}
             name={session.user.name}
             username={session.user.username}
             displayUsername={session.user.displayUsername}

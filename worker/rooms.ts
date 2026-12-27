@@ -60,10 +60,15 @@ rooms.get("/:id/ws", async (c) => {
   const headers = new Headers(c.req.raw.headers);
   headers.delete("x-muse-user-id");
   headers.delete("x-muse-user-name");
+  headers.delete("x-muse-user-avatar-version");
 
   if (session?.user) {
     headers.set("x-muse-user-id", session.user.id);
     headers.set("x-muse-user-name", encodeURIComponent((session.user.name || "Signed in").slice(0, 60)));
+    const rawAvatarVersion = (session.user as { avatarVersion?: number | null }).avatarVersion;
+    if (typeof rawAvatarVersion === "number" && Number.isFinite(rawAvatarVersion) && rawAvatarVersion >= 0) {
+      headers.set("x-muse-user-avatar-version", String(Math.floor(rawAvatarVersion)));
+    }
   }
 
   const request = new Request(c.req.raw, { headers });

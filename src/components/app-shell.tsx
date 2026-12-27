@@ -42,6 +42,7 @@ import { PlayerSlot } from "./player-slot";
 import { RoomRequestAlerts } from "./room-request-prompt";
 import { SettingsDialog } from "./settings-dialog";
 import { Badge, IconButton } from "./ui";
+import { UserAvatar } from "./user-avatar";
 
 function Wordmark() {
   return (
@@ -466,12 +467,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 aria-label="Account menu"
                 className="flex items-center gap-2 rounded-lg p-1 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
-                <span
-                  aria-hidden
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg"
-                >
-                  {(session.user.name || session.user.username || "?").slice(0, 1).toUpperCase()}
-                </span>
+                <UserAvatar
+                  userId={session.user.id}
+                  name={session.user.name || session.user.username}
+                  avatarVersion={(session.user as { avatarVersion?: number | null }).avatarVersion}
+                  size="sm"
+                />
               </Menu.Trigger>
 
               <Menu.Portal>

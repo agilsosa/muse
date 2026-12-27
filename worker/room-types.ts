@@ -43,6 +43,7 @@ export type RoomParticipant = {
   id: string;
   userId: string | null;
   name: string;
+  avatarVersion?: number;
   guest: boolean;
   isHost: boolean;
   canControl: boolean;

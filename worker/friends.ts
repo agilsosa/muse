@@ -56,11 +56,13 @@ function toPersonSummary(row: {
   name: string;
   username: string | null;
   displayUsername: string | null;
+  avatarVersion?: number | null;
 }): PersonSummary {
   return {
     id: row.id,
     name: row.name,
     username: safeDisplayUsername(row.username, row.displayUsername) ?? "",
+    avatarVersion: row.avatarVersion ?? 0,
   };
 }
 
@@ -100,6 +102,7 @@ friends.get("/", async (c) => {
         name: user.name,
         username: user.username,
         displayUsername: user.displayUsername,
+        avatarVersion: user.avatar_version,
       })
       .from(friendship)
       .innerJoin(user, eq(friendship.friendId, user.id))
@@ -110,6 +113,7 @@ friends.get("/", async (c) => {
         name: user.name,
         username: user.username,
         displayUsername: user.displayUsername,
+        avatarVersion: user.avatar_version,
         createdAt: friendRequest.createdAt,
       })
       .from(friendRequest)
@@ -121,6 +125,7 @@ friends.get("/", async (c) => {
         name: user.name,
         username: user.username,
         displayUsername: user.displayUsername,
+        avatarVersion: user.avatar_version,
         createdAt: friendRequest.createdAt,
       })
       .from(friendRequest)

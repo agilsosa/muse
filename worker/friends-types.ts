@@ -8,6 +8,7 @@ export type PersonSummary = {
   id: string;
   name: string;
   username: string;
+  avatarVersion?: number;
 };
 
 export type FriendSummary = PersonSummary & {

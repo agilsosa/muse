@@ -35,7 +35,7 @@ function LikedPage() {
   }
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-6xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
+    <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
         eyebrow="Saved favorites"
         title="Liked videos"

@@ -14,6 +14,7 @@ import { usePlayerSession } from "../lib/player-session";
 import { useRoomSession } from "../lib/room-session";
 import { useSession } from "../lib/session";
 import { Button, IconButton } from "./ui";
+import { UserAvatar } from "./user-avatar";
 
 function friendSubtext(friend: FriendSummary) {
   if (friend.video) return `Watching ${friend.video.title}`;
@@ -167,8 +168,13 @@ export function FriendsSidebarSection() {
                 <li key={friend.id}>
                   <Popover.Root>
                     <Popover.Trigger className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-                      <span className="relative grid size-7 shrink-0 place-items-center rounded-full bg-surface text-[11px] font-semibold text-primary ring-1 ring-subtle">
-                        {(friend.name || friend.username || "?").slice(0, 1).toUpperCase()}
+                      <span className="relative shrink-0">
+                        <UserAvatar
+                          userId={friend.id}
+                          name={friend.name || friend.username}
+                          avatarVersion={friend.avatarVersion}
+                          size="sm"
+                        />
                         <span
                           aria-hidden
                           className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-online ring-2 ring-sidebar"

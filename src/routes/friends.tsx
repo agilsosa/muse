@@ -2,6 +2,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../components/page-header";
+import { UserAvatar } from "../components/user-avatar";
 import {
   acceptFriendRequest,
   deleteFriendRequest,
@@ -162,7 +163,7 @@ function FriendsPage() {
   const activeOutgoingRoom = data?.outgoingRoomRequests[0] ?? null;
 
   return (
-    <div className="mx-auto flex min-h-full w-full max-w-4xl flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
+    <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
       <PageHeader
         eyebrow="Live presence"
         title="Friends"
@@ -241,7 +242,7 @@ function FriendsPage() {
       )}
 
       {!sessionPending && session && data && (
-        <div className="mt-8 flex flex-col gap-8">
+        <div className="mt-8 flex max-w-3xl flex-col gap-8">
           {missingUsername && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-sm">
               <p>Choose a username so friends can add you.</p>
@@ -411,13 +412,19 @@ function FriendsPage() {
                   return (
                     <li key={friend.id} className="py-3.5">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span
-                          aria-hidden
-                          className={`grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold text-ink ${
-                            friend.online ? "bg-frame" : "bg-ink/10 text-ink-soft"
-                          }`}
-                        >
-                          {initialOf(friend.name, friend.username)}
+                        <span className="relative shrink-0">
+                          <UserAvatar
+                            userId={friend.id}
+                            name={friend.name || friend.username}
+                            avatarVersion={friend.avatarVersion}
+                            size="md"
+                          />
+                          {friend.online && (
+                            <span
+                              aria-hidden
+                              className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full bg-online ring-2 ring-canvas"
+                            />
+                          )}
                         </span>
 
                         <div className="min-w-0 flex-1">

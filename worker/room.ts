@@ -92,6 +92,7 @@ type ConnectionState = {
   id: string;
   userId: string | null;
   name: string;
+  avatarVersion?: number;
   guest: boolean;
   joinedAt: number;
   chatTimes: number[];
@@ -266,10 +267,15 @@ export class Room extends DurableObject<Env> {
       name = "Signed in";
     }
 
+    const rawAvatarVersion = Number(request.headers.get("x-muse-user-avatar-version") ?? "0");
+    const avatarVersion =
+      Number.isFinite(rawAvatarVersion) && rawAvatarVersion >= 0 ? Math.floor(rawAvatarVersion) : 0;
+
     const state: ConnectionState = {
       id: crypto.randomUUID(),
       userId,
       name,
+      avatarVersion,
       guest: userId === null,
       joinedAt: now,
       chatTimes: [],
@@ -901,6 +907,7 @@ export class Room extends DurableObject<Env> {
         id: state.id,
         userId: state.userId,
         name: state.name,
+        avatarVersion: state.avatarVersion ?? 0,
         guest: state.guest,
         isHost: Boolean(state.userId && state.userId === meta.host_id),
         canControl: this.canControl(meta, state, permissions),

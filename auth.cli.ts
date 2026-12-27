@@ -9,6 +9,29 @@ export const auth = betterAuth({
   appName: "muse",
   database: drizzleAdapter({}, { provider: "sqlite" }),
   emailAndPassword: { enabled: true },
+  user: {
+    additionalFields: {
+      avatarData: {
+        type: "string",
+        required: false,
+        input: false,
+        fieldName: "avatar_data",
+      },
+      avatarVersion: {
+        type: "number",
+        required: false,
+        defaultValue: 0,
+        input: false,
+        fieldName: "avatar_version",
+      },
+      avatarHash: {
+        type: "string",
+        required: false,
+        input: false,
+        fieldName: "avatar_hash",
+      },
+    },
+  },
   rateLimit: {
     enabled: true,
     storage: "database",

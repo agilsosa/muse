@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
 import { authRecovery } from "./auth-recovery";
+import { avatars } from "./avatars";
 import { channels } from "./channels";
 import { friends } from "./friends";
 import { gifs } from "./gif-resolve";
@@ -56,6 +57,7 @@ app.on(["GET", "POST"], "/auth/*", (c) =>
   createAuth(c.env, c.executionCtx).handler(c.req.raw),
 );
 app.route("/auth-recovery", authRecovery);
+app.route("/avatars", avatars);
 
 app.route("/playlists", playlists);
 app.route("/likes", likes);

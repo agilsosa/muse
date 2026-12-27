@@ -83,7 +83,30 @@ export const createAuth = (
         : undefined,
     },
 
-    user: { deleteUser: { enabled: true } },
+    user: {
+      deleteUser: { enabled: true },
+      additionalFields: {
+        avatarData: {
+          type: "string",
+          required: false,
+          input: false,
+          fieldName: "avatar_data",
+        },
+        avatarVersion: {
+          type: "number",
+          required: false,
+          defaultValue: 0,
+          input: false,
+          fieldName: "avatar_version",
+        },
+        avatarHash: {
+          type: "string",
+          required: false,
+          input: false,
+          fieldName: "avatar_hash",
+        },
+      },
+    },
 
     databaseHooks: {
       user: {

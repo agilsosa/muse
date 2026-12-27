@@ -5,6 +5,7 @@ import { useState } from "react";
 import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
 import { useSession } from "../lib/session";
 import { Button } from "./ui";
+import { UserAvatar } from "./user-avatar";
 
 export function InviteFriendPopover({ roomId }: { roomId: string }) {
   const { data: session } = useSession();
@@ -60,8 +61,13 @@ export function InviteFriendPopover({ roomId }: { roomId: string }) {
                       key={friend.id}
                       className="flex items-center gap-2 rounded-[var(--radius-thumb)] border border-subtle bg-surface px-2.5 py-2"
                     >
-                      <span className="relative grid size-7 shrink-0 place-items-center rounded-full bg-accent-subtle text-[11px] font-semibold text-primary">
-                        {(friend.name || friend.username || "?").slice(0, 1).toUpperCase()}
+                      <span className="relative shrink-0">
+                        <UserAvatar
+                          userId={friend.id}
+                          name={friend.name || friend.username}
+                          avatarVersion={friend.avatarVersion}
+                          size="sm"
+                        />
                         <span
                           aria-hidden
                           className="absolute -bottom-0.5 -right-0.5 size-2 rounded-full bg-online ring-2 ring-surface"

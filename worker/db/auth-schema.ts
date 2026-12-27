@@ -21,6 +21,9 @@ export const user = sqliteTable("user", {
   ),
   username: text("username").unique(),
   displayUsername: text("display_username"),
+  avatar_data: text("avatar_data"),
+  avatar_version: integer("avatar_version").default(0),
+  avatar_hash: text("avatar_hash"),
 });
 
 export const session = sqliteTable(

@@ -21,6 +21,7 @@ import type { RoomParticipant, RoomQueueItem, RoomSnapshot } from "../lib/rooms"
 import { RoomChatMessageContent } from "./room-chat-message";
 import { RoomVideoPicker } from "./room-video-picker";
 import { Button, IconButton } from "./ui";
+import { UserAvatar } from "./user-avatar";
 
 export type RoomTab = "chat" | "queue" | "people";
 
@@ -343,12 +344,12 @@ function PeopleTab({ room }: { room: RoomSnapshot }) {
           return (
             <li key={participant.id} className="flex flex-col gap-1.5">
               <div className="flex min-w-0 items-center gap-2 text-[13px]">
-                <span
-                  aria-hidden
-                  className="grid size-7 shrink-0 place-items-center rounded-full bg-accent-subtle text-[12px] font-semibold text-primary"
-                >
-                  {(participant.name || "Guest").slice(0, 1).toUpperCase()}
-                </span>
+                <UserAvatar
+                  userId={participant.userId}
+                  name={participant.name || "Guest"}
+                  avatarVersion={participant.avatarVersion}
+                  size="sm"
+                />
                 <span className="min-w-0 flex-1 truncate font-semibold text-primary">
                   {participant.name || "Guest"}
                 </span>
