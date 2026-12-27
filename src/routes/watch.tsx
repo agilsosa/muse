@@ -174,13 +174,13 @@ function WatchPage() {
             >
               Go home
             </Link>
-            <Link
-              to="/search"
-              search={{ q: "" }}
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("muse:focus-search"))}
               className="inline-flex h-9 items-center rounded-lg border border-strong bg-surface px-4 text-sm font-semibold text-primary transition-colors duration-150 hover:bg-hover"
             >
               Search
-            </Link>
+            </button>
           </div>
         </div>
       </div>

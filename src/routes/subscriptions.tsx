@@ -284,13 +284,14 @@ function SubscriptionsPage() {
               Subscribe to channels to see their latest uploads here.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                to="/search"
-                search={{ q: "" }}
-                className={buttonClassName({ variant: "primary", size: "sm" })}
+              <Button
+                type="button"
+                variant="primary"
+                size="sm"
+                onClick={() => window.dispatchEvent(new CustomEvent("muse:focus-search"))}
               >
                 Search channels
-              </Link>
+              </Button>
               <Link
                 to="/"
                 className={buttonClassName({ variant: "secondary", size: "sm" })}

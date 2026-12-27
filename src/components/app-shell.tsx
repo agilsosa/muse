@@ -180,9 +180,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       setSettingsOpen(false);
       setCustomizerOpen(true);
     };
+    const onFocusSearch = () => {
+      if (isWide) {
+        searchInputRef.current?.focus();
+        searchInputRef.current?.select();
+      } else {
+        setMobileSearchOpen(true);
+      }
+    };
     window.addEventListener("muse:open-customizer", onOpenCustomizer);
-    return () => window.removeEventListener("muse:open-customizer", onOpenCustomizer);
-  }, []);
+    window.addEventListener("muse:focus-search", onFocusSearch);
+    return () => {
+      window.removeEventListener("muse:open-customizer", onOpenCustomizer);
+      window.removeEventListener("muse:focus-search", onFocusSearch);
+    };
+  }, [isWide]);
 
   useEffect(() => {
     setSettingsOpen(false);
@@ -240,7 +252,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     mobileSearchInputRef.current?.blur();
 
     if (!q) {
-      void navigate({ to: "/search", search: { q: "" } });
+      if (isWide) {
+        searchInputRef.current?.focus();
+      } else {
+        setMobileSearchOpen(true);
+      }
       return;
     }
 
