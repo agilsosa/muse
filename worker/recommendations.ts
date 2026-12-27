@@ -4,7 +4,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
 import { likedVideo, recentSearch, watchHistory } from "./db/schema";
-import { searchPage } from "./youtube/search";
+import { searchPage, type SearchOptions } from "./youtube/search";
 import type { SearchFilters, Video } from "./youtube/types";
 import { getVideoDetail } from "./youtube/video";
 
@@ -102,13 +102,21 @@ home.get("/recommendations", async (c) => {
   const { topic, seed, term, rotate, page } = parsed.data;
   const step = rotate + page;
   const maxPage = 15;
+  const cf = (c.req.raw as Request & { cf?: { colo?: string } }).cf;
+  const rawApiKey = (c.env as Env & { YOUTUBE_API_KEY?: string }).YOUTUBE_API_KEY;
+  const ytOptions: SearchOptions = {
+    db: c.env.DB,
+    apiKey: typeof rawApiKey === "string" && rawApiKey.trim().length > 0 ? rawApiKey.trim() : undefined,
+    waitUntil: (p) => c.executionCtx.waitUntil(p),
+    colo: cf?.colo ?? "local",
+  };
 
   try {
     // Topic-specific feed
     if (topic !== "for-you") {
       const config = topicQueries[topic];
       const offset = (step % 15) * 20;
-      const result = await searchPage(config.q, offset, config.filters);
+      const result = await searchPage(config.q, offset, config.filters, ytOptions);
       const videos = result.videos.slice(0, 20);
       const body: RecommendationsResponse = {
         videos,
@@ -195,7 +203,7 @@ home.get("/recommendations", async (c) => {
 
     for (const id of videoSeeds) {
       tasks.push(
-        getVideoDetail(id)
+        getVideoDetail(id, ytOptions)
           .then((detail) => detail.related)
           .catch(() => []),
       );
@@ -204,7 +212,7 @@ home.get("/recommendations", async (c) => {
     const searchOffset = Math.min(200, Math.floor(step / Math.max(1, searchSeeds.length)) * 20);
     for (const q of searchSeeds) {
       tasks.push(
-        searchPage(q, searchOffset, baseFilters)
+        searchPage(q, searchOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
           .catch(() => []),
       );
@@ -216,10 +224,10 @@ home.get("/recommendations", async (c) => {
       const q2 = fallbackQueries[(step * 2 + 1) % fallbackQueries.length];
       const fallbackOffset = Math.floor((step * 2) / fallbackQueries.length) * 20;
       tasks.push(
-        searchPage(q1, fallbackOffset, baseFilters)
+        searchPage(q1, fallbackOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
           .catch(() => []),
-        searchPage(q2, fallbackOffset, baseFilters)
+        searchPage(q2, fallbackOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
           .catch(() => []),
       );
@@ -239,10 +247,10 @@ home.get("/recommendations", async (c) => {
       const q1 = fallbackQueries[(step * 2) % fallbackQueries.length];
       const q2 = fallbackQueries[(step * 2 + 1) % fallbackQueries.length];
       const fallbackSettled = await Promise.all([
-        searchPage(q1, 0, baseFilters)
+        searchPage(q1, 0, baseFilters, ytOptions)
           .then((result) => result.videos)
           .catch(() => []),
-        searchPage(q2, 0, baseFilters)
+        searchPage(q2, 0, baseFilters, ytOptions)
           .then((result) => result.videos)
           .catch(() => []),
       ]);

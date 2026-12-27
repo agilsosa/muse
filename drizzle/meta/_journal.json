@@ -85,6 +85,13 @@
       "when": 1798344611853,
       "tag": "0011_lumpy_prima",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1798384526234,
+      "tag": "0012_lyrical_spot",
+      "breakpoints": true
     }
   ]
 }

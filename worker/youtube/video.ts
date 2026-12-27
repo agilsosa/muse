@@ -1,3 +1,4 @@
+import { readYoutubeCache, writeYoutubeCache } from "./cache";
 import { withClient } from "./client";
 import type { Video, VideoDetail } from "./types";
 import {
@@ -12,7 +13,13 @@ type CacheEntry = { at: number; data: VideoDetail };
 
 const cache = new Map<string, CacheEntry>();
 const TTL_MS = 5 * 60_000;
+const D1_VIDEO_TTL_MS = 20 * 60_000;
 const MAX_CACHE_ENTRIES = 80;
+
+export type VideoDetailOptions = {
+  db?: D1Database;
+  waitUntil?: (promise: Promise<unknown>) => void;
+};
 
 function formatDuration(seconds: number | undefined): string | null {
   if (!seconds || !Number.isFinite(seconds) || seconds <= 0) return null;
@@ -120,13 +127,33 @@ function parseRelatedItem(item: unknown): Video | null {
   return null;
 }
 
-export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
+export async function getVideoDetail(
+  videoId: string,
+  options?: VideoDetailOptions,
+): Promise<VideoDetail> {
   const cached = cache.get(videoId);
   if (cached && Date.now() - cached.at < TTL_MS) {
     return cached.data;
   }
 
-  const info = await withClient((yt) => yt.getInfo(videoId));
+  const d1Key = `video:v1:${videoId}`;
+  let staleFallback: VideoDetail | null = null;
+  if (options?.db) {
+    const d1Cached = await readYoutubeCache<VideoDetail>(options.db, d1Key);
+    if (d1Cached.fresh) {
+      cache.set(videoId, { at: Date.now(), data: d1Cached.fresh });
+      return d1Cached.fresh;
+    }
+    staleFallback = d1Cached.stale;
+  }
+
+  let info;
+  try {
+    info = await withClient((yt) => yt.getInfo(videoId));
+  } catch (err) {
+    if (staleFallback) return staleFallback;
+    throw err;
+  }
 
   const basic = info.basic_info;
   const primary = info.primary_info;
@@ -187,6 +214,15 @@ export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
     if (oldest) cache.delete(oldest);
   }
   cache.set(videoId, { at: Date.now(), data });
+
+  if (options?.db) {
+    const writePromise = writeYoutubeCache(options.db, d1Key, data, D1_VIDEO_TTL_MS);
+    if (options.waitUntil) {
+      options.waitUntil(writePromise);
+    } else {
+      void writePromise;
+    }
+  }
 
   return data;
 }

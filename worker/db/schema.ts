@@ -206,3 +206,14 @@ export const enrollmentTicket = sqliteTable(
   },
   (table) => [index("enrollment_ticket_userId_idx").on(table.userId)],
 );
+
+export const youtubeCache = sqliteTable(
+  "youtube_cache",
+  {
+    cacheKey: text("cache_key").primaryKey(),
+    payload: text("payload").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+    expiresAt: integer("expires_at").notNull(),
+  },
+  (table) => [index("youtube_cache_expiresAt_idx").on(table.expiresAt)],
+);

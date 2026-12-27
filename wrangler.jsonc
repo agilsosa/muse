@@ -5,6 +5,9 @@
 	"compatibility_flags": [
 		"nodejs_compat"
 	],
+	"observability": {
+		"enabled": true
+	},
 	"vars": {
 		"BETTER_AUTH_URL": "https://muse.agilsosa.workers.dev",
 		"PASSKEY_RP_ID": "muse.agilsosa.workers.dev",

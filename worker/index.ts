@@ -70,6 +70,16 @@ app.route("/home", home);
 app.route("/rooms", rooms);
 app.route("/subscriptions", subscriptions);
 
+function getColo(req: Request): string {
+  const cf = (req as Request & { cf?: { colo?: string } }).cf;
+  return cf?.colo ?? "local";
+}
+
+function getYouTubeApiKey(env: Env): string | undefined {
+  const key = (env as Env & { YOUTUBE_API_KEY?: string }).YOUTUBE_API_KEY;
+  return typeof key === "string" && key.trim().length > 0 ? key.trim() : undefined;
+}
+
 app.get("/videos/:id", async (c) => {
   const parsed = videoIdSchema.safeParse(c.req.param("id"));
   if (!parsed.success) {
@@ -77,9 +87,18 @@ app.get("/videos/:id", async (c) => {
   }
 
   try {
-    return c.json(await getVideoDetail(parsed.data));
+    return c.json(
+      await getVideoDetail(parsed.data, {
+        db: c.env.DB,
+        waitUntil: (p) => c.executionCtx.waitUntil(p),
+      }),
+    );
   } catch (error) {
-    console.error("video detail failed", error);
+    console.error("video detail failed", {
+      colo: getColo(c.req.raw),
+      videoId: parsed.data,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return c.json({ error: "Could not load video details right now." }, 502);
   }
 });
@@ -100,7 +119,11 @@ app.get("/search/suggest", async (c) => {
     if (cached) return cached;
   }
 
-  const suggestions = await suggestQueries(q);
+  const suggestions = await suggestQueries(q, {
+    db: c.env.DB,
+    waitUntil: (p) => c.executionCtx.waitUntil(p),
+    colo: getColo(c.req.raw),
+  });
   const response = c.json(
     { suggestions },
     200,
@@ -150,7 +173,17 @@ app.get("/search", async (c) => {
   }
 
   try {
-    const data = await searchPage(q, offset, { type, date, duration, sort, features });
+    const data = await searchPage(
+      q,
+      offset,
+      { type, date, duration, sort, features },
+      {
+        db: c.env.DB,
+        apiKey: getYouTubeApiKey(c.env),
+        waitUntil: (p) => c.executionCtx.waitUntil(p),
+        colo: getColo(c.req.raw),
+      },
+    );
     const hasResults = data.videos.length > 0 || data.channels.length > 0;
     const response = c.json(
       data,
@@ -164,7 +197,12 @@ app.get("/search", async (c) => {
 
     return response;
   } catch (error) {
-    console.error("search failed", error);
+    console.error("search failed", {
+      colo: getColo(c.req.raw),
+      q: q.slice(0, 40),
+      offset,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return c.json({ error: "Search is unavailable right now. Try again." }, 502);
   }
 });
