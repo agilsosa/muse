@@ -71,6 +71,13 @@
       "when": 1798308423641,
       "tag": "0009_free_lethal_legion",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1798336235665,
+      "tag": "0010_mysterious_jean_grey",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
+import { authRecovery } from "./auth-recovery";
 import { channels } from "./channels";
 import { friends } from "./friends";
 import { gifs } from "./gif-resolve";
@@ -51,7 +52,10 @@ const videoIdSchema = z.string().regex(/^[A-Za-z0-9_-]{6,20}$/);
 
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 
-app.on(["GET", "POST"], "/auth/*", (c) => createAuth(c.env).handler(c.req.raw));
+app.on(["GET", "POST"], "/auth/*", (c) =>
+  createAuth(c.env, c.executionCtx).handler(c.req.raw),
+);
+app.route("/auth-recovery", authRecovery);
 
 app.route("/playlists", playlists);
 app.route("/likes", likes);

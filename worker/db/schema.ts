@@ -172,3 +172,37 @@ export const subscription = sqliteTable(
     index("subscription_user_created_idx").on(table.userId, table.createdAt),
   ],
 );
+
+export const recoveryCode = sqliteTable(
+  "recovery_code",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    usedAt: integer("used_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    index("recovery_code_userId_idx").on(table.userId),
+    index("recovery_code_user_hash_idx").on(table.userId, table.codeHash),
+  ],
+);
+
+export type EnrollmentPurpose = "signup" | "recovery";
+
+export const enrollmentTicket = sqliteTable(
+  "enrollment_ticket",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    purpose: text("purpose").$type<EnrollmentPurpose>().notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    consumedAt: integer("consumed_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("enrollment_ticket_userId_idx").on(table.userId)],
+);

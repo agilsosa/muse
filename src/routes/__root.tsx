@@ -1,12 +1,14 @@
-import { createRootRoute, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
+import { createRootRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { AppShell } from "../components/app-shell";
 import { PersistentPlayerHost } from "../components/persistent-player-host";
 import { PlayerSessionProvider } from "../lib/player-session";
 import { RoomSessionProvider } from "../lib/room-session";
 import { useSession } from "../lib/session";
 
+const standaloneAuthRoutes = new Set(["/sign-in", "/link", "/device", "/recover"]);
+
 function RootContent() {
-  const { data: session, isPending } = useSession();
+  const { isPending } = useSession();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
 
   if (isPending) {
@@ -17,8 +19,8 @@ function RootContent() {
     );
   }
 
-  if (pathname === "/sign-in") {
-    return session ? <Navigate to="/" /> : <Outlet />;
+  if (standaloneAuthRoutes.has(pathname)) {
+    return <Outlet />;
   }
 
   return (

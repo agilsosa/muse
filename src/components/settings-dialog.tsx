@@ -14,13 +14,15 @@ import {
   usePreferences,
 } from "../lib/preferences";
 import { useSession } from "../lib/session";
+import { SecuritySection } from "./security-settings";
 
-export const settingsTabIds = ["profile", "appearance", "sessions", "account"] as const;
+export const settingsTabIds = ["profile", "security", "appearance", "sessions", "account"] as const;
 
 export type SettingsTab = (typeof settingsTabIds)[number];
 
 const tabs: { id: SettingsTab; label: string }[] = [
   { id: "profile", label: "Profile" },
+  { id: "security", label: "Security" },
   { id: "appearance", label: "Appearance" },
   { id: "sessions", label: "Sessions" },
   { id: "account", label: "Account" },
@@ -209,12 +211,10 @@ function AppearanceSection() {
 
 function ProfileSection({
   name,
-  email,
   username,
   displayUsername,
 }: {
   name: string;
-  email: string;
   username?: string | null;
   displayUsername?: string | null;
 }) {
@@ -385,8 +385,7 @@ function ProfileSection({
       </div>
 
       <p className="text-[13px] text-ink-soft">
-        {email}
-        <span className="block">Email changes need email delivery, which muse does not have yet.</span>
+        Your account uses passkeys and offline recovery—no email address is required.
       </p>
     </section>
   );
@@ -560,13 +559,13 @@ function SessionsSection({ currentToken, userId }: { currentToken: string; userI
   );
 }
 
-function DeleteSection({ email, onDeleted }: { email: string; onDeleted: () => void }) {
+function DeleteSection({ confirmLabel, onDeleted }: { confirmLabel: string; onDeleted: () => void }) {
   const queryClient = useQueryClient();
   const [confirming, setConfirming] = useState(false);
   const [value, setValue] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const armed = value.trim().toLowerCase() === email.trim().toLowerCase();
+  const armed = value.trim().toLowerCase() === confirmLabel.trim().toLowerCase();
 
   async function remove() {
     if (!armed || pending) return;
@@ -613,11 +612,11 @@ function DeleteSection({ email, onDeleted }: { email: string; onDeleted: () => v
       {confirming && (
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="delete-email" className="text-sm font-semibold">
-              Type your email to confirm
+            <label htmlFor="delete-confirm" className="text-sm font-semibold">
+              Type <span className="font-mono">{confirmLabel}</span> to confirm
             </label>
             <input
-              id="delete-email"
+              id="delete-confirm"
               value={value}
               onChange={(event) => setValue(event.target.value)}
               autoComplete="off"
@@ -717,9 +716,14 @@ function SettingsBody({
         <Tabs.Panel value="profile">
           <ProfileSection
             name={session.user.name}
-            email={session.user.email}
             username={session.user.username}
             displayUsername={session.user.displayUsername}
+          />
+        </Tabs.Panel>
+        <Tabs.Panel value="security">
+          <SecuritySection
+            userId={session.user.id}
+            username={session.user.displayUsername ?? session.user.username}
           />
         </Tabs.Panel>
         <Tabs.Panel value="appearance">
@@ -730,7 +734,7 @@ function SettingsBody({
         </Tabs.Panel>
         <Tabs.Panel value="account">
           <DeleteSection
-            email={session.user.email}
+            confirmLabel={session.user.displayUsername ?? session.user.username ?? session.user.name}
             onDeleted={() => {
               onClose();
               navigate({ to: "/sign-in" });

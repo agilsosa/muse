@@ -455,7 +455,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-hidden
                   className="grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[12px] font-semibold text-accent-fg"
                 >
-                  {(session.user.name || session.user.email || "?").slice(0, 1).toUpperCase()}
+                  {(session.user.name || session.user.username || "?").slice(0, 1).toUpperCase()}
                 </span>
               </Menu.Trigger>
 
@@ -469,7 +469,6 @@ export function AppShell({ children }: { children: ReactNode }) {
                           @{session.user.displayUsername ?? session.user.username}
                         </p>
                       )}
-                      <p className="truncate text-[11px] text-muted">{session.user.email}</p>
                     </div>
                     <div role="separator" className="my-1 h-px bg-subtle" />
                     <Menu.Item
