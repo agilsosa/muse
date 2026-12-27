@@ -178,9 +178,13 @@ export function useYouTubePlayer({
       .then(() => {
         if (disposed || playerRef.current || !hostRef.current || !window.YT) return;
 
+        const initialVideoId = videoRef.current?.id;
+        const initialStart = Math.max(0, Math.floor(readStartAt()));
         playerRef.current = new window.YT.Player(hostRef.current, {
+          videoId: initialVideoId,
           playerVars: {
-            autoplay: 1,
+            autoplay: autoPlayRef.current ? 1 : 0,
+            ...(initialStart > 0 ? { start: initialStart } : {}),
             controls: 1,
             disablekb: 1,
             enablejsapi: 1,
@@ -222,7 +226,10 @@ export function useYouTubePlayer({
               applyVolumePreference();
               loaded.current = current.id;
               setLoadedVideoId(current.id);
-              loadVideo(current, readStartAt(), autoPlayRef.current);
+              setError(null);
+              if (current.id !== initialVideoId) {
+                loadVideo(current, readStartAt(), autoPlayRef.current);
+              }
               setReady(true);
             },
             onStateChange: (event) => {
@@ -267,6 +274,8 @@ export function useYouTubePlayer({
               if (event.data === 1) {
                 setAutoplayBlocked(false);
                 setError(null);
+              } else if (event.data === 2 || event.data === 3 || event.data === 5) {
+                setError(null);
               }
               if (event.data === 2) {
                 saveCurrent(videoRef.current, timeRef.current, durationRef.current);
@@ -309,7 +318,21 @@ export function useYouTubePlayer({
               setPlaying(false);
               setAutoplayBlocked(true);
             },
-            onError: () => setError("This video cannot play here."),
+            onError: (event) => {
+              // Ignore spurious pre-ready/empty-id errors (code 2) or errors while actively playing
+              if (!loaded.current) return;
+              if (playerRef.current?.getPlayerState?.() === 1) return;
+              if (event.data === 2) return;
+              if (event.data === 100) {
+                setError("This video is unavailable.");
+                return;
+              }
+              if (event.data === 5) {
+                setError("Playback error. Try reloading the video.");
+                return;
+              }
+              setError("This video cannot play here.");
+            },
           },
         });
       })

@@ -200,14 +200,16 @@ export function HomeHero({
       <div className="relative z-10 grid grid-cols-1 items-center gap-4 sm:gap-7 lg:grid-cols-[1.12fr_1fr] lg:gap-10">
         {/* Left editorial column */}
         <div className="flex min-w-0 flex-col items-start">
-          <span
-            className="inline-flex items-center border border-subtle bg-canvas/70 px-2.5 py-0.5 text-[11px] font-medium text-secondary sm:px-3 sm:py-1 sm:text-[12px]"
-            style={{ borderRadius: "var(--radius-control)" }}
-          >
-            {isResumable ? "Pick up where you left off" : "Muse personal stage"}
-          </span>
+          {isResumable && (
+            <span
+              className="mb-2.5 inline-flex items-center border border-subtle bg-canvas/70 px-2.5 py-0.5 text-[11px] font-medium text-secondary sm:mb-4 sm:px-3 sm:py-1 sm:text-[12px]"
+              style={{ borderRadius: "var(--radius-control)" }}
+            >
+              Pick up where you left off
+            </span>
+          )}
 
-          <h1 className="mt-2.5 text-[1.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-primary sm:mt-4 sm:text-[clamp(2.25rem,4.2vw,3.85rem)] sm:leading-[0.98] sm:tracking-[-0.035em]">
+          <h1 className="text-[1.5rem] font-medium leading-[1.06] tracking-[-0.03em] text-primary sm:text-[clamp(2.25rem,4.2vw,3.85rem)] sm:leading-[0.98] sm:tracking-[-0.035em]">
             {headline}
           </h1>
 
