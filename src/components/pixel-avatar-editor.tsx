@@ -402,214 +402,240 @@ export function PixelAvatarEditor({ userId }: { userId: string }) {
   const rects = cellsToSvgRects(cells);
 
   return (
-    <section aria-label="Pixel art avatar editor" className="flex flex-col gap-4">
-      <h2 className="text-[13px] font-semibold text-primary">Pixel avatar</h2>
-
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        {/* 16x16 Drawing Canvas */}
-        <div className="flex flex-col items-start gap-2.5">
-          <div
-            role="grid"
-            tabIndex={0}
-            aria-label="16 by 16 pixel avatar canvas. Use pointer to paint or arrow keys and Enter."
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
-            onContextMenu={(event) => event.preventDefault()}
-            onKeyDown={handleGridKeyDown}
-            className="relative size-64 shrink-0 cursor-crosshair select-none overflow-hidden rounded-[var(--radius-card)] border border-strong shadow-sm touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-            style={{
-              backgroundImage:
-                "repeating-conic-gradient(color-mix(in oklch, var(--text-primary) 7%, transparent) 0% 25%, transparent 0% 50%)",
-              backgroundSize: "16px 16px",
-            }}
-          >
-            <svg
-              viewBox={`0 0 ${AVATAR_SIZE} ${AVATAR_SIZE}`}
-              shapeRendering="crispEdges"
-              className="pointer-events-none size-full"
-            >
-              {rects.map((r) => (
-                <rect
-                  key={`${r.y}-${r.x}`}
-                  x={r.x}
-                  y={r.y}
-                  width={r.width}
-                  height={1}
-                  fill={r.fill}
-                />
-              ))}
-            </svg>
-            {showGrid && (
-              <svg
-                aria-hidden
-                viewBox="0 0 256 256"
-                className="pointer-events-none absolute inset-0 size-full text-primary"
-              >
-                {Array.from({ length: AVATAR_SIZE - 1 }).map((_, idx) => {
-                  const pos = (idx + 1) * 16 + 0.5;
-                  return (
-                    <g key={pos} stroke="currentColor" strokeOpacity="0.2" strokeWidth="1">
-                      <line x1={pos} y1={0} x2={pos} y2={256} />
-                      <line x1={0} y1={pos} x2={256} y2={pos} />
-                    </g>
-                  );
-                })}
-              </svg>
-            )}
+    <section
+      aria-label="Pixel art avatar editor"
+      className="rounded-[var(--radius-card)] border border-subtle bg-surface/75 p-4"
+    >
+      {/* Header row: title + compact preview + save/reset */}
+      <div className="flex items-center justify-between gap-2 border-b border-subtle pb-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <PixelPreview cells={previewCells} size={28} />
+          <div className="hidden sm:block">
+            <PixelPreview cells={previewCells} size={20} />
           </div>
-
-          {/* Tools Row */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <Button
-              size="sm"
-              variant={tool === "paint" ? "primary" : "secondary"}
-              onClick={() => setTool("paint")}
-              aria-pressed={tool === "paint"}
-            >
-              <PaintBrush size={14} aria-hidden />
-              Paint
-            </Button>
-            <Button
-              size="sm"
-              variant={tool === "fill" ? "primary" : "secondary"}
-              onClick={() => setTool("fill")}
-              aria-pressed={tool === "fill"}
-            >
-              <PaintBucket size={14} aria-hidden />
-              Fill
-            </Button>
-            <Button
-              size="sm"
-              variant={tool === "erase" ? "primary" : "secondary"}
-              onClick={() => setTool("erase")}
-              aria-pressed={tool === "erase"}
-            >
-              <Eraser size={14} aria-hidden />
-              Erase
-            </Button>
-            <IconButton
-              size="sm"
-              variant="secondary"
-              onClick={handleUndo}
-              disabled={undoStack.length === 0}
-              aria-label="Undo"
-              title="Undo"
-            >
-              <ArrowCounterClockwise size={14} aria-hidden />
-            </IconButton>
-            <IconButton
-              size="sm"
-              variant="secondary"
-              onClick={() => setShowGrid((prev) => !prev)}
-              aria-pressed={showGrid}
-              aria-label="Toggle grid lines"
-              title="Toggle grid lines"
-            >
-              <GridFour size={14} aria-hidden />
-            </IconButton>
-            <IconButton
-              size="sm"
-              variant="secondary"
-              onClick={handleClear}
-              disabled={isEmpty}
-              aria-label="Clear canvas"
-              title="Clear canvas"
-            >
-              <Trash size={14} aria-hidden />
-            </IconButton>
-          </div>
+          <h2 className="truncate text-[13px] font-semibold text-primary">Pixel avatar</h2>
         </div>
 
-        {/* Palette & Live Previews */}
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div>
-            <p className="text-[12px] font-semibold text-secondary">Palette</p>
-            <div className="mt-2 grid grid-cols-5 gap-2" role="group" aria-label="Avatar colors">
-              {AVATAR_PALETTE.map((swatch) => {
-                const active = tool !== "erase" && selectedColor === swatch.code;
-                return (
-                  <button
-                    key={swatch.code}
-                    type="button"
-                    onClick={() => {
-                      setSelectedColor(swatch.code);
-                      if (tool === "erase") setTool("paint");
-                    }}
-                    aria-label={swatch.label}
-                    aria-pressed={active}
-                    title={swatch.label}
-                    style={{ backgroundColor: swatch.hex }}
-                    className={`grid size-8 place-items-center rounded-[var(--radius-control)] border border-black/25 transition-transform duration-150 hover:scale-105 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      active ? "scale-105 ring-2 ring-primary ring-offset-2 ring-offset-elevated" : ""
-                    }`}
-                  >
-                    {active && (
-                      <Check
-                        size={13}
-                        weight="bold"
-                        className={swatch.code === "3" || swatch.code === "8" || swatch.code === "b" || swatch.code === "e" ? "text-black" : "text-white"}
-                        aria-hidden
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Multi-size Live Preview */}
-          <div>
-            <p className="text-[12px] font-semibold text-secondary">Live preview</p>
-            <div className="mt-2 flex items-end gap-3">
-              <div className="flex flex-col items-center gap-1">
-                <PixelPreview cells={previewCells} size={64} />
-                <span className="text-[10px] tabular-nums text-muted">64px</span>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <PixelPreview cells={previewCells} size={36} />
-                <span className="text-[10px] tabular-nums text-muted">36px</span>
-              </div>
-              <div className="flex flex-col items-center gap-1">
-                <PixelPreview cells={previewCells} size={24} />
-                <span className="text-[10px] tabular-nums text-muted">24px</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Save / Reset Actions */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Button
-              size="sm"
-              variant="primary"
-              disabled={saving || resetting || isEmpty || (!isDirty && conflictVersion === null)}
-              onClick={() => handleSave(false)}
-            >
-              {saving ? "Saving…" : "Save avatar"}
-            </Button>
-
-            {conflictVersion !== null && (
-              <Button
-                size="sm"
-                variant="secondary"
-                disabled={saving || resetting}
-                onClick={() => handleSave(true)}
-              >
-                Overwrite anyway
-              </Button>
-            )}
-
+        <div className="flex shrink-0 items-center gap-1.5">
+          {conflictVersion !== null && (
             <Button
               size="sm"
               variant="secondary"
-              disabled={saving || resetting || !serverData}
-              onClick={handleReset}
+              disabled={saving || resetting}
+              onClick={() => handleSave(true)}
             >
-              {resetting ? "Resetting…" : "Reset default"}
+              Overwrite
             </Button>
+          )}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={saving || resetting || !serverData}
+            onClick={handleReset}
+          >
+            {resetting ? "Resetting…" : "Reset"}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            disabled={saving || resetting || isEmpty || (!isDirty && conflictVersion === null)}
+            onClick={() => handleSave(false)}
+          >
+            {saving ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      </div>
+
+      {/* Main studio body: aligned full-width on mobile, 224px 2-col on desktop */}
+      <div className="mt-4 flex flex-col gap-3.5 sm:flex-row sm:items-stretch sm:gap-4">
+        {/* 16x16 Drawing Canvas */}
+        <div
+          role="grid"
+          tabIndex={0}
+          aria-label="16 by 16 pixel avatar canvas. Use pointer to paint or arrow keys and Enter."
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          onContextMenu={(event) => event.preventDefault()}
+          onKeyDown={handleGridKeyDown}
+          className="relative aspect-square w-full shrink-0 cursor-crosshair select-none overflow-hidden rounded-[var(--radius-thumb)] border border-strong touch-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:size-[224px] sm:aspect-auto"
+          style={{
+            backgroundImage:
+              "repeating-conic-gradient(color-mix(in oklch, var(--text-primary) 7%, transparent) 0% 25%, transparent 0% 50%)",
+            backgroundSize: "14px 14px",
+          }}
+        >
+          <svg
+            viewBox={`0 0 ${AVATAR_SIZE} ${AVATAR_SIZE}`}
+            shapeRendering="crispEdges"
+            className="pointer-events-none size-full"
+          >
+            {rects.map((r) => (
+              <rect
+                key={`${r.y}-${r.x}`}
+                x={r.x}
+                y={r.y}
+                width={r.width}
+                height={1}
+                fill={r.fill}
+              />
+            ))}
+          </svg>
+          {showGrid && (
+            <svg
+              aria-hidden
+              viewBox="0 0 224 224"
+              className="pointer-events-none absolute inset-0 size-full text-primary"
+            >
+              {Array.from({ length: AVATAR_SIZE - 1 }).map((_, idx) => {
+                const pos = (idx + 1) * 14;
+                return (
+                  <g
+                    key={pos}
+                    stroke="currentColor"
+                    strokeOpacity="0.2"
+                    strokeWidth="1"
+                    vectorEffect="non-scaling-stroke"
+                  >
+                    <line x1={pos} y1={0} x2={pos} y2={224} />
+                    <line x1={0} y1={pos} x2={224} y2={pos} />
+                  </g>
+                );
+              })}
+            </svg>
+          )}
+        </div>
+
+        {/* Right Controls: Tool Strip + Full-Width Palette Grid */}
+        <div className="flex min-w-0 flex-1 flex-col justify-between gap-3">
+          {/* Segmented tools + canvas actions */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              role="group"
+              aria-label="Drawing tools"
+              className="inline-flex items-center gap-0.5 rounded-[var(--radius-control)] border border-subtle bg-canvas p-0.5"
+            >
+              <button
+                type="button"
+                onClick={() => setTool("paint")}
+                aria-pressed={tool === "paint"}
+                className={`inline-flex h-7 items-center gap-1 rounded-[var(--radius-control)] px-2 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:gap-1.5 sm:px-2.5 sm:text-[12px] ${
+                  tool === "paint"
+                    ? "bg-accent text-accent-fg"
+                    : "text-secondary hover:bg-hover hover:text-primary"
+                }`}
+              >
+                <PaintBrush size={13} aria-hidden />
+                Paint
+              </button>
+              <button
+                type="button"
+                onClick={() => setTool("fill")}
+                aria-pressed={tool === "fill"}
+                className={`inline-flex h-7 items-center gap-1 rounded-[var(--radius-control)] px-2 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:gap-1.5 sm:px-2.5 sm:text-[12px] ${
+                  tool === "fill"
+                    ? "bg-accent text-accent-fg"
+                    : "text-secondary hover:bg-hover hover:text-primary"
+                }`}
+              >
+                <PaintBucket size={13} aria-hidden />
+                Fill
+              </button>
+              <button
+                type="button"
+                onClick={() => setTool("erase")}
+                aria-pressed={tool === "erase"}
+                className={`inline-flex h-7 items-center gap-1 rounded-[var(--radius-control)] px-2 text-[11px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:gap-1.5 sm:px-2.5 sm:text-[12px] ${
+                  tool === "erase"
+                    ? "bg-accent text-accent-fg"
+                    : "text-secondary hover:bg-hover hover:text-primary"
+                }`}
+              >
+                <Eraser size={13} aria-hidden />
+                Erase
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <IconButton
+                size="sm"
+                variant="secondary"
+                onClick={handleUndo}
+                disabled={undoStack.length === 0}
+                aria-label="Undo"
+                title="Undo"
+              >
+                <ArrowCounterClockwise size={14} aria-hidden />
+              </IconButton>
+              <IconButton
+                size="sm"
+                variant="secondary"
+                onClick={() => setShowGrid((prev) => !prev)}
+                aria-pressed={showGrid}
+                aria-label="Toggle grid lines"
+                title="Toggle grid lines"
+                className={showGrid ? "border-strong bg-active text-primary" : ""}
+              >
+                <GridFour size={14} aria-hidden />
+              </IconButton>
+              <IconButton
+                size="sm"
+                variant="secondary"
+                onClick={handleClear}
+                disabled={isEmpty}
+                aria-label="Clear canvas"
+                title="Clear canvas"
+              >
+                <Trash size={14} aria-hidden />
+              </IconButton>
+            </div>
           </div>
 
+          {/* 5x3 Full-Width Swatch Matrix */}
+          <div className="grid grid-cols-5 gap-1.5" role="group" aria-label="Avatar colors">
+            {AVATAR_PALETTE.map((swatch) => {
+              const active = tool !== "erase" && selectedColor === swatch.code;
+              return (
+                <button
+                  key={swatch.code}
+                  type="button"
+                  onClick={() => {
+                    setSelectedColor(swatch.code);
+                    if (tool === "erase") setTool("paint");
+                  }}
+                  aria-label={swatch.label}
+                  aria-pressed={active}
+                  title={swatch.label}
+                  style={{ backgroundColor: swatch.hex }}
+                  className={`grid h-10 w-full place-items-center rounded-[var(--radius-control)] border border-black/25 transition-transform duration-150 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    active ? "ring-2 ring-primary ring-offset-1 ring-offset-surface" : ""
+                  }`}
+                >
+                  {active && (
+                    <Check
+                      size={14}
+                      weight="bold"
+                      className={
+                        swatch.code === "3" ||
+                        swatch.code === "8" ||
+                        swatch.code === "b" ||
+                        swatch.code === "e"
+                          ? "text-black"
+                          : "text-white"
+                      }
+                      aria-hidden
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {(error || savedNotice) && (
+        <div className="mt-3 border-t border-subtle pt-2.5">
           {error && (
             <p role="alert" className="text-[12px] text-danger">
               {error}
@@ -621,7 +647,7 @@ export function PixelAvatarEditor({ userId }: { userId: string }) {
             </p>
           )}
         </div>
-      </div>
+      )}
     </section>
   );
 }
