@@ -4,7 +4,7 @@ import { useState } from "react";
 import { usePlayerSession } from "../lib/player-session";
 import { useRoomSession } from "../lib/room-session";
 import type { Video } from "../lib/search";
-import { Button } from "./ui";
+import { VideoActionMenu } from "./video-action-menu";
 
 export function VideoRow({ video, showChannel = true }: { video: Video; showChannel?: boolean }) {
   const { play, inRoom } = usePlayerSession();
@@ -12,6 +12,7 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
   const [queued, setQueued] = useState(false);
 
   const canQueueToRoom = Boolean(inRoom && room && !room.you.guest && status === "connected");
+  const meta = [video.viewCount, video.publishedText].filter(Boolean).join(" · ");
 
   function handleQueueAdd() {
     if (sendQueueAdd(video)) {
@@ -21,68 +22,99 @@ export function VideoRow({ video, showChannel = true }: { video: Video; showChan
   }
 
   return (
-    <li className="py-[var(--space-row-y)]">
-      <div className="-mx-2 flex items-center gap-3 rounded-lg p-2 transition-colors duration-150 hover:bg-hover">
-        <button
-          type="button"
-          onClick={() => play(video)}
-          aria-label={`Play ${video.title}`}
-          className="relative aspect-video w-32 shrink-0 overflow-hidden rounded-lg bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:w-44"
-        >
-          {video.thumbnail && (
-            <img
-              src={video.thumbnail}
-              alt=""
-              width={176}
-              height={99}
-              loading="lazy"
-              className="size-full object-cover"
-            />
-          )}
-          {video.duration && (
-            <span className="absolute bottom-1 right-1 rounded bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
-              {video.duration}
-            </span>
-          )}
-        </button>
-
-        <div className="min-w-0 flex-1">
+    <li>
+      <div
+        className="group -mx-2.5 flex flex-col gap-3 p-2.5 transition-colors duration-150 hover:bg-hover/70 sm:flex-row sm:items-start sm:gap-5"
+        style={{ borderRadius: "var(--radius-card)" }}
+      >
+        <div className="relative w-full shrink-0 sm:w-72 md:w-80 lg:w-[340px]">
           <button
             type="button"
             onClick={() => play(video)}
-            className="line-clamp-2 text-left text-sm font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            aria-label={`Play ${video.title}`}
+            className="block w-full overflow-hidden bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            style={{ borderRadius: "var(--radius-thumb)" }}
           >
-            {video.title}
+            <div className="relative aspect-video w-full overflow-hidden">
+              {video.thumbnail && (
+                <img
+                  src={video.thumbnail}
+                  alt=""
+                  width={480}
+                  height={270}
+                  loading="lazy"
+                  onError={(event) => {
+                    const img = event.currentTarget;
+                    if (img.dataset.fallbackApplied) return;
+                    img.dataset.fallbackApplied = "1";
+                    img.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
+                  }}
+                  className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
+                />
+              )}
+              {video.duration && (
+                <span className="absolute bottom-2 right-2 rounded-[var(--radius-sm)] bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
+                  {video.duration}
+                </span>
+              )}
+            </div>
           </button>
 
-          {showChannel && video.channel && (
-            <p className="mt-1 truncate text-[13px] text-secondary">
-              {video.channelId ? (
-                <Link
-                  to="/channel/$id"
-                  params={{ id: video.channelId }}
-                  className="rounded transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                >
-                  {video.channel}
-                </Link>
-              ) : (
-                video.channel
-              )}
-            </p>
+          {canQueueToRoom && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                handleQueueAdd();
+              }}
+              aria-label={`Add ${video.title} to room queue`}
+              className={`absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold shadow-sm transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                queued
+                  ? "bg-accent text-accent-fg opacity-100"
+                  : "bg-player/85 text-player-fg opacity-0 group-hover:opacity-100"
+              }`}
+            >
+              {queued ? <Check size={12} weight="bold" aria-hidden /> : <Plus size={12} aria-hidden />}
+              {queued ? "Queued" : "Queue"}
+            </button>
           )}
         </div>
 
-        {canQueueToRoom && (
-          <Button
-            size="sm"
-            variant={queued ? "primary" : "secondary"}
-            onClick={handleQueueAdd}
-            aria-label={`Add ${video.title} to room queue`}
-          >
-            {queued ? <Check size={13} weight="bold" aria-hidden /> : <Plus size={13} aria-hidden />}
-            {queued ? "Queued" : "Queue"}
-          </Button>
-        )}
+        <div className="flex min-w-0 flex-1 items-start gap-2 sm:py-0.5">
+          <div className="min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={() => play(video)}
+              className="line-clamp-2 text-left text-[15px] font-semibold leading-snug tracking-[-0.01em] text-primary transition-colors duration-150 group-hover:text-accent sm:text-[17px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              {video.title}
+            </button>
+
+            {meta && (
+              <p className="mt-1 truncate text-[12px] tabular-nums text-muted sm:text-[13px]">
+                {meta}
+              </p>
+            )}
+
+            {showChannel && video.channel && (
+              <p className="mt-1.5 truncate text-[13px] font-medium text-secondary sm:mt-2">
+                {video.channelId ? (
+                  <Link
+                    to="/channel/$id"
+                    params={{ id: video.channelId }}
+                    className="rounded transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    {video.channel}
+                  </Link>
+                ) : (
+                  video.channel
+                )}
+              </p>
+            )}
+          </div>
+
+          <VideoActionMenu video={video} className="-mr-1.5 -mt-1" />
+        </div>
       </div>
     </li>
   );

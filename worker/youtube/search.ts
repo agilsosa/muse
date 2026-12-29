@@ -1,4 +1,5 @@
 import { readYoutubeCache, writeYoutubeCache } from "./cache";
+import { withClient } from "./client";
 import type { Channel, SearchFilters, SearchPage, Video } from "./types";
 import {
   isPlayableTitle,
@@ -22,6 +23,12 @@ type InnerTubeClientSpec = {
   client: Record<string, unknown>;
 };
 
+type SessionContext = {
+  visitorData?: string;
+  apiKey?: string;
+  clientVersion?: string;
+};
+
 const CLIENTS: InnerTubeClientSpec[] = [
   {
     name: "WEB",
@@ -31,13 +38,13 @@ const CLIENTS: InnerTubeClientSpec[] = [
       Origin: "https://www.youtube.com",
       Referer: "https://www.youtube.com/",
       "X-Youtube-Client-Name": "1",
-      "X-Youtube-Client-Version": "2.20260401.01.00",
+      "X-Youtube-Client-Version": "2.20261222.00.00",
       "User-Agent":
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
     },
     client: {
       clientName: "WEB",
-      clientVersion: "2.20260401.01.00",
+      clientVersion: "2.20261222.00.00",
       hl: "en",
       gl: "US",
     },
@@ -50,13 +57,13 @@ const CLIENTS: InnerTubeClientSpec[] = [
       Origin: "https://m.youtube.com",
       Referer: "https://m.youtube.com/",
       "X-Youtube-Client-Name": "2",
-      "X-Youtube-Client-Version": "2.20260401.01.00",
+      "X-Youtube-Client-Version": "2.20261222.00.00",
       "User-Agent":
         "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Mobile Safari/537.36",
     },
     client: {
       clientName: "MWEB",
-      clientVersion: "2.20260401.01.00",
+      clientVersion: "2.20261222.00.00",
       hl: "en",
       gl: "US",
     },
@@ -210,6 +217,9 @@ type RawRenderer = {
   longBylineText?: unknown;
   shortBylineText?: unknown;
   lengthText?: unknown;
+  shortViewCountText?: unknown;
+  viewCountText?: unknown;
+  publishedTimeText?: unknown;
   subscriberCountText?: unknown;
   videoCountText?: unknown;
   thumbnail?: { thumbnails?: RawThumbnail[] };
@@ -228,6 +238,10 @@ function parseVideoRenderer(raw: RawRenderer): Video | null {
   const channel = readText(byline) ?? "";
   const channelId = readChannelId(byline);
   const duration = readText(raw.lengthText);
+  const rawViews = readText(raw.shortViewCountText) ?? readText(raw.viewCountText);
+  const viewCount =
+    rawViews && /^\d+(?:[.,]\d+)?[KMB]?$/i.test(rawViews) ? `${rawViews} views` : rawViews;
+  const publishedText = readText(raw.publishedTimeText);
 
   return {
     id: raw.videoId,
@@ -236,6 +250,8 @@ function parseVideoRenderer(raw: RawRenderer): Video | null {
     channelId,
     thumbnail,
     duration,
+    viewCount,
+    publishedText,
   };
 }
 
@@ -252,6 +268,7 @@ type ExtractedPage = {
   videos: Video[];
   channels: Channel[];
   continuation: string | null;
+  session?: SessionContext;
 };
 
 function extractSearchResponse(data: unknown): ExtractedPage {
@@ -326,16 +343,35 @@ function extractSearchResponse(data: unknown): ExtractedPage {
 async function fetchInnerTubeSearch(
   spec: InnerTubeClientSpec,
   payload: Record<string, unknown>,
+  session?: SessionContext,
 ): Promise<ExtractedPage> {
-  const res = await fetch(spec.url, {
+  const useWebSession = spec.name === "WEB" && session;
+  const url =
+    useWebSession && session.apiKey
+      ? `${spec.url}&key=${encodeURIComponent(session.apiKey)}`
+      : spec.url;
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "Accept-Language": "en-US,en;q=0.9",
+    ...spec.headers,
+  };
+  const client: Record<string, unknown> = { ...spec.client };
+
+  if (useWebSession && session.clientVersion) {
+    headers["X-Youtube-Client-Version"] = session.clientVersion;
+    client.clientVersion = session.clientVersion;
+  }
+  if (session?.visitorData) {
+    headers["X-Goog-Visitor-Id"] = session.visitorData;
+    client.visitorData = session.visitorData;
+  }
+
+  const res = await fetch(url, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Accept-Language": "en-US,en;q=0.9",
-      ...spec.headers,
-    },
+    headers,
     body: JSON.stringify({
-      context: { client: spec.client },
+      context: { client },
       ...payload,
     }),
     signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
@@ -345,8 +381,72 @@ async function fetchInnerTubeSearch(
     throw new Error(`HTTP ${res.status}`);
   }
 
-  const json = await res.json();
-  return extractSearchResponse(json);
+  const json = (await res.json()) as { responseContext?: { visitorData?: string } };
+  const extracted = extractSearchResponse(json);
+  const visitorData =
+    typeof json?.responseContext?.visitorData === "string" && json.responseContext.visitorData
+      ? json.responseContext.visitorData
+      : session?.visitorData;
+  if (visitorData || session?.apiKey || session?.clientVersion) {
+    extracted.session = {
+      visitorData,
+      apiKey: session?.apiKey,
+      clientVersion: session?.clientVersion,
+    };
+  }
+  return extracted;
+}
+
+async function fetchYoutubeJsSearch(payload: Record<string, unknown>): Promise<ExtractedPage> {
+  const response = await Promise.race([
+    withClient((yt) =>
+      yt.actions.execute("/search", {
+        ...payload,
+        parse: false,
+      }),
+    ),
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("youtubei.js timeout")), FETCH_TIMEOUT_MS),
+    ),
+  ]);
+  const data = (response as { data?: unknown })?.data ?? response;
+  return extractSearchResponse(data);
+}
+
+async function fetchContinuationPage(
+  continuation: string,
+  session?: SessionContext,
+): Promise<ExtractedPage> {
+  const webSpec = CLIENTS[0];
+  const mwebSpec = CLIENTS[1];
+  const androidSpec = CLIENTS[2];
+  const errors: string[] = [];
+
+  const attempt = async (label: string, run: () => Promise<ExtractedPage>): Promise<ExtractedPage> => {
+    try {
+      const extracted = await run();
+      if (extracted.videos.length === 0 && !extracted.continuation) {
+        errors.push(`${label}:empty`);
+        throw new Error("empty");
+      }
+      return extracted;
+    } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      if (reason !== "empty") errors.push(`${label}:${reason}`);
+      throw err;
+    }
+  };
+
+  try {
+    return await Promise.any([
+      attempt("YTJS", () => fetchYoutubeJsSearch({ continuation })),
+      attempt("ANDROID", () => fetchInnerTubeSearch(androidSpec, { continuation }, session)),
+      attempt("MWEB", () => fetchInnerTubeSearch(mwebSpec, { continuation }, session)),
+      attempt("WEB", () => fetchInnerTubeSearch(webSpec, { continuation }, session)),
+    ]);
+  } catch {
+    throw new Error(`Continuation upstream failed (${errors.join(", ")})`);
+  }
 }
 
 async function fetchHtmlResultsSearch(
@@ -370,6 +470,10 @@ async function fetchHtmlResultsSearch(
   }
 
   const html = await res.text();
+  const apiKey = html.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1];
+  const clientVersion = html.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1];
+  const visitorData = html.match(/"VISITOR_DATA":"([^"]+)"/)?.[1];
+
   const marker = "var ytInitialData = ";
   const idx = html.indexOf(marker);
   if (idx === -1) {
@@ -382,7 +486,11 @@ async function fetchHtmlResultsSearch(
   }
 
   const json = JSON.parse(html.slice(start, end));
-  return extractSearchResponse(json);
+  const extracted = extractSearchResponse(json);
+  if (apiKey || clientVersion || visitorData) {
+    extracted.session = { apiKey, clientVersion, visitorData };
+  }
+  return extracted;
 }
 
 function publishedAfterForDate(date: SearchFilters["date"]): string | undefined {
@@ -418,13 +526,16 @@ async function fetchDataApiSearch(
   query: string,
   filters: SearchFilters,
   apiKey: string,
-): Promise<SearchPage> {
+  offset: number,
+  pageToken?: string,
+): Promise<{ page: SearchPage; nextPageToken: string | null }> {
   const params = new URLSearchParams({
     part: "snippet",
     q: query,
     maxResults: String(PAGE_SIZE),
     key: apiKey,
   });
+  if (pageToken) params.set("pageToken", pageToken);
 
   if (filters.type === "video") params.set("type", "video");
   else if (filters.type === "channel") params.set("type", "channel");
@@ -450,7 +561,7 @@ async function fetchDataApiSearch(
     throw new Error(`Data API HTTP ${res.status}`);
   }
 
-  const body = (await res.json()) as { items?: DataApiItem[] };
+  const body = (await res.json()) as { items?: DataApiItem[]; nextPageToken?: string };
   const videos: Video[] = [];
   const channels: Channel[] = [];
 
@@ -472,7 +583,7 @@ async function fetchDataApiSearch(
         thumbnail,
         duration: null,
       });
-    } else if (item.id?.channelId) {
+    } else if (item.id?.channelId && offset === 0) {
       channels.push({
         id: item.id.channelId,
         name: decodeHtmlEntities((snippet.title ?? "").trim()),
@@ -482,19 +593,43 @@ async function fetchDataApiSearch(
     }
   }
 
-  return { videos, channels, nextOffset: null };
+  const nextPageToken =
+    typeof body.nextPageToken === "string" && body.nextPageToken.length > 0
+      ? body.nextPageToken
+      : null;
+  const nextOffset =
+    videos.length > 0 && nextPageToken && offset + PAGE_SIZE <= 500 ? offset + PAGE_SIZE : null;
+
+  return {
+    page: { videos, channels, nextOffset },
+    nextPageToken,
+  };
 }
 
 type MemoryEntry = {
   at: number;
-  client: InnerTubeClientSpec;
   pool: Video[];
   ids: Set<string>;
   channels: Channel[];
   continuation: string | null;
+  session?: SessionContext;
 };
 
+type PersistedCursor =
+  | {
+      kind: "innertube";
+      continuation: string | null;
+      leftover: Video[];
+      seenIds: string[];
+      session?: SessionContext;
+    }
+  | {
+      kind: "data-api";
+      pageToken: string;
+    };
+
 const memoryCache = new Map<string, MemoryEntry>();
+const D1_CURSOR_TTL_MS = 15 * 60_000;
 
 function filterKey(filters: SearchFilters): string {
   const features = [...new Set(filters.features)].sort().join(",");
@@ -525,21 +660,38 @@ export async function searchPage(
   const normalized = query.trim().toLowerCase();
   const fKey = filterKey(filters);
   const memKey = `${normalized}\n${fKey}`;
-  const d1Key = `search:v1:${normalized}|${fKey}|${offset}`;
+  const d1Key = `search:v2:${normalized}|${fKey}|${offset}`;
+  const cursorKeyFor = (targetOffset: number) =>
+    `search:cursor:v2:${normalized}|${fKey}|${targetOffset}`;
 
   // 1. Check in-memory isolate cache first when we already have enough buffered results.
   let entry = memoryCache.get(memKey);
   if (entry && Date.now() - entry.at <= MEMORY_TTL_MS && entry.pool.length >= offset + PAGE_SIZE) {
     const videos = entry.pool.slice(offset, offset + PAGE_SIZE);
+    const nextOffset =
+      videos.length === 0 || offset + PAGE_SIZE > 500
+        ? null
+        : offset + PAGE_SIZE < entry.pool.length || entry.continuation
+          ? offset + PAGE_SIZE
+          : null;
+    if (nextOffset !== null) {
+      scheduleWrite<PersistedCursor>(
+        options,
+        cursorKeyFor(nextOffset),
+        {
+          kind: "innertube",
+          continuation: entry.continuation,
+          leftover: entry.pool.slice(nextOffset),
+          seenIds: [...entry.ids].slice(-200),
+          session: entry.session,
+        },
+        D1_CURSOR_TTL_MS,
+      );
+    }
     return {
       videos,
       channels: offset === 0 && filters.type !== "video" ? entry.channels : [],
-      nextOffset:
-        videos.length === 0 || offset + PAGE_SIZE > 500
-          ? null
-          : offset + PAGE_SIZE < entry.pool.length || entry.continuation
-            ? offset + PAGE_SIZE
-            : null,
+      nextOffset,
     };
   }
 
@@ -551,8 +703,120 @@ export async function searchPage(
     staleFallback = cached.stale;
   }
 
-  // 3. Race WEB, ANDROID, and HTML /results in parallel so a tarpitted endpoint
-  //    doesn't stall the request for 18s. Fall back to MWEB if all three fail.
+  // 2b. For offset > 0 on a cold Worker isolate, resume directly from the persisted D1 cursor
+  //     so pagination is O(1) upstream requests instead of replaying from offset 0.
+  if (
+    offset > 0 &&
+    options?.db &&
+    (!entry || Date.now() - entry.at > MEMORY_TTL_MS || entry.pool.length < offset)
+  ) {
+    const persisted = await readYoutubeCache<PersistedCursor>(options.db, cursorKeyFor(offset));
+    const cursor = persisted.fresh;
+
+    if (cursor?.kind === "data-api" && options.apiKey) {
+      try {
+        const { page, nextPageToken } = await fetchDataApiSearch(
+          query,
+          filters,
+          options.apiKey,
+          offset,
+          cursor.pageToken,
+        );
+        if (page.videos.length > 0) {
+          scheduleWrite(options, d1Key, page, D1_API_FALLBACK_TTL_MS);
+          if (page.nextOffset !== null && nextPageToken) {
+            scheduleWrite<PersistedCursor>(
+              options,
+              cursorKeyFor(page.nextOffset),
+              { kind: "data-api", pageToken: nextPageToken },
+              D1_API_FALLBACK_TTL_MS,
+            );
+          }
+          return page;
+        }
+      } catch (apiErr) {
+        console.warn("YouTube Data API cursor pagination failed", {
+          colo: options.colo ?? "unknown",
+          offset,
+          error: apiErr instanceof Error ? apiErr.message : String(apiErr),
+        });
+      }
+    }
+
+    if (cursor?.kind === "innertube") {
+      const seen = new Set<string>(cursor.seenIds);
+      const batch: Video[] = [...cursor.leftover];
+      for (const v of batch) seen.add(v.id);
+
+      let continuation = cursor.continuation;
+      let session = cursor.session;
+      let continuationError: Error | null = null;
+      let rounds = 0;
+
+      while (batch.length < PAGE_SIZE && continuation && rounds < 3) {
+        try {
+          const next = await fetchContinuationPage(continuation, session);
+          continuation = next.continuation;
+          if (next.session) session = { ...session, ...next.session };
+          rounds += 1;
+          for (const video of next.videos) {
+            if (seen.has(video.id)) continue;
+            seen.add(video.id);
+            batch.push(video);
+          }
+          if (next.videos.length === 0) break;
+        } catch (err) {
+          continuationError = err instanceof Error ? err : new Error(String(err));
+          console.warn("search cursor continuation failed", {
+            colo: options.colo ?? "unknown",
+            query: normalized.slice(0, 40),
+            offset,
+            error: continuationError.message,
+          });
+          break;
+        }
+      }
+
+      if (batch.length > 0) {
+        const videos = batch.slice(0, PAGE_SIZE);
+        const leftover = batch.slice(PAGE_SIZE);
+        const nextOffset =
+          offset + PAGE_SIZE > 500
+            ? null
+            : leftover.length > 0 || continuation
+              ? offset + PAGE_SIZE
+              : null;
+
+        const page: SearchPage = { videos, channels: [], nextOffset };
+        if (!continuationError) {
+          scheduleWrite(options, d1Key, page, D1_SEARCH_TTL_MS);
+        }
+        if (nextOffset !== null) {
+          scheduleWrite<PersistedCursor>(
+            options,
+            cursorKeyFor(nextOffset),
+            {
+              kind: "innertube",
+              continuation,
+              leftover,
+              seenIds: [...seen].slice(-200),
+              session,
+            },
+            D1_CURSOR_TTL_MS,
+          );
+        }
+        return page;
+      }
+
+      if (continuationError) {
+        if (staleFallback) return staleFallback;
+        throw continuationError;
+      }
+    }
+  }
+
+  // 3. Race HTML, youtubei.js, WEB, and ANDROID in parallel so a tarpitted endpoint
+  //    doesn't stall the request. Fall back to MWEB if all fail.
   const params = encodeSearchParams(filters);
   const errors: string[] = [];
 
@@ -564,16 +828,15 @@ export async function searchPage(
 
     const attempt = async (
       label: string,
-      clientForContinuation: InnerTubeClientSpec,
       run: () => Promise<ExtractedPage>,
-    ): Promise<{ client: InnerTubeClientSpec; extracted: ExtractedPage }> => {
+    ): Promise<ExtractedPage> => {
       try {
         const extracted = await run();
         if (extracted.videos.length === 0 && extracted.channels.length === 0) {
           errors.push(`${label}:empty`);
           throw new Error("empty");
         }
-        return { client: clientForContinuation, extracted };
+        return extracted;
       } catch (err) {
         const reason = err instanceof Error ? err.message : String(err);
         if (reason !== "empty") errors.push(`${label}:${reason}`);
@@ -583,35 +846,36 @@ export async function searchPage(
 
     try {
       const winner = await Promise.any([
-        attempt("HTML", webSpec, () => fetchHtmlResultsSearch(query, params)),
-        attempt("WEB", webSpec, () =>
+        attempt("HTML", () => fetchHtmlResultsSearch(query, params)),
+        attempt("YTJS", () => fetchYoutubeJsSearch({ query, ...(params ? { params } : {}) })),
+        attempt("WEB", () =>
           fetchInnerTubeSearch(webSpec, { query, ...(params ? { params } : {}) }),
         ),
-        attempt("ANDROID", androidSpec, () =>
+        attempt("ANDROID", () =>
           fetchInnerTubeSearch(androidSpec, { query, ...(params ? { params } : {}) }),
         ),
       ]);
       entry = {
         at: Date.now(),
-        client: winner.client,
-        pool: winner.extracted.videos,
-        ids: new Set(winner.extracted.videos.map((v) => v.id)),
-        channels: winner.extracted.channels,
-        continuation: winner.extracted.continuation,
+        pool: winner.videos,
+        ids: new Set(winner.videos.map((v) => v.id)),
+        channels: winner.channels,
+        continuation: winner.continuation,
+        session: winner.session,
       };
     } catch {
       // One last quick attempt via MWEB before falling back to Data API / stale cache.
       try {
-        const fallback = await attempt("MWEB", mwebSpec, () =>
+        const fallback = await attempt("MWEB", () =>
           fetchInnerTubeSearch(mwebSpec, { query, ...(params ? { params } : {}) }),
         );
         entry = {
           at: Date.now(),
-          client: fallback.client,
-          pool: fallback.extracted.videos,
-          ids: new Set(fallback.extracted.videos.map((v) => v.id)),
-          channels: fallback.extracted.channels,
-          continuation: fallback.extracted.continuation,
+          pool: fallback.videos,
+          ids: new Set(fallback.videos.map((v) => v.id)),
+          channels: fallback.channels,
+          continuation: fallback.continuation,
+          session: fallback.session,
         };
       } catch {
         // Handled below via Data API v3 or stale D1 cache.
@@ -636,9 +900,22 @@ export async function searchPage(
 
     if (options?.apiKey && offset === 0) {
       try {
-        const apiPage = await fetchDataApiSearch(query, filters, options.apiKey);
+        const { page: apiPage, nextPageToken } = await fetchDataApiSearch(
+          query,
+          filters,
+          options.apiKey,
+          0,
+        );
         if (apiPage.videos.length > 0 || apiPage.channels.length > 0) {
           scheduleWrite(options, d1Key, apiPage, D1_API_FALLBACK_TTL_MS);
+          if (apiPage.nextOffset !== null && nextPageToken) {
+            scheduleWrite<PersistedCursor>(
+              options,
+              cursorKeyFor(apiPage.nextOffset),
+              { kind: "data-api", pageToken: nextPageToken },
+              D1_API_FALLBACK_TTL_MS,
+            );
+          }
           return apiPage;
         }
       } catch (apiErr) {
@@ -658,10 +935,12 @@ export async function searchPage(
 
   // 5. Page through continuations if the requested offset exceeds our current buffer.
   let rounds = 0;
+  let continuationError: Error | null = null;
   while (entry.pool.length < offset + PAGE_SIZE && entry.continuation && rounds < 10) {
     try {
-      const next = await fetchInnerTubeSearch(entry.client, { continuation: entry.continuation });
+      const next = await fetchContinuationPage(entry.continuation, entry.session);
       entry.continuation = next.continuation;
+      if (next.session) entry.session = { ...entry.session, ...next.session };
       rounds += 1;
       for (const video of next.videos) {
         if (entry.ids.has(video.id)) continue;
@@ -669,13 +948,28 @@ export async function searchPage(
         entry.pool.push(video);
       }
       if (next.videos.length === 0) break;
-    } catch {
-      entry.continuation = null;
+    } catch (err) {
+      continuationError = err instanceof Error ? err : new Error(String(err));
+      console.warn("search continuation failed", {
+        colo: options?.colo ?? "unknown",
+        query: normalized.slice(0, 40),
+        offset,
+        rounds,
+        error: continuationError.message,
+      });
       break;
     }
   }
 
   const videos = entry.pool.slice(offset, offset + PAGE_SIZE);
+
+  // Never silently return an empty 200 page when offset > 0 failed upstream:
+  // surface an error so the UI shows a retry button instead of ending infinite scroll.
+  if (videos.length === 0 && offset > 0 && continuationError) {
+    if (staleFallback) return staleFallback;
+    throw continuationError;
+  }
+
   const nextOffset =
     videos.length === 0 || offset + PAGE_SIZE > 500
       ? null
@@ -689,9 +983,24 @@ export async function searchPage(
     nextOffset,
   };
 
-  if (page.videos.length > 0 || page.channels.length > 0) {
+  if (nextOffset !== null) {
+    scheduleWrite<PersistedCursor>(
+      options,
+      cursorKeyFor(nextOffset),
+      {
+        kind: "innertube",
+        continuation: entry.continuation,
+        leftover: entry.pool.slice(nextOffset),
+        seenIds: [...entry.ids].slice(-200),
+        session: entry.session,
+      },
+      D1_CURSOR_TTL_MS,
+    );
+  }
+
+  if ((page.videos.length > 0 || page.channels.length > 0) && !continuationError) {
     scheduleWrite(options, d1Key, page, D1_SEARCH_TTL_MS);
-  } else if (staleFallback) {
+  } else if (page.videos.length === 0 && page.channels.length === 0 && staleFallback) {
     return staleFallback;
   }
 

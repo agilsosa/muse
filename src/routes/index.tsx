@@ -1,8 +1,6 @@
 import {
   ArrowsClockwise,
-  Check,
   Play,
-  Plus,
   UsersThree,
 } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,13 +8,13 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { HomeHero } from "../components/home-hero";
 import { Badge, Button, Skeleton } from "../components/ui";
+import { VideoCard } from "../components/video-card";
 import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
 import { historyToVideo, latestHistoryQuery } from "../lib/history";
 import { usePlayerSession } from "../lib/player-session";
 import {
   gridColumnsByDensity,
   usePreferences,
-  type CardStyle,
   type HomeSectionId,
 } from "../lib/preferences";
 import { readRecentSearches } from "../lib/recent-searches";
@@ -25,8 +23,7 @@ import {
   recommendationsInfiniteQuery,
   type RecommendationTopic,
 } from "../lib/recommendations";
-import { useRoomSession } from "../lib/room-session";
-import { uniqueVideos, type Video } from "../lib/search";
+import { uniqueVideos } from "../lib/search";
 import { useSession } from "../lib/session";
 import { readWatchProgress } from "../lib/watch-progress";
 
@@ -39,117 +36,6 @@ function clock(seconds: number) {
   return hours > 0
     ? `${hours}:${String(minutes).padStart(2, "0")}:${String(rest).padStart(2, "0")}`
     : `${minutes}:${String(rest).padStart(2, "0")}`;
-}
-
-function RecommendationCard({
-  video,
-  cardStyle,
-}: {
-  video: Video;
-  cardStyle: CardStyle;
-}) {
-  const { play, inRoom } = usePlayerSession();
-  const { room, status, sendQueueAdd } = useRoomSession();
-  const [queued, setQueued] = useState(false);
-
-  const canQueueToRoom = Boolean(inRoom && room && !room.you.guest && status === "connected");
-
-  function handleQueue() {
-    if (sendQueueAdd(video)) {
-      setQueued(true);
-      setTimeout(() => setQueued(false), 1800);
-    }
-  }
-
-  const wrapperClass =
-    cardStyle === "framed"
-      ? "group flex flex-col border border-subtle bg-surface/75 p-2.5 transition-colors duration-200 hover:border-strong hover:bg-surface"
-      : cardStyle === "elevated"
-        ? "group flex flex-col border border-subtle bg-surface/90 p-2 ring-4 ring-black/10 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-strong motion-reduce:hover:translate-y-0"
-        : "group flex flex-col";
-
-  return (
-    <li
-      className={wrapperClass}
-      style={cardStyle !== "borderless" ? { borderRadius: "var(--radius-card)" } : undefined}
-    >
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => play(video)}
-          aria-label={`Play ${video.title}`}
-          className="block w-full overflow-hidden bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          style={{ borderRadius: "var(--radius-thumb)" }}
-        >
-          <div className="relative aspect-video w-full overflow-hidden">
-            {video.thumbnail && (
-              <img
-                src={video.thumbnail}
-                alt=""
-                width={360}
-                height={202}
-                loading="lazy"
-                onError={(event) => {
-                  const img = event.currentTarget;
-                  if (img.dataset.fallbackApplied) return;
-                  img.dataset.fallbackApplied = "1";
-                  img.src = `https://i.ytimg.com/vi/${video.id}/hqdefault.jpg`;
-                }}
-                className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
-              />
-            )}
-            {video.duration && (
-              <span className="absolute bottom-1.5 right-1.5 rounded bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
-                {video.duration}
-              </span>
-            )}
-          </div>
-        </button>
-
-        {canQueueToRoom && (
-          <button
-            type="button"
-            onClick={handleQueue}
-            aria-label={`Add ${video.title} to room queue`}
-            className={`absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[11px] font-semibold shadow-sm transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              queued
-                ? "bg-accent text-accent-fg opacity-100"
-                : "bg-player/85 text-player-fg opacity-0 group-hover:opacity-100"
-            }`}
-          >
-            {queued ? <Check size={12} weight="bold" aria-hidden /> : <Plus size={12} aria-hidden />}
-            {queued ? "Queued" : "Queue"}
-          </button>
-        )}
-      </div>
-
-      <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
-        <button
-          type="button"
-          onClick={() => play(video)}
-          className="line-clamp-2 text-left text-[13px] font-semibold leading-snug text-primary transition-colors duration-150 group-hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {video.title}
-        </button>
-
-        {video.channel && (
-          <p className="truncate text-[12px] text-secondary">
-            {video.channelId ? (
-              <Link
-                to="/channel/$id"
-                params={{ id: video.channelId }}
-                className="transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {video.channel}
-              </Link>
-            ) : (
-              video.channel
-            )}
-          </p>
-        )}
-      </div>
-    </li>
-  );
 }
 
 function Home() {
@@ -197,7 +83,13 @@ function Home() {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [recs.hasNextPage, recs.isFetchingNextPage, recs.isFetchNextPageError, recs.fetchNextPage]);
+  }, [
+    videos.length,
+    recs.hasNextPage,
+    recs.isFetchingNextPage,
+    recs.isFetchNextPageError,
+    recs.fetchNextPage,
+  ]);
 
   const latestItem = latest.data?.items[0];
   const serverResumable =
@@ -490,7 +382,7 @@ function Home() {
               <>
                 <ul className={`grid ${gridClass}`}>
                   {videos.map((video) => (
-                    <RecommendationCard
+                    <VideoCard
                       key={video.id}
                       video={video}
                       cardStyle={preferences.cardStyle}

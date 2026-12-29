@@ -2,10 +2,8 @@ import {
   ArrowSquareOut,
   CaretDown,
   CaretUp,
-  Check,
   MagnifyingGlass,
   Playlist,
-  Plus,
   X,
 } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -15,6 +13,7 @@ import { ChannelAvatar } from "../components/channel-avatar";
 import { LoadMore } from "../components/load-more";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Button, Skeleton } from "../components/ui";
+import { VideoCard } from "../components/video-card";
 import {
   channelQuery,
   type ChannelHeader,
@@ -22,10 +21,8 @@ import {
   type ChannelSort,
   type ChannelTab,
 } from "../lib/channels";
-import { usePlayerSession } from "../lib/player-session";
-import { usePreferences } from "../lib/preferences";
-import { useRoomSession } from "../lib/room-session";
-import { uniqueVideos, type Video } from "../lib/search";
+import { gridColumnsByDensity, usePreferences } from "../lib/preferences";
+import { uniqueVideos } from "../lib/search";
 
 const tabLabels: Record<ChannelTab, string> = {
   videos: "Videos",
@@ -38,93 +35,6 @@ const sortOptions: { id: ChannelSort; label: string }[] = [
   { id: "popular", label: "Popular" },
   { id: "oldest", label: "Oldest" },
 ];
-
-function ChannelVideoCard({ video }: { video: Video }) {
-  const { play, inRoom } = usePlayerSession();
-  const { preferences } = usePreferences();
-  const { room, status, sendQueueAdd } = useRoomSession();
-  const [queued, setQueued] = useState(false);
-
-  const canQueueToRoom = Boolean(inRoom && room && !room.you.guest && status === "connected");
-  const meta = [video.viewCount, video.publishedText].filter(Boolean).join(" · ");
-
-  function handleQueue() {
-    if (sendQueueAdd(video)) {
-      setQueued(true);
-      setTimeout(() => setQueued(false), 1800);
-    }
-  }
-
-  const cardStyle = preferences.cardStyle;
-  const wrapperClass =
-    cardStyle === "framed"
-      ? "group flex flex-col border border-subtle bg-surface/75 p-2.5 transition-colors duration-200 hover:border-strong hover:bg-surface"
-      : cardStyle === "elevated"
-        ? "group flex flex-col border border-subtle bg-surface/90 p-2 ring-4 ring-black/10 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-strong motion-reduce:hover:translate-y-0"
-        : "group flex flex-col";
-
-  return (
-    <li
-      className={wrapperClass}
-      style={cardStyle !== "borderless" ? { borderRadius: "var(--radius-card)" } : undefined}
-    >
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => play(video)}
-          aria-label={`Play ${video.title}`}
-          className="block w-full overflow-hidden bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          style={{ borderRadius: "var(--radius-thumb)" }}
-        >
-          <div className="relative aspect-video w-full overflow-hidden">
-            {video.thumbnail && (
-              <img
-                src={video.thumbnail}
-                alt=""
-                width={360}
-                height={202}
-                loading="lazy"
-                className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none"
-              />
-            )}
-            {video.duration && (
-              <span className="absolute bottom-1.5 right-1.5 rounded bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
-                {video.duration}
-              </span>
-            )}
-          </div>
-        </button>
-
-        {canQueueToRoom && (
-          <button
-            type="button"
-            onClick={handleQueue}
-            aria-label={`Add ${video.title} to room queue`}
-            className={`absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-semibold shadow-sm transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              queued
-                ? "bg-accent text-accent-fg opacity-100"
-                : "bg-player/85 text-player-fg opacity-0 group-hover:opacity-100"
-            }`}
-          >
-            {queued ? <Check size={12} weight="bold" aria-hidden /> : <Plus size={12} aria-hidden />}
-            {queued ? "Queued" : "Queue"}
-          </button>
-        )}
-      </div>
-
-      <div className="mt-2.5 flex flex-col gap-0.5 px-0.5">
-        <button
-          type="button"
-          onClick={() => play(video)}
-          className="line-clamp-2 text-left text-[13px] font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          {video.title}
-        </button>
-        {meta && <p className="truncate text-[12px] tabular-nums text-secondary">{meta}</p>}
-      </div>
-    </li>
-  );
-}
 
 function ChannelPlaylistCard({ playlist }: { playlist: ChannelPlaylist }) {
   return (
@@ -170,6 +80,8 @@ function ChannelPlaylistCard({ playlist }: { playlist: ChannelPlaylist }) {
 
 function ChannelPage() {
   const { id } = Route.useParams();
+  const { preferences } = usePreferences();
+  const gridClass = gridColumnsByDensity[preferences.gridDensity];
   const [tab, setTab] = useState<ChannelTab>("videos");
   const [sort, setSort] = useState<ChannelSort>("latest");
   const [searchDraft, setSearchDraft] = useState("");
@@ -251,7 +163,7 @@ function ChannelPage() {
               <Skeleton className="h-4 w-64" />
             </div>
           </div>
-          <ul className="mt-8 grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <ul className={`mt-8 grid ${gridClass}`}>
             {Array.from({ length: 8 }).map((_, idx) => (
               <li key={idx}>
                 <Skeleton className="aspect-video w-full rounded-xl" />
@@ -443,7 +355,7 @@ function ChannelPage() {
             {query.isPending && (
               <ul
                 aria-label="Loading channel content"
-                className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                className={`grid ${gridClass}`}
               >
                 {Array.from({ length: 8 }).map((_, idx) => (
                   <li key={idx}>
@@ -491,10 +403,16 @@ function ChannelPage() {
                 {videos.length > 0 ? (
                   <ul
                     aria-label={isSearching ? "Channel search results" : `Channel ${tab}`}
-                    className="grid grid-cols-1 gap-x-4 gap-y-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                    className={`grid ${gridClass}`}
                   >
                     {videos.map((video) => (
-                      <ChannelVideoCard key={video.id} video={video} />
+                      <VideoCard
+                        key={video.id}
+                        video={video}
+                        cardStyle={preferences.cardStyle}
+                        showChannel={false}
+                        hideChannelLink
+                      />
                     ))}
                   </ul>
                 ) : (

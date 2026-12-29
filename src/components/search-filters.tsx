@@ -1,7 +1,7 @@
 import { Dialog } from "@base-ui/react/dialog";
 import { Popover } from "@base-ui/react/popover";
 import { Select } from "@base-ui/react/select";
-import { CaretDown, Check, SlidersHorizontal, X } from "@phosphor-icons/react";
+import { CaretDown, Check, MagnifyingGlass, SlidersHorizontal, X } from "@phosphor-icons/react";
 import { useState } from "react";
 import type {
   SearchDateFilter,
@@ -150,9 +150,11 @@ function MobileOptionGroup<T extends string>({
 export function SearchFiltersBar({
   value,
   onChange,
+  query,
 }: {
   value: SearchFilters;
   onChange: (next: SearchFilters) => void;
+  query?: string;
 }) {
   const [sheetOpen, setSheetOpen] = useState(false);
   const active = isSearchFilterActive(value);
@@ -171,8 +173,20 @@ export function SearchFiltersBar({
 
   return (
     <>
-      {/* Mobile: discreet Filters trigger + bottom sheet */}
-      <div className="mt-3 flex items-center gap-2 wide:hidden">
+      {/* Mobile: tappable query chip + discreet Filters trigger + bottom sheet */}
+      <div className="flex items-center gap-2 border-b border-subtle pb-3 wide:hidden">
+        {query && (
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new CustomEvent("muse:focus-search"))}
+            aria-label={`Edit search query ${query}`}
+            className="flex h-[var(--control-h-sm)] min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] border border-subtle bg-surface px-3 text-left text-[13px] text-primary transition-colors duration-150 hover:border-strong hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <MagnifyingGlass size={14} className="shrink-0 text-muted" aria-hidden />
+            <span className="truncate">{query}</span>
+          </button>
+        )}
+
         <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
           <Dialog.Trigger
             render={
@@ -271,11 +285,11 @@ export function SearchFiltersBar({
         )}
       </div>
 
-      {/* Desktop: compact inline filter bar */}
+      {/* Desktop: compact inline filter toolbar */}
       <div
         role="group"
         aria-label="Search filters"
-        className="mt-3 hidden flex-wrap items-center gap-2 wide:flex"
+        className="hidden flex-wrap items-center gap-2 border-b border-subtle pb-3.5 wide:flex"
       >
         <FilterSelect
           label="Type"

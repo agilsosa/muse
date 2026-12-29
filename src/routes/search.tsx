@@ -3,7 +3,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
 import { ChannelAvatar } from "../components/channel-avatar";
-import { PageHeader } from "../components/page-header";
 import { Button, Skeleton } from "../components/ui";
 import { LoadMore } from "../components/load-more";
 import { RecentSearches } from "../components/recent-searches";
@@ -105,16 +104,7 @@ function SearchPage() {
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
-      {q && (
-        <PageHeader
-          title={`“${q}”`}
-          subtitle={
-            videos.length > 0
-              ? `${videos.length} video${videos.length === 1 ? "" : "s"}`
-              : undefined
-          }
-        />
-      )}
+      {q && <h1 className="sr-only">Search results for “{q}”</h1>}
 
       {!q && (
         <motion.div
@@ -129,20 +119,21 @@ function SearchPage() {
 
       {q && (
         <div className="w-full">
-          <SearchFiltersBar value={filters} onChange={changeFilters} />
+          <SearchFiltersBar value={filters} onChange={changeFilters} query={q} />
         </div>
       )}
 
       {q && (
-        <div className="mt-6 flex-1">
+        <div className="mt-5 flex-1">
           {results.isPending && (
-            <ul aria-label="Loading results" className="flex flex-col gap-3">
+            <ul aria-label="Loading results" className="flex flex-col gap-5">
               {[0, 1, 2, 3].map((row) => (
-                <li key={row} className="flex gap-4 py-2">
-                  <Skeleton className="aspect-video w-40 shrink-0" />
-                  <div className="flex flex-1 flex-col gap-2 py-1">
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/3" />
+                <li key={row} className="flex flex-col gap-3 sm:flex-row sm:gap-5">
+                  <Skeleton className="aspect-video w-full shrink-0 rounded-xl sm:w-72 md:w-80 lg:w-[340px]" />
+                  <div className="flex flex-1 flex-col gap-2.5 py-1">
+                    <Skeleton className="h-5 w-4/5" />
+                    <Skeleton className="h-3.5 w-1/3" />
+                    <Skeleton className="h-3.5 w-1/4" />
                   </div>
                 </li>
               ))}
@@ -163,7 +154,7 @@ function SearchPage() {
           )}
 
           {channels.length > 0 && (
-            <ul aria-label="Search channels" className="divide-y divide-subtle">
+            <ul aria-label="Search channels" className="mb-4 divide-y divide-subtle border-b border-subtle pb-2">
               {channels.map((channel) => (
                 <li key={channel.id} className="flex items-center gap-3 py-1">
                   <Link
@@ -196,7 +187,7 @@ function SearchPage() {
           )}
 
           {videos.length > 0 && (
-            <ul aria-label="Search results" className="divide-y divide-subtle">
+            <ul aria-label="Search results" className="flex flex-col gap-3 sm:gap-2">
               {videos.map((video) => (
                 <VideoRow key={video.id} video={video} />
               ))}

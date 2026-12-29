@@ -1,143 +1,25 @@
 import { Dialog } from "@base-ui/react/dialog";
 import {
   ArrowsClockwise,
-  Check,
-  Plus,
   SlidersHorizontal,
   X,
 } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { ChannelAvatar } from "../components/channel-avatar";
 import { LoadMore } from "../components/load-more";
 import { PageHeader } from "../components/page-header";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
-import { usePlayerSession } from "../lib/player-session";
-import { gridColumnsByDensity, usePreferences, type CardStyle } from "../lib/preferences";
-import { useRoomSession } from "../lib/room-session";
+import { VideoCard } from "../components/video-card";
+import { gridColumnsByDensity, usePreferences } from "../lib/preferences";
 import { useSession } from "../lib/session";
 import {
   subscriptionFeedQuery,
   subscriptionsQuery,
   type FeedVideo,
 } from "../lib/subscriptions";
-
-function FeedCard({ video, cardStyle }: { video: FeedVideo; cardStyle: CardStyle }) {
-  const { play, inRoom } = usePlayerSession();
-  const { room, status, sendQueueAdd } = useRoomSession();
-  const [queued, setQueued] = useState(false);
-
-  const canQueueToRoom = Boolean(inRoom && room && !room.you.guest && status === "connected");
-
-  function handleQueue() {
-    if (sendQueueAdd(video)) {
-      setQueued(true);
-      setTimeout(() => setQueued(false), 1800);
-    }
-  }
-
-  const wrapperClass =
-    cardStyle === "framed"
-      ? "group flex flex-col border border-subtle bg-surface/75 p-2.5 transition-colors duration-200 hover:border-strong hover:bg-surface"
-      : cardStyle === "elevated"
-        ? "group flex flex-col border border-subtle bg-surface/90 p-2 ring-4 ring-black/10 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-strong motion-reduce:hover:translate-y-0"
-        : "group flex flex-col";
-
-  return (
-    <li
-      className={wrapperClass}
-      style={cardStyle !== "borderless" ? { borderRadius: "var(--radius-card)" } : undefined}
-    >
-      <div className="relative">
-        <button
-          type="button"
-          onClick={() => play(video)}
-          aria-label={`Play ${video.title}`}
-          className="block w-full overflow-hidden bg-hover text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          style={{ borderRadius: "var(--radius-thumb)" }}
-        >
-          <div className="relative aspect-video w-full overflow-hidden">
-            {video.thumbnail && (
-              <img
-                src={video.thumbnail}
-                alt=""
-                width={360}
-                height={202}
-                loading="lazy"
-                className="size-full object-cover transition-transform duration-200 group-hover:scale-[1.02] motion-reduce:transition-none"
-              />
-            )}
-            {video.duration && (
-              <span className="absolute bottom-1.5 right-1.5 rounded bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
-                {video.duration}
-              </span>
-            )}
-          </div>
-        </button>
-
-        {canQueueToRoom && (
-          <button
-            type="button"
-            onClick={handleQueue}
-            aria-label={`Add ${video.title} to room queue`}
-            className={`absolute right-2 top-2 inline-flex h-7 items-center gap-1 rounded-md px-2 text-[11px] font-semibold shadow-sm transition-opacity duration-150 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-              queued
-                ? "bg-accent text-accent-fg opacity-100"
-                : "bg-player/85 text-player-fg opacity-0 group-hover:opacity-100"
-            }`}
-          >
-            {queued ? <Check size={12} weight="bold" aria-hidden /> : <Plus size={12} aria-hidden />}
-            {queued ? "Queued" : "Queue"}
-          </button>
-        )}
-      </div>
-
-      <div className="mt-2.5 flex items-start gap-2.5 px-0.5">
-        {video.channelId ? (
-          <Link
-            to="/channel/$id"
-            params={{ id: video.channelId }}
-            aria-label={video.channel}
-            className="mt-0.5 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <ChannelAvatar name={video.channel} src={video.channelThumbnail} size="xs" />
-          </Link>
-        ) : (
-          <ChannelAvatar name={video.channel} src={video.channelThumbnail} size="xs" className="mt-0.5" />
-        )}
-
-        <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => play(video)}
-            className="line-clamp-2 text-left text-[13px] font-semibold leading-snug text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            {video.title}
-          </button>
-
-          <p className="mt-0.5 truncate text-[12px] text-secondary">
-            {video.channelId ? (
-              <Link
-                to="/channel/$id"
-                params={{ id: video.channelId }}
-                className="transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              >
-                {video.channel}
-              </Link>
-            ) : (
-              video.channel
-            )}
-            {video.publishedText && (
-              <span className="tabular-nums text-muted"> · {video.publishedText}</span>
-            )}
-          </p>
-        </div>
-      </div>
-    </li>
-  );
-}
 
 function SubscriptionsPage() {
   const { data: session } = useSession();
@@ -176,24 +58,6 @@ function SubscriptionsPage() {
   })();
 
   const partialFailureCount = feed.data?.pages[0]?.partialFailureCount ?? 0;
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || !feed.hasNextPage || feed.isFetchingNextPage || feed.isFetchNextPageError) return;
-
-    const scrollRoot = el.closest("main");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void feed.fetchNextPage();
-        }
-      },
-      { root: scrollRoot, rootMargin: "500px 0px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [feed.hasNextPage, feed.isFetchingNextPage, feed.isFetchNextPageError, feed.fetchNextPage]);
 
   return (
     <div className="mx-auto flex min-h-full w-full max-w-[1440px] flex-col px-[var(--space-page-x)] py-[var(--space-page-y)]">
@@ -422,11 +286,15 @@ function SubscriptionsPage() {
               <>
                 <ul className={`grid ${gridClass}`}>
                   {videos.map((video) => (
-                    <FeedCard key={video.id} video={video} cardStyle={preferences.cardStyle} />
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      cardStyle={preferences.cardStyle}
+                      channelThumbnail={video.channelThumbnail}
+                    />
                   ))}
                 </ul>
 
-                <div ref={sentinelRef} />
                 <LoadMore
                   hasMore={Boolean(feed.hasNextPage)}
                   loading={feed.isFetchingNextPage}

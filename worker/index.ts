@@ -154,6 +154,7 @@ app.get("/search", async (c) => {
   const { q, offset, type, date, duration, sort, features } = parsed.data;
   const cache = typeof caches !== "undefined" ? (caches as unknown as { default?: Cache }).default : undefined;
   const canonicalParams = new URLSearchParams({
+    v: "2",
     q: q.toLowerCase(),
     offset: String(offset),
     type,

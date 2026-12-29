@@ -238,12 +238,16 @@ home.get("/recommendations", async (c) => {
 
     const personalized = videoSeeds.length > 0 || searchSeeds.length > 0;
     const tasks: Promise<Video[]>[] = [];
+    let upstreamFailures = 0;
 
     for (const id of videoSeeds) {
       tasks.push(
         getVideoDetail(id, ytOptions)
           .then((detail) => detail.related)
-          .catch(() => []),
+          .catch(() => {
+            upstreamFailures += 1;
+            return [];
+          }),
       );
     }
 
@@ -252,7 +256,10 @@ home.get("/recommendations", async (c) => {
       tasks.push(
         searchPage(q, searchOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
-          .catch(() => []),
+          .catch(() => {
+            upstreamFailures += 1;
+            return [];
+          }),
       );
     }
 
@@ -264,10 +271,16 @@ home.get("/recommendations", async (c) => {
       tasks.push(
         searchPage(q1, fallbackOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
-          .catch(() => []),
+          .catch(() => {
+            upstreamFailures += 1;
+            return [];
+          }),
         searchPage(q2, fallbackOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
-          .catch(() => []),
+          .catch(() => {
+            upstreamFailures += 1;
+            return [];
+          }),
       );
     }
 
@@ -284,13 +297,20 @@ home.get("/recommendations", async (c) => {
     if (videos.length === 0 && personalized) {
       const q1 = fallbackQueries[(step * 2) % fallbackQueries.length];
       const q2 = fallbackQueries[(step * 2 + 1) % fallbackQueries.length];
+      const fallbackOffset = Math.floor((step * 2) / fallbackQueries.length) * 20;
       const fallbackSettled = await Promise.all([
-        searchPage(q1, 0, baseFilters, ytOptions)
+        searchPage(q1, fallbackOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
-          .catch(() => []),
-        searchPage(q2, 0, baseFilters, ytOptions)
+          .catch(() => {
+            upstreamFailures += 1;
+            return [];
+          }),
+        searchPage(q2, fallbackOffset, baseFilters, ytOptions)
           .then((result) => result.videos)
-          .catch(() => []),
+          .catch(() => {
+            upstreamFailures += 1;
+            return [];
+          }),
       ]);
       videos = interleave(fallbackSettled, watchedIds, 20);
       if (videos.length === 0) {
@@ -299,7 +319,7 @@ home.get("/recommendations", async (c) => {
       usedPersonalized = false;
     }
 
-    if (videos.length === 0 && page === 0) {
+    if (videos.length === 0 && (page === 0 || upstreamFailures > 0)) {
       return c.json({ error: "Could not load recommendations right now. Try again." }, 502);
     }
 

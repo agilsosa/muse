@@ -13,7 +13,7 @@ A web UI for YouTube with its own accounts, search, playlists, likes and dislike
 - `npm run dev` local app and API
 - `npm run typecheck` must pass before you say a task is done
 - `npm run db:generate` then `npm run db:local` after a schema change
-- `npm run deploy` only when the user asks
+- Deploy: commit and push to `main` (auto-deploys to Cloudflare Workers) — only when the user asks; do not run `npm run deploy` manually unless asked
 
 ## Rules
 - The browser never calls YouTube's InnerTube. Only the Worker does.
