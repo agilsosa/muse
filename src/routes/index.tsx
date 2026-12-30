@@ -1,8 +1,4 @@
-import {
-  ArrowsClockwise,
-  Play,
-  UsersThree,
-} from "@phosphor-icons/react";
+import { Play, UsersThree } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -55,7 +51,6 @@ function Home() {
   const [watch] = useState(readWatchProgress);
   const [guestTerms] = useState(readRecentSearches);
   const [topic, setTopic] = useState<RecommendationTopic>("for-you");
-  const [rotate, setRotate] = useState(0);
   const [invitingId, setInvitingId] = useState<string | null>(null);
   const [invitedIds, setInvitedIds] = useState<string[]>([]);
 
@@ -65,7 +60,7 @@ function Home() {
   const recs = useInfiniteQuery(
     recommendationsInfiniteQuery({
       topic,
-      rotate,
+      rotate: 0,
       seed: topic === "for-you" ? guestSeed : undefined,
       term: topic === "for-you" ? guestTerm : undefined,
     }),
@@ -104,7 +99,6 @@ function Home() {
 
   function selectTopic(next: RecommendationTopic) {
     setTopic(next);
-    setRotate(0);
   }
 
   const gridClass = gridColumnsByDensity[preferences.gridDensity];
@@ -123,8 +117,6 @@ function Home() {
             resumable={resumable}
             featuredVideo={featuredVideo}
             onPlay={play}
-            onRefresh={() => setRotate((prev) => (prev + 1) % 20)}
-            isRefreshing={recs.isFetching}
           />
         );
 
@@ -266,49 +258,32 @@ function Home() {
 
       case "topics":
         return (
-          <div key="topics" className="flex items-center gap-2">
-            <div
-              role="tablist"
-              aria-label="Home topics"
-              className="no-scrollbar flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto"
-            >
-              {homeTopics.map((item) => {
-                const selected = topic === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    onClick={() => selectTopic(item.id)}
-                    className={`h-9 shrink-0 border px-4 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
-                      selected
-                        ? "border-accent bg-accent text-accent-fg"
-                        : "border-subtle bg-surface/80 text-secondary hover:border-strong hover:bg-hover hover:text-primary"
-                    }`}
-                    style={{ borderRadius: "var(--radius-control)" }}
-                  >
-                    {item.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setRotate((prev) => (prev + 1) % 20)}
-              disabled={recs.isFetching}
-              aria-label="Refresh recommendations"
-              title="Refresh recommendations"
-              className="grid size-9 shrink-0 place-items-center border border-subtle bg-surface/80 text-secondary transition-colors duration-150 hover:border-strong hover:text-primary disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-              style={{ borderRadius: "var(--radius-control)" }}
-            >
-              <ArrowsClockwise
-                size={15}
-                className={recs.isFetching ? "animate-spin" : ""}
-                aria-hidden
-              />
-            </button>
+          <div
+            key="topics"
+            role="tablist"
+            aria-label="Home topics"
+            className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto"
+          >
+            {homeTopics.map((item) => {
+              const selected = topic === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectTopic(item.id)}
+                  className={`h-9 shrink-0 border px-4 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    selected
+                      ? "border-accent bg-accent text-accent-fg"
+                      : "border-subtle bg-surface/80 text-secondary hover:border-strong hover:bg-hover hover:text-primary"
+                  }`}
+                  style={{ borderRadius: "var(--radius-control)" }}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
           </div>
         );
 
@@ -347,14 +322,14 @@ function Home() {
                 className="border border-subtle bg-surface p-6 text-sm text-secondary"
                 style={{ borderRadius: "var(--radius-card)" }}
               >
-                <p>No recommendations found right now. Try another topic or refresh.</p>
+                <p>No recommendations found right now. Try another topic or try again.</p>
                 <Button
                   size="sm"
                   variant="secondary"
-                  onClick={() => setRotate((prev) => (prev + 1) % 20)}
+                  onClick={() => recs.refetch()}
                   className="mt-3"
                 >
-                  Refresh
+                  Try again
                 </Button>
               </div>
             )}

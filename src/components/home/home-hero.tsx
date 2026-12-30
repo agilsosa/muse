@@ -1,4 +1,4 @@
-import { ArrowsClockwise, Play } from "@phosphor-icons/react";
+import { Play } from "@phosphor-icons/react";
 import type { BackdropStyle, HeroStyle } from "../../lib/preferences";
 import type { Video } from "../../lib/search/search";
 
@@ -75,8 +75,6 @@ export function HomeHero({
   resumable,
   featuredVideo,
   onPlay,
-  onRefresh,
-  isRefreshing,
 }: {
   heroStyle: HeroStyle;
   backdrop: BackdropStyle;
@@ -85,8 +83,6 @@ export function HomeHero({
   resumable: ResumableVideo | null;
   featuredVideo: Video | null;
   onPlay: (video: Video, startAt?: number) => void;
-  onRefresh: () => void;
-  isRefreshing: boolean;
 }) {
   const headline =
     customHeadline.trim() ||
@@ -213,8 +209,8 @@ export function HomeHero({
             {headline}
           </h1>
 
-          <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-2.5">
-            {spotlightVideo && (
+          {spotlightVideo && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6 sm:gap-2.5">
               <button
                 type="button"
                 onClick={() =>
@@ -234,35 +230,8 @@ export function HomeHero({
                   </span>
                 </span>
               </button>
-            )}
-
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isRefreshing}
-              className="studio-roll-btn inline-flex h-9 items-center border border-strong bg-canvas/60 px-3.5 text-[13px] font-semibold text-primary transition-colors duration-200 hover:bg-hover disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-11 sm:px-5 sm:text-[14px]"
-              style={{ borderRadius: "var(--radius-control)" }}
-            >
-              <span className="studio-roll-label">
-                <span className="studio-roll-primary">
-                  <ArrowsClockwise
-                    size={14}
-                    className={isRefreshing ? "animate-spin" : ""}
-                    aria-hidden
-                  />
-                  Shuffle feed
-                </span>
-                <span aria-hidden className="studio-roll-clone">
-                  <ArrowsClockwise
-                    size={14}
-                    className={isRefreshing ? "animate-spin" : ""}
-                    aria-hidden
-                  />
-                  Shuffle feed
-                </span>
-              </span>
-            </button>
-          </div>
+            </div>
+          )}
         </div>
 
         {/* Right framed spotlight stage */}
