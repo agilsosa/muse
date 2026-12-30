@@ -16,8 +16,8 @@ import {
   ROOM_MAX_PARTICIPANTS,
   ROOM_MAX_QUEUE,
 } from "../../worker/room-types";
-import { useRoomSession } from "../lib/room-session";
-import type { RoomParticipant, RoomQueueItem, RoomSnapshot } from "../lib/rooms";
+import { useRoomSession } from "../lib/rooms/room-session";
+import type { RoomParticipant, RoomQueueItem, RoomSnapshot } from "../lib/rooms/rooms";
 import { RoomChatMessageContent } from "./room-chat-message";
 import { RoomVideoPicker } from "./room-video-picker";
 import { Button, IconButton } from "./ui";

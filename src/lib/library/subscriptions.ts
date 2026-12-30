@@ -1,6 +1,6 @@
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
-import { request } from "./api";
-import type { Video } from "./search";
+import { request } from "../api";
+import type { Video } from "../search/search";
 
 export type SubscribedChannel = {
   channelId: string;

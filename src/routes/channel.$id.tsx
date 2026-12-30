@@ -24,9 +24,9 @@ import {
   type ChannelPlaylist,
   type ChannelSort,
   type ChannelTab,
-} from "../lib/channels";
+} from "../lib/search/channels";
 import { gridColumnsByDensity, usePreferences } from "../lib/preferences";
-import { uniqueVideos } from "../lib/search";
+import { uniqueVideos } from "../lib/search/search";
 
 const tabLabels: Record<ChannelTab, string> = {
   videos: "Videos",

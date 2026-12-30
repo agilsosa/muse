@@ -1,11 +1,11 @@
-import type { SpotifyTrack } from "../../worker/spotify-playlist";
+import type { SpotifyTrack } from "../../../worker/spotify-playlist";
 import type {
   MatchConfidence,
   MatchedSpotifyTrack,
   PlaylistSource,
-} from "../../worker/youtube/playlist-import";
-import { request } from "./api";
-import type { Video } from "./search";
+} from "../../../worker/youtube/playlist-import";
+import { request } from "../api";
+import type { Video } from "../search/search";
 
 export type { MatchConfidence, MatchedSpotifyTrack, PlaylistSource, SpotifyTrack };
 

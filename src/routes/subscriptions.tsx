@@ -18,12 +18,12 @@ import {
   nextPageSkeletonCount,
 } from "../components/video-card";
 import { gridColumnsByDensity, usePreferences } from "../lib/preferences";
-import { useSession } from "../lib/session";
+import { useSession } from "../lib/auth/session";
 import {
   subscriptionFeedQuery,
   subscriptionsQuery,
   type FeedVideo,
-} from "../lib/subscriptions";
+} from "../lib/library/subscriptions";
 
 function SubscriptionsPage() {
   const { data: session } = useSession();

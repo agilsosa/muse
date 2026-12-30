@@ -1,5 +1,5 @@
 import { Playlist } from "@phosphor-icons/react";
-import { playlistTone } from "../lib/playlists";
+import { playlistTone } from "../lib/library/playlists";
 
 export function PlaylistCover({
   thumbnails,

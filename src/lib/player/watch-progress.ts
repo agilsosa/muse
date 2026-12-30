@@ -1,4 +1,4 @@
-import type { Video } from "./search";
+import type { Video } from "../search/search";
 
 export type WatchProgress = {
   video: Video;

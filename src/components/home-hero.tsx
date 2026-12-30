@@ -1,6 +1,6 @@
 import { ArrowsClockwise, Play } from "@phosphor-icons/react";
 import type { BackdropStyle, HeroStyle } from "../lib/preferences";
-import type { Video } from "../lib/search";
+import type { Video } from "../lib/search/search";
 
 export type ResumableVideo = {
   video: Video;

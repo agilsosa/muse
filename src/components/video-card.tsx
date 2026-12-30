@@ -1,10 +1,10 @@
 import { Check, Plus } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { usePlayerSession } from "../lib/player-session";
+import { usePlayerSession } from "../lib/player/player-session";
 import type { CardStyle, GridDensity } from "../lib/preferences";
-import { useRoomSession } from "../lib/room-session";
-import type { Video } from "../lib/search";
+import { useRoomSession } from "../lib/rooms/room-session";
+import type { Video } from "../lib/search/search";
 import { ChannelAvatar } from "./channel-avatar";
 import { Skeleton } from "./ui";
 import { VideoActionMenu } from "./video-action-menu";

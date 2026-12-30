@@ -5,7 +5,7 @@ import type {
   SearchFilters,
   SearchSortFilter,
   SearchTypeFilter,
-} from "../../worker/youtube/types";
+} from "../../../worker/youtube/types";
 
 export const defaultSearchFilters: SearchFilters = {
   type: "all",

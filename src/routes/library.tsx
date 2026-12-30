@@ -14,8 +14,8 @@ import { MergePlaylistsDialog } from "../components/merge-playlists-dialog";
 import { PageHeader } from "../components/page-header";
 import { PlaylistCover } from "../components/playlist-cover";
 import { Button, Skeleton, buttonClassName } from "../components/ui";
-import { playlistTone, playlistsQuery } from "../lib/playlists";
-import { useSession } from "../lib/session";
+import { playlistTone, playlistsQuery } from "../lib/library/playlists";
+import { useSession } from "../lib/auth/session";
 
 function LibraryPage() {
   const { data: session } = useSession();

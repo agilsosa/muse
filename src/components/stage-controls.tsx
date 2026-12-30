@@ -6,7 +6,7 @@ import {
   SkipBack,
   SkipForward,
 } from "@phosphor-icons/react";
-import { usePlayerSession } from "../lib/player-session";
+import { usePlayerSession } from "../lib/player/player-session";
 import { Button, IconButton } from "./ui";
 
 export function StageControls() {

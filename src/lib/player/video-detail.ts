@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { VideoDetail } from "../../worker/youtube/types";
-import { request } from "./api";
+import type { VideoDetail } from "../../../worker/youtube/types";
+import { request } from "../api";
 
 export type { VideoDetail };
 

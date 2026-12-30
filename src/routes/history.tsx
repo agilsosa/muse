@@ -5,9 +5,9 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../components/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
-import { clearHistory, deleteHistoryItem, historyQuery, historyToVideo } from "../lib/history";
-import { usePlayer } from "../lib/player";
-import { useSession } from "../lib/session";
+import { clearHistory, deleteHistoryItem, historyQuery, historyToVideo } from "../lib/library/history";
+import { usePlayer } from "../lib/player/player";
+import { useSession } from "../lib/auth/session";
 
 function clock(seconds: number) {
   const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));

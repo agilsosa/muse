@@ -13,8 +13,8 @@ import {
   useFriendsQuery,
   type FriendSummary,
   type RoomRequestSource,
-} from "../lib/friends";
-import { useSession } from "../lib/session";
+} from "../lib/friends/friends";
+import { useSession } from "../lib/auth/session";
 
 function initialOf(name: string, username: string) {
   return (name || username || "?").slice(0, 1).toUpperCase();

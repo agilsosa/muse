@@ -1,7 +1,7 @@
 import { infiniteQueryOptions, queryOptions, type QueryClient } from "@tanstack/react-query";
-import { request } from "./api";
-import type { Video } from "./search";
-import { clearWatchProgress } from "./watch-progress";
+import { request } from "../api";
+import type { Video } from "../search/search";
+import { clearWatchProgress } from "../player/watch-progress";
 
 export type HistoryItem = {
   videoId: string;

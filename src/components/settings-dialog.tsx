@@ -4,8 +4,8 @@ import { Check, SlidersHorizontal, X } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { authClient, mapUsernameError } from "../lib/auth";
-import { clearHistory } from "../lib/history";
+import { authClient, mapUsernameError } from "../lib/auth/auth";
+import { clearHistory } from "../lib/library/history";
 import {
   accents,
   colorModes,
@@ -14,8 +14,8 @@ import {
   surfaces,
   usePreferences,
 } from "../lib/preferences";
-import { resetRecommendations } from "../lib/recommendations";
-import { useSession } from "../lib/session";
+import { resetRecommendations } from "../lib/search/recommendations";
+import { useSession } from "../lib/auth/session";
 import { PixelAvatarEditor } from "./pixel-avatar-editor";
 import { SecuritySection } from "./security-settings";
 

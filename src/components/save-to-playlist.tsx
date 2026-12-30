@@ -11,9 +11,9 @@ import {
   playlistsQuery,
   removePlaylistItem,
   type Playlist,
-} from "../lib/playlists";
-import type { Video } from "../lib/search";
-import { useSession } from "../lib/session";
+} from "../lib/library/playlists";
+import type { Video } from "../lib/search/search";
+import { useSession } from "../lib/auth/session";
 import { Button, IconButton, Skeleton } from "./ui";
 
 function SaveToPlaylistBody({ video, open }: { video: Video; open: boolean }) {

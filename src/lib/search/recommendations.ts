@@ -2,8 +2,8 @@ import { infiniteQueryOptions, type QueryClient } from "@tanstack/react-query";
 import type {
   RecommendationsResponse,
   RecommendationTopic,
-} from "../../worker/recommendations";
-import { request } from "./api";
+} from "../../../worker/recommendations";
+import { request } from "../api";
 
 export type { RecommendationsResponse, RecommendationTopic };
 

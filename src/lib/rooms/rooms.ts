@@ -10,9 +10,9 @@ import type {
   RoomServerMessage,
   RoomSnapshot,
   RoomYou,
-} from "../../worker/room-types";
-import { request } from "./api";
-import type { Video } from "./search";
+} from "../../../worker/room-types";
+import { request } from "../api";
+import type { Video } from "../search/search";
 
 export type {
   ControlMode,

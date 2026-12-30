@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { saveServerProgress } from "./history";
-import type { Video } from "./search";
-import { useSession } from "./session";
+import { saveServerProgress } from "../library/history";
+import type { Video } from "../search/search";
+import { useSession } from "../auth/session";
 import { saveWatchProgress } from "./watch-progress";
 import { loadYouTubeApi, type YouTubePlayer } from "./youtube-api";
 

@@ -3,8 +3,8 @@ import { Check, GitMerge, X } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { mergePlaylists } from "../lib/playlist-import";
-import { playlistColors, playlistTone, type Playlist } from "../lib/playlists";
+import { mergePlaylists } from "../lib/library/playlist-import";
+import { playlistColors, playlistTone, type Playlist } from "../lib/library/playlists";
 import { Button, IconButton } from "./ui";
 
 export function MergePlaylistsDialog({

@@ -10,10 +10,10 @@ import { RoomTelestratorBar } from "../components/room-telestrator";
 import { SaveToPlaylist } from "../components/save-to-playlist";
 import { StageControls } from "../components/stage-controls";
 import { Badge, Button } from "../components/ui";
-import { usePlayerSession } from "../lib/player-session";
-import type { RoomConnectionStatus } from "../lib/room-connection";
-import { useRoomSession } from "../lib/room-session";
-import { endRoom } from "../lib/rooms";
+import { usePlayerSession } from "../lib/player/player-session";
+import type { RoomConnectionStatus } from "../lib/rooms/room-connection";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { endRoom } from "../lib/rooms/rooms";
 
 function statusLabel(status: RoomConnectionStatus) {
   if (status === "connecting") return "Connecting to shared playback…";

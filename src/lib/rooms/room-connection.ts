@@ -7,7 +7,7 @@ import {
   type DrawingPoint,
   type DrawingSize,
   type DrawingTool,
-} from "../../worker/room-types";
+} from "../../../worker/room-types";
 import {
   roomSocketUrl,
   type RoomClientMessage,
@@ -15,7 +15,7 @@ import {
   type RoomServerMessage,
   type RoomSnapshot,
 } from "./rooms";
-import type { Video } from "./search";
+import type { Video } from "../search/search";
 
 export type RoomConnectionStatus =
   | "idle"

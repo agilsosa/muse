@@ -18,14 +18,14 @@ import {
   readRecentSearches,
   recentSearchesQuery,
   rememberSearch,
-} from "../lib/recent-searches";
-import { useSession } from "../lib/session";
-import { fetchSearch, uniqueVideos } from "../lib/search";
+} from "../lib/search/recent-searches";
+import { useSession } from "../lib/auth/session";
+import { fetchSearch, uniqueVideos } from "../lib/search/search";
 import {
   fromSearchFilters,
   parseSearchRoute,
   toSearchFilters,
-} from "../lib/search-filters";
+} from "../lib/search/search-filters";
 
 function SearchPage() {
   const search = Route.useSearch();

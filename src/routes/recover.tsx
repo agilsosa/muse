@@ -9,7 +9,7 @@ import {
   downloadRecoveryCodes,
   regenerateRecoveryCodes,
   verifyAccountRecovery,
-} from "../lib/auth";
+} from "../lib/auth/auth";
 
 function RecoverAccount() {
   const navigate = useNavigate();

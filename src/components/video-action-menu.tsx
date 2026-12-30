@@ -12,11 +12,11 @@ import {
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { usePlayerSession } from "../lib/player-session";
-import { useRoomSession } from "../lib/room-session";
-import { createRoom } from "../lib/rooms";
-import type { Video } from "../lib/search";
-import { useSession } from "../lib/session";
+import { usePlayerSession } from "../lib/player/player-session";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { createRoom } from "../lib/rooms/rooms";
+import type { Video } from "../lib/search/search";
+import { useSession } from "../lib/auth/session";
 import { SaveToPlaylistDialog } from "./save-to-playlist";
 
 const itemClass =

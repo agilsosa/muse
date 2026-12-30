@@ -1,7 +1,7 @@
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { fetchSearch, type SearchFilters, type Video } from "../lib/search";
+import { fetchSearch, type SearchFilters, type Video } from "../lib/search/search";
 
 const defaultFilters: SearchFilters = {
   type: "all",

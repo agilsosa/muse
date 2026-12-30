@@ -1,4 +1,4 @@
-import { userAvatarUrl } from "../lib/avatar";
+import { userAvatarUrl } from "../lib/auth/avatar";
 
 const sizeClasses = {
   xs: "size-6 text-[10px]",

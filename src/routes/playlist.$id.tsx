@@ -33,11 +33,11 @@ import {
   updatePlaylist,
   type PlaylistDetail,
   type PlaylistVisibility,
-} from "../lib/playlists";
-import { usePlayer } from "../lib/player";
-import { useRoomSession } from "../lib/room-session";
-import { createRoom } from "../lib/rooms";
-import { useSession } from "../lib/session";
+} from "../lib/library/playlists";
+import { usePlayer } from "../lib/player/player";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { createRoom } from "../lib/rooms/rooms";
+import { useSession } from "../lib/auth/session";
 
 const visibilityOptions: {
   id: PlaylistVisibility;

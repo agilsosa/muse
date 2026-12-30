@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef } from "react";
-import { usePlayerSession, type PlayerSlotKind } from "../lib/player-session";
+import { usePlayerSession, type PlayerSlotKind } from "../lib/player/player-session";
 
 export function PlayerSlot({
   kind,

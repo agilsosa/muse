@@ -15,13 +15,13 @@ import { SaveToPlaylist } from "../components/save-to-playlist";
 import { StageControls } from "../components/stage-controls";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Badge, Button, Skeleton } from "../components/ui";
-import { usePlayerSession } from "../lib/player-session";
-import { playlistQuery, toVideo } from "../lib/playlists";
-import { useRoomSession } from "../lib/room-session";
-import { createRoom } from "../lib/rooms";
-import type { Video } from "../lib/search";
-import { useSession } from "../lib/session";
-import { videoDetailQuery } from "../lib/video-detail";
+import { usePlayerSession } from "../lib/player/player-session";
+import { playlistQuery, toVideo } from "../lib/library/playlists";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { createRoom } from "../lib/rooms/rooms";
+import type { Video } from "../lib/search/search";
+import { useSession } from "../lib/auth/session";
+import { videoDetailQuery } from "../lib/player/video-detail";
 
 function WatchPage() {
   const { v, t, list } = Route.useSearch();

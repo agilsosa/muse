@@ -2,8 +2,8 @@ import { Popover } from "@base-ui/react/popover";
 import { Check, UserPlus } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
-import { useSession } from "../lib/session";
+import { sendRoomRequest, useFriendsQuery } from "../lib/friends/friends";
+import { useSession } from "../lib/auth/session";
 import { Button } from "./ui";
 import { UserAvatar } from "./user-avatar";
 

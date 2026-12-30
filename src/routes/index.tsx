@@ -16,23 +16,23 @@ import {
   nextPageSkeletonCount,
   skeletonCountByDensity,
 } from "../components/video-card";
-import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
-import { historyToVideo, latestHistoryQuery } from "../lib/history";
-import { usePlayerSession } from "../lib/player-session";
+import { sendRoomRequest, useFriendsQuery } from "../lib/friends/friends";
+import { historyToVideo, latestHistoryQuery } from "../lib/library/history";
+import { usePlayerSession } from "../lib/player/player-session";
 import {
   gridColumnsByDensity,
   usePreferences,
   type HomeSectionId,
 } from "../lib/preferences";
-import { readRecentSearches } from "../lib/recent-searches";
+import { readRecentSearches } from "../lib/search/recent-searches";
 import {
   homeTopics,
   recommendationsInfiniteQuery,
   type RecommendationTopic,
-} from "../lib/recommendations";
-import { uniqueVideos } from "../lib/search";
-import { useSession } from "../lib/session";
-import { readWatchProgress } from "../lib/watch-progress";
+} from "../lib/search/recommendations";
+import { uniqueVideos } from "../lib/search/search";
+import { useSession } from "../lib/auth/session";
+import { readWatchProgress } from "../lib/player/watch-progress";
 
 function clock(seconds: number) {
   const whole = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0));

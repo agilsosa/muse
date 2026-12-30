@@ -16,9 +16,9 @@ import {
   parseImportUrl,
   type MatchConfidence,
   type PlaylistSource,
-} from "../lib/playlist-import";
-import { playlistColors, playlistTone, type Playlist } from "../lib/playlists";
-import type { Video } from "../lib/search";
+} from "../lib/library/playlist-import";
+import { playlistColors, playlistTone, type Playlist } from "../lib/library/playlists";
+import type { Video } from "../lib/search/search";
 import { Badge, Button, IconButton } from "./ui";
 
 type PreviewRow = {

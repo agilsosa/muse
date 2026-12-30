@@ -4,7 +4,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { QrCode } from "../components/qr-code";
 import { Button } from "../components/ui";
-import { authClient } from "../lib/auth";
+import { authClient } from "../lib/auth/auth";
 
 interface DevicePairing {
   deviceCode: string;

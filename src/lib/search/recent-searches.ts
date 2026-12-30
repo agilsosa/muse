@@ -1,5 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
-import { request } from "./api";
+import { request } from "../api";
 
 const key = "muse-recent-searches";
 const max = 8;

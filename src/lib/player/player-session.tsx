@@ -9,13 +9,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ROOM_MAX_QUEUE } from "../../worker/room-types";
-import type { PlaylistDetail, PlaylistItem } from "./playlists";
-import { toVideo } from "./playlists";
-import { usePreferences } from "./preferences";
-import { useRoomSession } from "./room-session";
-import { playbackPositionAt } from "./rooms";
-import type { Video } from "./search";
+import { ROOM_MAX_QUEUE } from "../../../worker/room-types";
+import type { PlaylistDetail, PlaylistItem } from "../library/playlists";
+import { toVideo } from "../library/playlists";
+import { usePreferences } from "../preferences";
+import { useRoomSession } from "../rooms/room-session";
+import { playbackPositionAt } from "../rooms/rooms";
+import type { Video } from "../search/search";
 import { useYouTubePlayer, type ExternalVideoInfo } from "./use-youtube-player";
 
 export type RepeatMode = "off" | "all" | "one";

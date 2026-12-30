@@ -6,8 +6,8 @@ import {
   acceptRoomRequest,
   deleteRoomRequest,
   useFriendsQuery,
-} from "../lib/friends";
-import { useRoomSession } from "../lib/room-session";
+} from "../lib/friends/friends";
+import { useRoomSession } from "../lib/rooms/room-session";
 import { Button } from "./ui";
 
 export function RoomRequestAlerts() {

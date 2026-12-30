@@ -23,7 +23,7 @@ import {
   type DrawingTool,
   type RoomDrawingStroke,
 } from "../../worker/room-types";
-import { useRoomSession } from "../lib/room-session";
+import { useRoomSession } from "../lib/rooms/room-session";
 import { IconButton } from "./ui";
 
 type TelestratorSettings = {

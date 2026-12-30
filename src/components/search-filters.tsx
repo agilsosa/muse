@@ -16,7 +16,7 @@ import {
   isSearchFilterActive,
   searchFeatureKeys,
   searchFeatureLabels,
-} from "../lib/search-filters";
+} from "../lib/search/search-filters";
 import { Button, IconButton } from "./ui";
 
 type Option<T extends string> = { value: T; label: string };

@@ -5,8 +5,8 @@ import type {
   ChannelPlaylist,
   ChannelSort,
   ChannelTab,
-} from "../../worker/youtube/types";
-import { request } from "./api";
+} from "../../../worker/youtube/types";
+import { request } from "../api";
 
 export type { ChannelHeader, ChannelPage, ChannelPlaylist, ChannelSort, ChannelTab };
 

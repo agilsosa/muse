@@ -6,12 +6,12 @@ import {
 } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
-import { usePlayerSession } from "../lib/player-session";
-import { toVideo } from "../lib/playlists";
+import { usePlayerSession } from "../lib/player/player-session";
+import { toVideo } from "../lib/library/playlists";
 import { usePreferences } from "../lib/preferences";
-import { useRoomSession } from "../lib/room-session";
-import { createRoom } from "../lib/rooms";
-import { useSession } from "../lib/session";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { createRoom } from "../lib/rooms/rooms";
+import { useSession } from "../lib/auth/session";
 import { RoomTelestratorBar, RoomTelestratorOverlay } from "./room-telestrator";
 import { IconButton } from "./ui";
 

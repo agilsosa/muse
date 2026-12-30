@@ -34,7 +34,7 @@ import {
   myAvatarQuery,
   resetMyAvatar,
   saveMyAvatar,
-} from "../lib/avatar";
+} from "../lib/auth/avatar";
 import { Button, IconButton, Skeleton } from "./ui";
 
 const MAX_UNDO_STEPS = 30;

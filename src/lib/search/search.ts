@@ -1,5 +1,5 @@
-import type { Channel, SearchPage, Video } from "../../worker/youtube/types";
-import type { SearchFilters } from "../../worker/youtube/types";
+import type { Channel, SearchPage, Video } from "../../../worker/youtube/types";
+import type { SearchFilters } from "../../../worker/youtube/types";
 
 export type { Channel, SearchFilters, SearchPage, Video };
 

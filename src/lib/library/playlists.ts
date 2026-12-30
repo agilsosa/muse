@@ -1,7 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { PlaylistVisibility } from "../../worker/db/schema";
-import { request } from "./api";
-import type { Video } from "./search";
+import type { PlaylistVisibility } from "../../../worker/db/schema";
+import { request } from "../api";
+import type { Video } from "../search/search";
 
 export type { PlaylistVisibility };
 

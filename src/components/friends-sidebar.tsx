@@ -9,10 +9,10 @@ import {
   useFriendsQuery,
   type FriendSummary,
   type RoomRequestSource,
-} from "../lib/friends";
-import { usePlayerSession } from "../lib/player-session";
-import { useRoomSession } from "../lib/room-session";
-import { useSession } from "../lib/session";
+} from "../lib/friends/friends";
+import { usePlayerSession } from "../lib/player/player-session";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { useSession } from "../lib/auth/session";
 import { Button, IconButton } from "./ui";
 import { UserAvatar } from "./user-avatar";
 

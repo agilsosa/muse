@@ -2,8 +2,8 @@ import { CheckCircle, Monitor, Play, XCircle } from "@phosphor-icons/react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Button, Input } from "../components/ui";
-import { authClient } from "../lib/auth";
-import { useSession } from "../lib/session";
+import { authClient } from "../lib/auth/auth";
+import { useSession } from "../lib/auth/session";
 
 function normalizeUserCode(raw: string): string {
   return raw.replace(/[^A-Za-z0-9]/g, "").toUpperCase();

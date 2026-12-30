@@ -8,10 +8,10 @@ import type {
   OutgoingRoomRequest,
   PersonSummary,
   RoomRequestSource,
-} from "../../worker/friends-types";
-import { request } from "./api";
-import type { Video } from "./search";
-import { useSession } from "./session";
+} from "../../../worker/friends-types";
+import { request } from "../api";
+import type { Video } from "../search/search";
+import { useSession } from "../auth/session";
 
 export type {
   FriendRequestSummary,

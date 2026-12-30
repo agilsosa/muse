@@ -21,7 +21,7 @@ import {
   downloadRecoveryCodes,
   mapUsernameError,
   regenerateRecoveryCodes,
-} from "../lib/auth";
+} from "../lib/auth/auth";
 
 type Mode = "sign-in" | "create" | "2fa" | "recovery-codes";
 

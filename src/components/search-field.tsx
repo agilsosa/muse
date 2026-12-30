@@ -1,7 +1,7 @@
 import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { fetchSuggestions } from "../lib/search";
+import { fetchSuggestions } from "../lib/search/search";
 
 export function SearchField({
   initial,

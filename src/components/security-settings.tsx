@@ -21,7 +21,7 @@ import {
   regenerateRecoveryCodes,
   safeDeletePasskey,
   setFallbackPassword,
-} from "../lib/auth";
+} from "../lib/auth/auth";
 import { QrCode } from "./qr-code";
 import { Button, Input } from "./ui";
 

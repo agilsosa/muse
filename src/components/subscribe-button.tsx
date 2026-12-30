@@ -1,13 +1,13 @@
 import { BellSimple, Check } from "@phosphor-icons/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useSession } from "../lib/session";
+import { useSession } from "../lib/auth/session";
 import {
   subscribeChannel,
   subscriptionsQuery,
   unsubscribeChannel,
   type SubscriptionsResponse,
-} from "../lib/subscriptions";
+} from "../lib/library/subscriptions";
 import { Button } from "./ui";
 
 export function SubscribeButton({

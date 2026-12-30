@@ -18,10 +18,10 @@ import {
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { authClient } from "../lib/auth";
-import { clearPresence, usePresenceHeartbeat } from "../lib/friends";
-import { usePlayerSession } from "../lib/player-session";
-import { playlistTone, playlistsQuery } from "../lib/playlists";
+import { authClient } from "../lib/auth/auth";
+import { clearPresence, usePresenceHeartbeat } from "../lib/friends/friends";
+import { usePlayerSession } from "../lib/player/player-session";
+import { playlistTone, playlistsQuery } from "../lib/library/playlists";
 import { usePreferences } from "../lib/preferences";
 import {
   addRecentTerm,
@@ -29,12 +29,12 @@ import {
   readRecentSearches,
   recentSearchesQuery,
   rememberSearch,
-} from "../lib/recent-searches";
-import { useRoomSession } from "../lib/room-session";
-import { fetchSuggestions } from "../lib/search";
-import { useSession } from "../lib/session";
-import { subscriptionsQuery } from "../lib/subscriptions";
-import { clearWatchProgress } from "../lib/watch-progress";
+} from "../lib/search/recent-searches";
+import { useRoomSession } from "../lib/rooms/room-session";
+import { fetchSuggestions } from "../lib/search/search";
+import { useSession } from "../lib/auth/session";
+import { subscriptionsQuery } from "../lib/library/subscriptions";
+import { clearWatchProgress } from "../lib/player/watch-progress";
 import { ChannelAvatar } from "./channel-avatar";
 import { FriendsMobileDrawerButton, FriendsSidebarSection } from "./friends-sidebar";
 import { HomeCustomizer } from "./home-customizer";

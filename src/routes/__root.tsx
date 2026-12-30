@@ -3,9 +3,9 @@ import { createRootRoute, Link, Outlet, useRouterState } from "@tanstack/react-r
 import { AppShell } from "../components/app-shell";
 import { PersistentPlayerHost } from "../components/persistent-player-host";
 import { Badge, buttonClassName } from "../components/ui";
-import { PlayerSessionProvider } from "../lib/player-session";
-import { RoomSessionProvider } from "../lib/room-session";
-import { useSession } from "../lib/session";
+import { PlayerSessionProvider } from "../lib/player/player-session";
+import { RoomSessionProvider } from "../lib/rooms/room-session";
+import { useSession } from "../lib/auth/session";
 
 const standaloneAuthRoutes = new Set(["/sign-in", "/link", "/device", "/recover"]);
 

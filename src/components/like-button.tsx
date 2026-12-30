@@ -1,9 +1,9 @@
 import { Heart } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { likeVideo, likesQuery, unlikeVideo, type LikesPage } from "../lib/likes";
-import type { Video } from "../lib/search";
-import { useSession } from "../lib/session";
+import { likeVideo, likesQuery, unlikeVideo, type LikesPage } from "../lib/library/likes";
+import type { Video } from "../lib/search/search";
+import { useSession } from "../lib/auth/session";
 
 export function LikeButton({ video }: { video: Video }) {
   const { data: session } = useSession();

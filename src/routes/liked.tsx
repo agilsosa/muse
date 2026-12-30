@@ -4,9 +4,9 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../components/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
-import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/likes";
-import { usePlayer } from "../lib/player";
-import { useSession } from "../lib/session";
+import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/library/likes";
+import { usePlayer } from "../lib/player/player";
+import { useSession } from "../lib/auth/session";
 
 function LikedPage() {
   const { data: session } = useSession();
