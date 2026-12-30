@@ -28,13 +28,6 @@
       "source": "cloudflare/skills",
       "sourceType": "github"
     },
-    "create-auth": {
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "computedHash": "6f68253a5ab812aa8c9b70c57609aca763093a594e3b07163142e0fa7d64904a",
-      "skillPath": "better-auth/create-auth/SKILL.md",
-      "source": "better-auth/skills",
-      "sourceType": "github"
-    },
     "durable-objects": {
       "commit": "a1a43d22585ad23bc4e51dc45dd70be030315939",
       "computedHash": "659669f02a6e1b37020b799be0f71e3fecc7b5111f3f406d9f844a0a21994113",
