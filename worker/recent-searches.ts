@@ -1,23 +1,18 @@
 import { and, desc, eq, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSessionUserId } from "./auth";
 import { recentSearch } from "./db/schema";
 
 type Bindings = { Bindings: Env };
 
 const termSchema = z.object({ term: z.string().trim().min(1).max(100) });
 
-async function getUserId(c: Context<Bindings>) {
-  const session = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  return session?.user.id ?? null;
-}
-
 export const recentSearches = new Hono<Bindings>();
 
 recentSearches.get("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to see your recent searches." }, 401);
 
   const rows = await drizzle(c.env.DB)
@@ -31,7 +26,7 @@ recentSearches.get("/", async (c) => {
 });
 
 recentSearches.post("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to save recent searches." }, 401);
 
   const body = await c.req.json().catch(() => null);
@@ -73,7 +68,7 @@ recentSearches.post("/", async (c) => {
 });
 
 recentSearches.delete("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to see your recent searches." }, 401);
 
   await drizzle(c.env.DB).delete(recentSearch).where(eq(recentSearch.userId, userId));

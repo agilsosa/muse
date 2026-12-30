@@ -134,7 +134,7 @@ function bytesToBase64(bytes: number[]): string {
 }
 
 /** Encode InnerTube SearchFilter protobuf `params` without loading youtubei.js. */
-export function encodeSearchParams(filters: SearchFilters): string | undefined {
+function encodeSearchParams(filters: SearchFilters): string | undefined {
   const channelOnly = filters.type === "channel";
   const inner: number[] = [];
 

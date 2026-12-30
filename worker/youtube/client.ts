@@ -7,7 +7,7 @@ const CLIENT_MAX_AGE_MS = 30 * 60 * 1000;
 let cachedClient: Client | undefined;
 let clientCreatedAt = 0;
 
-export function resetClient() {
+function resetClient() {
   cachedClient = undefined;
   clientCreatedAt = 0;
 }

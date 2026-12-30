@@ -1,8 +1,8 @@
 import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSessionUserId } from "./auth";
 import { watchHistory } from "./db/schema";
 
 type Bindings = { Bindings: Env };
@@ -24,15 +24,10 @@ const putSchema = z.object({
   durationSeconds: z.number().gt(0).max(86400),
 });
 
-async function getUserId(c: Context<Bindings>) {
-  const session = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  return session?.user.id ?? null;
-}
-
 export const history = new Hono<Bindings>();
 
 history.get("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to see your history." }, 401);
 
   const parsed = pageSchema.safeParse({
@@ -70,7 +65,7 @@ history.get("/", async (c) => {
 });
 
 history.put("/:videoId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to save your history." }, 401);
 
   const videoId = videoIdSchema.safeParse(c.req.param("videoId"));
@@ -117,7 +112,7 @@ history.put("/:videoId", async (c) => {
 });
 
 history.delete("/:videoId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to see your history." }, 401);
 
   const videoId = videoIdSchema.safeParse(c.req.param("videoId"));
@@ -131,7 +126,7 @@ history.delete("/:videoId", async (c) => {
 });
 
 history.delete("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to see your history." }, 401);
 
   await drizzle(c.env.DB).delete(watchHistory).where(eq(watchHistory.userId, userId));

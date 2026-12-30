@@ -34,7 +34,7 @@ import {
   type PlaylistDetail,
   type PlaylistVisibility,
 } from "../lib/library/playlists";
-import { usePlayer } from "../lib/player/player";
+import { usePlayerSession } from "../lib/player/player-session";
 import { useRoomSession } from "../lib/rooms/room-session";
 import { createRoom } from "../lib/rooms/rooms";
 import { useSession } from "../lib/auth/session";
@@ -66,7 +66,7 @@ function PlaylistPage() {
   const navigate = Route.useNavigate();
   const { data: session } = useSession();
   const roomSession = useRoomSession();
-  const { playPlaylist, syncPlaylist, clearQueue } = usePlayer();
+  const { playPlaylist, syncPlaylist, clearQueue } = usePlayerSession();
   const queryClient = useQueryClient();
   const playlist = useQuery(playlistQuery(id));
   const [busy, setBusy] = useState<string | null>(null);

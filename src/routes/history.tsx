@@ -6,7 +6,7 @@ import { useState } from "react";
 import { PageHeader } from "../components/layout/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { clearHistory, deleteHistoryItem, historyQuery, historyToVideo } from "../lib/library/history";
-import { usePlayer } from "../lib/player/player";
+import { usePlayerSession } from "../lib/player/player-session";
 import { useSession } from "../lib/auth/session";
 
 function clock(seconds: number) {
@@ -22,7 +22,7 @@ function clock(seconds: number) {
 
 function HistoryPage() {
   const { data: session } = useSession();
-  const { play } = usePlayer();
+  const { play } = usePlayerSession();
   const queryClient = useQueryClient();
   const history = useInfiniteQuery({ ...historyQuery(), enabled: Boolean(session) });
   const items = history.data?.pages.flatMap((page) => page.items) ?? [];

@@ -5,12 +5,12 @@ import { useState } from "react";
 import { PageHeader } from "../components/layout/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/library/likes";
-import { usePlayer } from "../lib/player/player";
+import { usePlayerSession } from "../lib/player/player-session";
 import { useSession } from "../lib/auth/session";
 
 function LikedPage() {
   const { data: session } = useSession();
-  const { play } = usePlayer();
+  const { play } = usePlayerSession();
   const queryClient = useQueryClient();
   const likes = useInfiniteQuery({ ...likedVideosQuery(), enabled: Boolean(session) });
   const items = likes.data?.pages.flatMap((page) => page.likes) ?? [];

@@ -1,14 +1,18 @@
 import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSession } from "./auth";
 import {
   AVATAR_DATA_PATTERN,
   AVATAR_ENCODED_LENGTH,
+  AVATAR_SIZE,
+  cellsToSvgRects,
+  decodeAvatarData,
+  defaultIdenticonCells,
   isEmptyAvatarData,
+  isValidAvatarData,
 } from "./avatar-format";
-import { hashAvatarData, renderAvatarSvg } from "./avatar-svg";
 import * as schema from "./db/schema";
 
 type Bindings = { Bindings: Env };
@@ -28,8 +32,28 @@ const saveAvatarSchema = z.object({
   expectedVersion: z.number().int().min(0).optional(),
 });
 
-async function readSession(c: Context<Bindings>) {
-  return createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
+function renderAvatarSvg(avatarData: string | null | undefined, fallbackSeed: string): string {
+  const cells = isValidAvatarData(avatarData)
+    ? decodeAvatarData(avatarData)
+    : defaultIdenticonCells(fallbackSeed);
+
+  const rects = cellsToSvgRects(cells);
+  const body = rects
+    .map((r) => `<rect x="${r.x}" y="${r.y}" width="${r.width}" height="1" fill="${r.fill}"/>`)
+    .join("");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${AVATAR_SIZE} ${AVATAR_SIZE}" shape-rendering="crispEdges">${body}</svg>`;
+}
+
+async function hashAvatarData(avatarData: string): Promise<string> {
+  const bytes = new TextEncoder().encode(avatarData);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const arr = new Uint8Array(digest);
+  let hex = "";
+  for (let i = 0; i < 6; i += 1) {
+    hex += arr[i].toString(16).padStart(2, "0");
+  }
+  return hex;
 }
 
 function checkSaveRateLimit(userId: string): boolean {
@@ -45,7 +69,7 @@ function checkSaveRateLimit(userId: string): boolean {
   return true;
 }
 
-export function avatarPath(userId: string, version: number | null | undefined): string {
+function avatarPath(userId: string, version: number | null | undefined): string {
   const v = typeof version === "number" && version > 0 ? version : 0;
   return `/api/avatars/${encodeURIComponent(userId)}?v=${v}`;
 }
@@ -53,7 +77,7 @@ export function avatarPath(userId: string, version: number | null | undefined): 
 export const avatars = new Hono<Bindings>();
 
 avatars.get("/me", async (c) => {
-  const session = await readSession(c);
+  const session = await getSession(c);
   if (!session?.user) return c.json({ error: "Sign in to manage your avatar." }, 401);
 
   const db = drizzle(c.env.DB, { schema });
@@ -77,7 +101,7 @@ avatars.get("/me", async (c) => {
 });
 
 avatars.put("/me", async (c) => {
-  const session = await readSession(c);
+  const session = await getSession(c);
   if (!session?.user) return c.json({ error: "Sign in to update your avatar." }, 401);
 
   const contentLength = Number(c.req.header("content-length") ?? 0);
@@ -171,7 +195,7 @@ avatars.put("/me", async (c) => {
 });
 
 avatars.delete("/me", async (c) => {
-  const session = await readSession(c);
+  const session = await getSession(c);
   if (!session?.user) return c.json({ error: "Sign in to reset your avatar." }, 401);
 
   if (!checkSaveRateLimit(session.user.id)) {

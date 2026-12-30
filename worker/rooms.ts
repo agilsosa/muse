@@ -1,15 +1,11 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSession } from "./auth";
 import { createRoomSchema } from "./db/room-schema";
 
 type Bindings = { Bindings: Env };
 
 const roomIdSchema = z.uuid();
-
-async function readSession(c: Context<Bindings>) {
-  return createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-}
 
 function roomIdOf(c: Context<Bindings>) {
   const parsed = roomIdSchema.safeParse(c.req.param("id"));
@@ -19,7 +15,7 @@ function roomIdOf(c: Context<Bindings>) {
 export const rooms = new Hono<Bindings>();
 
 rooms.post("/", async (c) => {
-  const session = await readSession(c);
+  const session = await getSession(c);
   if (!session?.user) return c.json({ error: "Sign in to start a room." }, 401);
 
   const body = await c.req.json().catch(() => null);
@@ -56,7 +52,7 @@ rooms.get("/:id/ws", async (c) => {
     return c.json({ error: "Expected a WebSocket connection." }, 426);
   }
 
-  const session = await readSession(c);
+  const session = await getSession(c);
   const headers = new Headers(c.req.raw.headers);
   headers.delete("x-muse-user-id");
   headers.delete("x-muse-user-name");
@@ -76,7 +72,7 @@ rooms.get("/:id/ws", async (c) => {
 });
 
 rooms.delete("/:id", async (c) => {
-  const session = await readSession(c);
+  const session = await getSession(c);
   if (!session?.user) return c.json({ error: "Sign in to manage this room." }, 401);
 
   const id = roomIdOf(c);

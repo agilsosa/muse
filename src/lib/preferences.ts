@@ -472,11 +472,11 @@ export function initPreferences() {
   }
 }
 
-export function getPreferences(): Preferences {
+function getPreferences(): Preferences {
   return currentPreferences;
 }
 
-export function updatePreferences(patch: Partial<Preferences>) {
+function updatePreferences(patch: Partial<Preferences>) {
   currentPreferences = { ...currentPreferences, ...patch };
   applyPreferencesToDom(currentPreferences);
 

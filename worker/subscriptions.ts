@@ -1,8 +1,8 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSessionUserId } from "./auth";
 import { subscription } from "./db/schema";
 import { fetchSubscriptionsFeed } from "./youtube/feed";
 
@@ -26,15 +26,10 @@ const feedQuerySchema = z.object({
   channelId: channelIdSchema.optional(),
 });
 
-async function getUserId(c: Context<Bindings>) {
-  const session = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  return session?.user.id ?? null;
-}
-
 export const subscriptions = new Hono<Bindings>();
 
 subscriptions.get("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to view subscriptions." }, 401);
 
   const parsed = listQuerySchema.safeParse({
@@ -72,7 +67,7 @@ subscriptions.get("/", async (c) => {
 });
 
 subscriptions.get("/feed", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to view your subscription feed." }, 401);
 
   const parsed = feedQuerySchema.safeParse({
@@ -124,7 +119,7 @@ subscriptions.get("/feed", async (c) => {
 });
 
 subscriptions.put("/:channelId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to subscribe to channels." }, 401);
 
   const channelId = channelIdSchema.safeParse(c.req.param("channelId"));
@@ -157,7 +152,7 @@ subscriptions.put("/:channelId", async (c) => {
 });
 
 subscriptions.delete("/:channelId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to manage subscriptions." }, 401);
 
   const channelId = channelIdSchema.safeParse(c.req.param("channelId"));

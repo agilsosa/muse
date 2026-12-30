@@ -380,7 +380,7 @@ type RawMusicSong = {
 
 let musicSearchCooldownUntil = 0;
 
-export async function matchSpotifyTrack(track: SpotifyTrack): Promise<MatchedSpotifyTrack> {
+async function matchSpotifyTrack(track: SpotifyTrack): Promise<MatchedSpotifyTrack> {
   const yt = await getClient();
   const primaryArtist = track.artist.split(",")[0]?.trim() ?? "";
   const query = `${track.title} ${primaryArtist}`.trim();

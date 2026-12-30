@@ -51,7 +51,7 @@ function decodeXmlEntities(raw: string): string {
     });
 }
 
-export function formatRelativeTime(timestampMs: number, now = Date.now()): string {
+function formatRelativeTime(timestampMs: number, now = Date.now()): string {
   const diffSec = Math.max(0, Math.floor((now - timestampMs) / 1000));
   if (diffSec < 60) return "Just now";
   const mins = Math.floor(diffSec / 60);

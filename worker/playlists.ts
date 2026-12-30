@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
 import { Hono, type Context } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSessionUserId } from "./auth";
 import { friendship, playlist, playlistItem, user } from "./db/schema";
 import { fetchSpotifyPlaylist } from "./spotify-playlist";
 import {
@@ -123,15 +123,10 @@ async function readJson(c: Context<Bindings>) {
   return c.req.json().catch(() => null);
 }
 
-async function getUserId(c: Context<Bindings>) {
-  const session = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  return session?.user.id ?? null;
-}
-
 export const playlists = new Hono<Bindings>();
 
 playlists.get("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const videoId = c.req.query("videoId");
@@ -197,7 +192,7 @@ playlists.get("/", async (c) => {
 });
 
 playlists.post("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const body = (await readJson(c)) as { name?: unknown; color?: unknown } | null;
@@ -221,7 +216,7 @@ playlists.post("/", async (c) => {
 });
 
 playlists.post("/import/parse", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to import playlists." }, 401);
 
   const parsed = importParseSchema.safeParse(await readJson(c));
@@ -261,7 +256,7 @@ playlists.post("/import/parse", async (c) => {
 });
 
 playlists.post("/import/match", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to import playlists." }, 401);
 
   const parsed = importMatchSchema.safeParse(await readJson(c));
@@ -277,7 +272,7 @@ playlists.post("/import/match", async (c) => {
 });
 
 playlists.post("/import/commit", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to import playlists." }, 401);
 
   const parsed = importCommitSchema.safeParse(await readJson(c));
@@ -337,7 +332,7 @@ playlists.post("/import/commit", async (c) => {
 });
 
 playlists.post("/merge", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to merge playlists." }, 401);
 
   const parsed = mergeSchema.safeParse(await readJson(c));
@@ -496,7 +491,7 @@ async function loadReadablePlaylist(
 }
 
 playlists.get("/:id", async (c) => {
-  const viewerId = await getUserId(c);
+  const viewerId = await getSessionUserId(c);
   const db = drizzle(c.env.DB);
   const readable = await loadReadablePlaylist(db, c.req.param("id"), viewerId);
   if (!readable) return c.json({ error: "Playlist not found." }, 404);
@@ -511,7 +506,7 @@ playlists.get("/:id", async (c) => {
 });
 
 playlists.post("/:id/copy", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to save a copy of this playlist." }, 401);
 
   const db = drizzle(c.env.DB);
@@ -551,7 +546,7 @@ playlists.post("/:id/copy", async (c) => {
 });
 
 playlists.post("/:id/items", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const parsed = videoSchema.safeParse(await readJson(c));
@@ -588,7 +583,7 @@ playlists.post("/:id/items", async (c) => {
 });
 
 playlists.delete("/:id/items/:videoId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const db = drizzle(c.env.DB);
@@ -612,7 +607,7 @@ playlists.delete("/:id/items/:videoId", async (c) => {
 });
 
 playlists.patch("/:id", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const body = (await readJson(c)) as { name?: unknown; color?: unknown } | null;
@@ -637,7 +632,7 @@ playlists.patch("/:id", async (c) => {
 });
 
 playlists.put("/:id/items/order", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const parsed = orderSchema.safeParse(await readJson(c));
@@ -681,7 +676,7 @@ playlists.put("/:id/items/order", async (c) => {
 });
 
 playlists.delete("/:id", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to use playlists." }, 401);
 
   const db = drizzle(c.env.DB);

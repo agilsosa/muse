@@ -26,7 +26,7 @@ export type {
 const HEARTBEAT_MS = 20_000;
 const POLL_MS = 5_000;
 
-export function friendsQuery() {
+function friendsQuery() {
   return {
     queryKey: ["friends"] as const,
     queryFn: () => request<FriendsResponse>("/friends"),
@@ -92,7 +92,7 @@ export async function deleteRoomRequest(id: string): Promise<void> {
   });
 }
 
-export async function sendPresence(input: {
+async function sendPresence(input: {
   video: Video | null;
   inRoom: boolean;
 }): Promise<void> {

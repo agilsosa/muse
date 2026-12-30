@@ -1,8 +1,8 @@
 import { and, desc, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { z } from "zod";
-import { createAuth } from "./auth";
+import { getSessionUserId } from "./auth";
 import { likedVideo } from "./db/schema";
 
 type Bindings = { Bindings: Env };
@@ -23,15 +23,10 @@ const videoSchema = z.object({
   duration: z.string().max(20).nullable().optional(),
 });
 
-async function getUserId(c: Context<Bindings>) {
-  const session = await createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
-  return session?.user.id ?? null;
-}
-
 export const likes = new Hono<Bindings>();
 
 likes.get("/", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to like videos." }, 401);
 
   const parsed = pageSchema.safeParse({
@@ -79,7 +74,7 @@ likes.get("/", async (c) => {
 });
 
 likes.put("/:videoId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to like videos." }, 401);
 
   const videoId = videoIdSchema.safeParse(c.req.param("videoId"));
@@ -116,7 +111,7 @@ likes.put("/:videoId", async (c) => {
 });
 
 likes.delete("/:videoId", async (c) => {
-  const userId = await getUserId(c);
+  const userId = await getSessionUserId(c);
   if (!userId) return c.json({ error: "Sign in to like videos." }, 401);
 
   const videoId = videoIdSchema.safeParse(c.req.param("videoId"));

@@ -8,6 +8,7 @@ import { twoFactor } from "better-auth/plugins/two-factor";
 import { username } from "better-auth/plugins/username";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/d1";
+import type { Context } from "hono";
 import { finalizeEnrollmentAfterVerification, resolveEnrollmentTicketUser } from "./auth-tickets";
 import * as schema from "./db/schema";
 
@@ -225,3 +226,11 @@ export const createAuth = (
     ],
   });
 };
+
+export function getSession(c: Context<{ Bindings: Env }>) {
+  return createAuth(c.env).api.getSession({ headers: c.req.raw.headers });
+}
+
+export async function getSessionUserId(c: Context<{ Bindings: Env }>) {
+  return (await getSession(c))?.user.id ?? null;
+}

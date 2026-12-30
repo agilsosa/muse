@@ -3,12 +3,12 @@ import { and, count, eq, gt, isNull } from "drizzle-orm";
 import type { DrizzleD1Database } from "drizzle-orm/d1";
 import * as schema from "./db/schema";
 
-export const ENROLLMENT_COOKIE_NAME = "muse_enroll_ticket";
+const ENROLLMENT_COOKIE_NAME = "muse_enroll_ticket";
 
 const RECOVERY_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 chars (5 bits/char), no 0/O/1/I
 const textEncoder = new TextEncoder();
 
-export function toHex(buffer: ArrayBuffer | Uint8Array): string {
+function toHex(buffer: ArrayBuffer | Uint8Array): string {
   const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
   let out = "";
   for (let i = 0; i < bytes.length; i++) {
@@ -17,7 +17,7 @@ export function toHex(buffer: ArrayBuffer | Uint8Array): string {
   return out;
 }
 
-export async function sha256Hex(value: string): Promise<string> {
+async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", textEncoder.encode(value));
   return toHex(digest);
 }
@@ -52,13 +52,13 @@ export function generateRecoveryCodes(count = 10): string[] {
   return codes;
 }
 
-export function generateRandomToken(byteLength = 32): string {
+function generateRandomToken(byteLength = 32): string {
   const bytes = new Uint8Array(byteLength);
   crypto.getRandomValues(bytes);
   return toHex(bytes);
 }
 
-export function readCookie(cookieHeader: string | null | undefined, name: string): string | null {
+function readCookie(cookieHeader: string | null | undefined, name: string): string | null {
   if (!cookieHeader) return null;
   for (const part of cookieHeader.split(";")) {
     const idx = part.indexOf("=");
