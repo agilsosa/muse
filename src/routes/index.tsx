@@ -6,8 +6,8 @@ import {
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { HomeHero } from "../components/home-hero";
-import { LoadMore } from "../components/load-more";
+import { HomeHero } from "../components/home/home-hero";
+import { LoadMore } from "../components/layout/load-more";
 import { Badge, Button } from "../components/ui";
 import {
   VideoCard,
@@ -15,7 +15,7 @@ import {
   VideoCardSkeletonRow,
   nextPageSkeletonCount,
   skeletonCountByDensity,
-} from "../components/video-card";
+} from "../components/video/video-card";
 import { sendRoomRequest, useFriendsQuery } from "../lib/friends/friends";
 import { historyToVideo, latestHistoryQuery } from "../lib/library/history";
 import { usePlayerSession } from "../lib/player/player-session";

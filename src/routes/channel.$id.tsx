@@ -9,15 +9,15 @@ import {
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
-import { ChannelAvatar } from "../components/channel-avatar";
-import { LoadMore } from "../components/load-more";
-import { SubscribeButton } from "../components/subscribe-button";
+import { ChannelAvatar } from "../components/video/channel-avatar";
+import { LoadMore } from "../components/layout/load-more";
+import { SubscribeButton } from "../components/video/subscribe-button";
 import { Button, Skeleton } from "../components/ui";
 import {
   VideoCard,
   VideoCardSkeletonItems,
   nextPageSkeletonCount,
-} from "../components/video-card";
+} from "../components/video/video-card";
 import {
   channelQuery,
   type ChannelHeader,

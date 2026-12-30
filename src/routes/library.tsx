@@ -9,10 +9,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ImportPlaylistDialog } from "../components/import-playlist-dialog";
-import { MergePlaylistsDialog } from "../components/merge-playlists-dialog";
-import { PageHeader } from "../components/page-header";
-import { PlaylistCover } from "../components/playlist-cover";
+import { ImportPlaylistDialog } from "../components/playlists/import-playlist-dialog";
+import { MergePlaylistsDialog } from "../components/playlists/merge-playlists-dialog";
+import { PageHeader } from "../components/layout/page-header";
+import { PlaylistCover } from "../components/playlists/playlist-cover";
 import { Button, Skeleton, buttonClassName } from "../components/ui";
 import { playlistTone, playlistsQuery } from "../lib/library/playlists";
 import { useSession } from "../lib/auth/session";

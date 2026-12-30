@@ -2,14 +2,14 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState } from "react";
-import { ChannelAvatar } from "../components/channel-avatar";
+import { ChannelAvatar } from "../components/video/channel-avatar";
 import { Button } from "../components/ui";
-import { LoadMore } from "../components/load-more";
-import { RecentSearches } from "../components/recent-searches";
-import { SearchField } from "../components/search-field";
-import { SearchFiltersBar } from "../components/search-filters";
-import { SubscribeButton } from "../components/subscribe-button";
-import { VideoRow, VideoRowSkeletonList } from "../components/video-row";
+import { LoadMore } from "../components/layout/load-more";
+import { RecentSearches } from "../components/search/recent-searches";
+import { SearchField } from "../components/search/search-field";
+import { SearchFiltersBar } from "../components/search/search-filters";
+import { SubscribeButton } from "../components/video/subscribe-button";
+import { VideoRow, VideoRowSkeletonList } from "../components/video/video-row";
 import {
   addRecentTerm,
   addServerSearch,

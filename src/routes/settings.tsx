@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, useRouter } from "@tanstack/react-router";
-import { SettingsDialog, settingsTabIds, type SettingsTab } from "../components/settings-dialog";
+import { SettingsDialog, settingsTabIds, type SettingsTab } from "../components/settings/settings-dialog";
 
 function SettingsRoute() {
   const navigate = useNavigate();

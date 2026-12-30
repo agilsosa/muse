@@ -7,16 +7,16 @@ import {
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { ChannelAvatar } from "../components/channel-avatar";
-import { LoadMore } from "../components/load-more";
-import { PageHeader } from "../components/page-header";
-import { SubscribeButton } from "../components/subscribe-button";
+import { ChannelAvatar } from "../components/video/channel-avatar";
+import { LoadMore } from "../components/layout/load-more";
+import { PageHeader } from "../components/layout/page-header";
+import { SubscribeButton } from "../components/video/subscribe-button";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import {
   VideoCard,
   VideoCardSkeletonItems,
   nextPageSkeletonCount,
-} from "../components/video-card";
+} from "../components/video/video-card";
 import { gridColumnsByDensity, usePreferences } from "../lib/preferences";
 import { useSession } from "../lib/auth/session";
 import {

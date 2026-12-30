@@ -1,8 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { PageHeader } from "../components/page-header";
-import { UserAvatar } from "../components/user-avatar";
+import { PageHeader } from "../components/layout/page-header";
+import { UserAvatar } from "../components/settings/user-avatar";
 import {
   acceptFriendRequest,
   deleteFriendRequest,

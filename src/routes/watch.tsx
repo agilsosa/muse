@@ -8,12 +8,12 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ChannelAvatar } from "../components/channel-avatar";
-import { LikeButton } from "../components/like-button";
-import { PlayerSlot } from "../components/player-slot";
-import { SaveToPlaylist } from "../components/save-to-playlist";
-import { StageControls } from "../components/stage-controls";
-import { SubscribeButton } from "../components/subscribe-button";
+import { ChannelAvatar } from "../components/video/channel-avatar";
+import { LikeButton } from "../components/video/like-button";
+import { PlayerSlot } from "../components/player/player-slot";
+import { SaveToPlaylist } from "../components/playlists/save-to-playlist";
+import { StageControls } from "../components/player/stage-controls";
+import { SubscribeButton } from "../components/video/subscribe-button";
 import { Badge, Button, Skeleton } from "../components/ui";
 import { usePlayerSession } from "../lib/player/player-session";
 import { playlistQuery, toVideo } from "../lib/library/playlists";

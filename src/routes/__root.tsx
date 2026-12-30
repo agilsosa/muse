@@ -1,7 +1,7 @@
 import { House } from "@phosphor-icons/react";
 import { createRootRoute, Link, Outlet, useRouterState } from "@tanstack/react-router";
-import { AppShell } from "../components/app-shell";
-import { PersistentPlayerHost } from "../components/persistent-player-host";
+import { AppShell } from "../components/layout/app-shell";
+import { PersistentPlayerHost } from "../components/player/persistent-player-host";
 import { Badge, buttonClassName } from "../components/ui";
 import { PlayerSessionProvider } from "../lib/player/player-session";
 import { RoomSessionProvider } from "../lib/rooms/room-session";

@@ -2,7 +2,7 @@ import { ArrowClockwise, CheckCircle, Play, WarningCircle } from "@phosphor-icon
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
-import { QrCode } from "../components/qr-code";
+import { QrCode } from "../components/settings/qr-code";
 import { Button } from "../components/ui";
 import { authClient } from "../lib/auth/auth";
 

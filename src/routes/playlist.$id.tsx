@@ -19,7 +19,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ROOM_MAX_QUEUE } from "../../worker/room-types";
-import { PlaylistCover } from "../components/playlist-cover";
+import { PlaylistCover } from "../components/playlists/playlist-cover";
 import { Badge, Button } from "../components/ui";
 import {
   copyPlaylist,

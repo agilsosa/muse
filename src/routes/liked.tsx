@@ -2,7 +2,7 @@ import { X } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { PageHeader } from "../components/page-header";
+import { PageHeader } from "../components/layout/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
 import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/library/likes";
 import { usePlayer } from "../lib/player/player";
