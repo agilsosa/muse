@@ -38,3 +38,13 @@ npm run dev
 - `npm run db:generate` — generate Drizzle migrations after schema changes
 - `npm run db:local` — apply migrations to the local D1 database
 - `npm run deploy` — build and deploy to Cloudflare Workers
+
+## Project Structure
+
+- `src/routes/` — TanStack Router file routes
+- `src/components/` — Domain-grouped React components (`ui`, `layout`, `home`, `video`, `player`, `rooms`, `friends`, `search`, `playlists`, `settings`)
+- `src/lib/` — Domain-grouped client APIs, hooks, and stores (`auth`, `player`, `rooms`, `friends`, `search`, `library`)
+- `worker/` — Hono API handlers, `Room` Durable Object, `worker/db/` schemas, and `worker/youtube/` InnerTube adapter
+- `scripts/auth.cli.ts` — Better Auth CLI config (`npx auth@latest generate --config scripts/auth.cli.ts --output worker/db/auth-schema.ts`)
+- `drizzle/` — D1 SQL migration history (do not edit by hand)
+- `docs/specs/` & `docs/archive/` — Active design specs and archived historical plans/specs

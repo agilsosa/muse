@@ -1,13 +1,14 @@
 # muse
 
-A web UI for YouTube with its own accounts, search, playlists, likes and dislikes. Later: watch rooms with chat and small games.
+A web UI for YouTube with its own accounts, search, persistent playback, playlists, likes, history, friends, and watch rooms.
 
-## Stack
-- Browser: React, TanStack Router (file routes in `src/routes`), TanStack Query, Tailwind v4, Base UI, `motion`, Phosphor icons
-- Server: Hono in `worker/`, all routes under `/api`
-- Auth: Better Auth. Data: D1 with Drizzle. YouTube: `youtubei.js/cf-worker`
-- One Cloudflare Worker serves both the built app and the API
-- TypeScript strict, npm
+## Stack & Structure
+- Browser: React, TanStack Router (`src/routes/`), TanStack Query, Tailwind v4, Base UI, `motion`, Phosphor icons
+- Feature folders: `src/components/{ui,layout,home,video,player,rooms,friends,search,playlists,settings}` and `src/lib/{auth,player,rooms,friends,search,library}` (+ shared `api.ts`, `preferences.ts`)
+- Server: Hono in `worker/` under `/api`; schemas consolidated in `worker/db/` (`schema.ts`, `auth-schema.ts`, `friends-schema.ts`, `room-schema.ts`)
+- Auth: Better Auth (passkey-first, D1 via Drizzle, CLI config in `scripts/auth.cli.ts`). YouTube: `youtubei.js/cf-worker`
+- Docs: `DESIGN.md` (active UI contract), `docs/specs/` (active specs), `docs/archive/` (completed plans/specs)
+- One Cloudflare Worker serves both the built app and the API. TypeScript strict, npm.
 
 ## Commands
 - `npm run dev` local app and API
@@ -27,30 +28,20 @@ A web UI for YouTube with its own accounts, search, playlists, likes and dislike
 - Ask before adding a dependency.
 
 ## Data
-- Better Auth owns users and sessions.
-- `playlist` (id, userId, name, color, createdAt)
-- `playlist_item` (playlistId, videoId, position, title, channel, thumbnail, duration)
-- `reaction` (userId, videoId, value 1 or -1), one per user and video
-- Likes and playlists live in muse. They do not sync to YouTube.
+- Better Auth owns users, sessions, passkeys, and 2FA (`worker/db/auth-schema.ts`).
+- App tables in `worker/db/schema.ts`: playlists/items, `liked_video`, `watch_history`, `recent_search`, `subscription`, friends/presence/room requests, auth recovery/enrollment, `youtube_cache`, `recommendation_reset`.
+- Likes, history, subscriptions, and playlists live in muse; they do not sync to YouTube.
 
 ## InnerTube notes
 - It is unofficial and changes without notice. Handle missing fields.
-- Create one client per Worker isolate and reuse it.
-- Cache search results for a few minutes.
+- Create one client per Worker isolate and reuse it (`worker/youtube/client.ts`).
+- Cache search results for a few minutes (edge cache + D1 `youtube_cache`).
 - On failure, return a clear error that the UI can show with a retry.
 
-## Milestones, one at a time
-1. App shell (sidebar, main panel, video dock) and sign-in
-2. Search
-3. Playback in the dock, which keeps playing across page changes
-4. Playlists
-5. Like, dislike and the Liked page
-6. Rooms (Durable Objects with WebSockets). Plan first, do not start unasked.
-
-## Skills
-- Cloudflare work: `cloudflare`, `wrangler`, `workers-best-practices`, `durable-objects`
-- Auth: the Better Auth skills
-- UI: read `DESIGN.md` first. It wins over any skill. Then `frontend-design` to build, `impeccable` to polish, `avoid-ai-design` and `web-design-guidelines` to review.
+## Skills & Precedence
+- **UI:** Read `DESIGN.md` first — it overrides every UI skill. Then `frontend-design` to build, `impeccable` to polish, and `avoid-ai-design` + `web-design-guidelines` to review.
+- **Auth:** `better-auth-best-practices` for config/plugins, `better-auth-security-best-practices` for hardening, `email-and-password-best-practices` for fallback password flows.
+- **Cloudflare:** `cloudflare`, `wrangler`, `workers-best-practices`, `durable-objects`.
 
 ## Done means
 Typecheck passes, the feature was tried in a browser, and it has loading, empty and error states.
