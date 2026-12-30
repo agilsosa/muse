@@ -6,7 +6,7 @@ import {
   ROOM_MAX_STROKE_POINTS,
   ROOM_RATE_MAX,
   ROOM_RATE_MIN,
-} from "./room-types";
+} from "../room-types";
 
 const maxPlaybackSeconds = 24 * 60 * 60;
 

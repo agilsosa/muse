@@ -1,7 +1,7 @@
 import { Hono, type Context } from "hono";
 import { z } from "zod";
 import { createAuth } from "./auth";
-import { createRoomSchema } from "./room-schema";
+import { createRoomSchema } from "./db/room-schema";
 
 type Bindings = { Bindings: Env };
 

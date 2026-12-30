@@ -9,7 +9,7 @@ import {
   presenceInputSchema,
   roomRequestIdSchema,
   roomRequestInputSchema,
-} from "./friends-schema";
+} from "./db/friends-schema";
 import {
   FRIEND_PRESENCE_FRESH_MS,
   ROOM_REQUEST_ACCEPTED_MS,
@@ -21,7 +21,7 @@ import {
   type OutgoingRoomRequest,
   type PersonSummary,
 } from "./friends-types";
-import { videoSchema } from "./room-schema";
+import { videoSchema } from "./db/room-schema";
 import type { Video } from "./youtube/types";
 
 type Bindings = { Bindings: Env };

@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { clientMessageSchema } from "./room-schema";
+import { clientMessageSchema } from "./db/room-schema";
 import {
   ROOM_CHAT_RATE_LIMIT,
   ROOM_CHAT_RATE_WINDOW_MS,
