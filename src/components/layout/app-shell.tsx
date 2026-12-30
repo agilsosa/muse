@@ -300,11 +300,46 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const navLinkClass =
-    "group relative flex items-center gap-3 rounded-[var(--radius-control)] border border-transparent px-3 py-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
+    "group relative flex items-center gap-3 rounded-[var(--radius-control)] border px-3 py-2 text-[13px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent";
 
   const activeNavProps = {
     className: "border-subtle bg-surface text-primary",
   };
+
+  const inactiveNavProps = {
+    className: "border-transparent text-secondary hover:bg-hover hover:text-primary",
+  };
+
+  const mobileTabs = [
+    {
+      to: "/" as const,
+      label: "Home",
+      icon: House,
+      active: pathname === "/",
+    },
+    {
+      to: "/subscriptions" as const,
+      label: "Subscriptions",
+      icon: BellSimple,
+      active: pathname === "/subscriptions",
+    },
+    {
+      to: "/library" as const,
+      label: "Library",
+      icon: Books,
+      active:
+        pathname === "/library" ||
+        pathname === "/liked" ||
+        pathname === "/history" ||
+        pathname.startsWith("/playlist/"),
+    },
+    {
+      to: "/friends" as const,
+      label: "Friends",
+      icon: UsersThree,
+      active: pathname === "/friends",
+    },
+  ];
 
   return (
     <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas font-sans text-primary">
@@ -595,6 +630,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               to="/"
               activeOptions={{ exact: true }}
               activeProps={activeNavProps}
+              inactiveProps={inactiveNavProps}
               title="Home"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
@@ -604,6 +640,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/subscriptions"
               activeProps={activeNavProps}
+              inactiveProps={inactiveNavProps}
               title="Subscriptions"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
@@ -613,6 +650,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/library"
               activeProps={activeNavProps}
+              inactiveProps={inactiveNavProps}
               title="Library"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
@@ -622,6 +660,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Link
               to="/friends"
               activeProps={activeNavProps}
+              inactiveProps={inactiveNavProps}
               title="Friends"
               className={`${navLinkClass} ${collapsed ? "justify-center px-0" : ""}`}
             >
@@ -663,7 +702,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                           to="/playlist/$id"
                           params={{ id: item.id }}
                           activeProps={activeNavProps}
-                          className="flex items-center gap-2.5 rounded-[var(--radius-control)] border border-transparent px-3 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          inactiveProps={inactiveNavProps}
+                          className="flex items-center gap-2.5 rounded-[var(--radius-control)] border px-3 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <span
                             aria-hidden
@@ -698,7 +738,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                           to="/channel/$id"
                           params={{ id: channel.channelId }}
                           activeProps={activeNavProps}
-                          className="flex items-center gap-2 rounded-[var(--radius-control)] border border-transparent px-3 py-1.5 text-[13px] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                          inactiveProps={inactiveNavProps}
+                          className="flex items-center gap-2 rounded-[var(--radius-control)] border px-3 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                         >
                           <ChannelAvatar
                             name={channel.name}
@@ -731,41 +772,21 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Navigation (4 tabs; Search lives in top bar) */}
       <nav
         aria-label="Mobile navigation"
-        className="z-30 grid shrink-0 grid-cols-4 border-t border-subtle bg-sidebar px-1 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] wide:hidden"
+        className="z-30 grid shrink-0 grid-cols-4 border-t border-subtle bg-sidebar px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] wide:hidden"
       >
-        <Link
-          to="/"
-          activeOptions={{ exact: true }}
-          activeProps={{ className: "text-accent" }}
-          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <House size={20} aria-hidden />
-          <span className="text-[11px] font-semibold">Home</span>
-        </Link>
-        <Link
-          to="/subscriptions"
-          activeProps={{ className: "text-accent" }}
-          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <BellSimple size={20} aria-hidden />
-          <span className="text-[11px] font-semibold">Subs</span>
-        </Link>
-        <Link
-          to="/library"
-          activeProps={{ className: "text-accent" }}
-          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <Books size={20} aria-hidden />
-          <span className="text-[11px] font-semibold">Library</span>
-        </Link>
-        <Link
-          to="/friends"
-          activeProps={{ className: "text-accent" }}
-          className="flex flex-col items-center gap-0.5 rounded-lg py-1 text-secondary transition-colors duration-150 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-        >
-          <UsersThree size={20} aria-hidden />
-          <span className="text-[11px] font-semibold">Friends</span>
-        </Link>
+        {mobileTabs.map(({ to, label, icon: Icon, active }) => (
+          <Link
+            key={to}
+            to={to}
+            aria-label={label}
+            aria-current={active ? "page" : undefined}
+            className={`grid h-11 place-items-center rounded-lg transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              active ? "text-primary" : "text-muted hover:text-primary"
+            }`}
+          >
+            <Icon size={22} weight={active ? "fill" : "regular"} aria-hidden />
+          </Link>
+        ))}
       </nav>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
