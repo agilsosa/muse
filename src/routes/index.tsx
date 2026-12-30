@@ -5,10 +5,17 @@ import {
 } from "@phosphor-icons/react";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { HomeHero } from "../components/home-hero";
-import { Badge, Button, Skeleton } from "../components/ui";
-import { VideoCard } from "../components/video-card";
+import { LoadMore } from "../components/load-more";
+import { Badge, Button } from "../components/ui";
+import {
+  VideoCard,
+  VideoCardSkeletonItems,
+  VideoCardSkeletonRow,
+  nextPageSkeletonCount,
+  skeletonCountByDensity,
+} from "../components/video-card";
 import { sendRoomRequest, useFriendsQuery } from "../lib/friends";
 import { historyToVideo, latestHistoryQuery } from "../lib/history";
 import { usePlayerSession } from "../lib/player-session";
@@ -66,30 +73,6 @@ function Home() {
 
   const videos = uniqueVideos(recs.data?.pages.flatMap((p) => p.videos) ?? []);
   const sourceLabel = recs.data?.pages[0]?.sourceLabel ?? null;
-  const sentinelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const el = sentinelRef.current;
-    if (!el || !recs.hasNextPage || recs.isFetchingNextPage || recs.isFetchNextPageError) return;
-
-    const scrollRoot = el.closest("main");
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          void recs.fetchNextPage();
-        }
-      },
-      { root: scrollRoot, rootMargin: "500px 0px" },
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [
-    videos.length,
-    recs.hasNextPage,
-    recs.isFetchingNextPage,
-    recs.isFetchNextPageError,
-    recs.fetchNextPage,
-  ]);
 
   const latestItem = latest.data?.items[0];
   const serverResumable =
@@ -337,15 +320,13 @@ function Home() {
             )}
 
             {recs.isPending && (
-              <ul aria-label="Loading recommendations" className={`grid ${gridClass}`}>
-                {Array.from({ length: 12 }).map((_, idx) => (
-                  <li key={idx}>
-                    <Skeleton className="aspect-video w-full rounded-xl" />
-                    <Skeleton className="mt-2.5 h-4 w-5/6" />
-                    <Skeleton className="mt-1.5 h-3 w-1/2" />
-                  </li>
-                ))}
-              </ul>
+              <div aria-label="Loading recommendations">
+                <VideoCardSkeletonRow
+                  gridClass={gridClass}
+                  count={skeletonCountByDensity[preferences.gridDensity] * 3}
+                  cardStyle={preferences.cardStyle}
+                />
+              </div>
             )}
 
             {recs.isError && (
@@ -388,49 +369,20 @@ function Home() {
                       cardStyle={preferences.cardStyle}
                     />
                   ))}
+                  {recs.isFetchingNextPage && (
+                    <VideoCardSkeletonItems
+                      count={nextPageSkeletonCount(videos.length, preferences.gridDensity)}
+                      cardStyle={preferences.cardStyle}
+                    />
+                  )}
                 </ul>
 
-                <div ref={sentinelRef} className="mt-6 flex flex-col items-center gap-3 py-4">
-                  {recs.isFetchingNextPage && (
-                    <ul
-                      aria-label="Loading more recommendations"
-                      className={`grid w-full ${gridClass}`}
-                    >
-                      {Array.from({ length: 4 }).map((_, idx) => (
-                        <li key={idx}>
-                          <Skeleton className="aspect-video w-full rounded-xl" />
-                          <Skeleton className="mt-2.5 h-4 w-5/6" />
-                          <Skeleton className="mt-1.5 h-3 w-1/2" />
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-
-                  {recs.isFetchNextPageError && (
-                    <div role="alert" className="flex flex-col items-center gap-2 text-sm">
-                      <p className="text-danger">Could not load more recommendations.</p>
-                      <Button size="sm" variant="secondary" onClick={() => recs.fetchNextPage()}>
-                        Try again
-                      </Button>
-                    </div>
-                  )}
-
-                  {recs.hasNextPage && !recs.isFetchingNextPage && !recs.isFetchNextPageError && (
-                    <button
-                      type="button"
-                      onClick={() => recs.fetchNextPage()}
-                      className="studio-roll-btn inline-flex h-10 items-center border border-strong bg-surface px-6 text-[13px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-                      style={{ borderRadius: "var(--radius-control)" }}
-                    >
-                      <span className="studio-roll-label">
-                        <span className="studio-roll-primary">Load more</span>
-                        <span aria-hidden className="studio-roll-clone">
-                          Load more
-                        </span>
-                      </span>
-                    </button>
-                  )}
-                </div>
+                <LoadMore
+                  hasMore={Boolean(recs.hasNextPage)}
+                  loading={recs.isFetchingNextPage}
+                  error={recs.isFetchNextPageError ? "Could not load more recommendations." : null}
+                  onLoad={() => void recs.fetchNextPage()}
+                />
               </>
             )}
           </section>

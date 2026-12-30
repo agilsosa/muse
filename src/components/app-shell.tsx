@@ -307,7 +307,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex h-dvh w-full flex-col overflow-hidden bg-canvas font-sans text-primary">
+    <div className="fixed inset-0 flex flex-col overflow-hidden bg-canvas font-sans text-primary">
       {/* Persistent Top Bar */}
       <header className="relative z-[45] flex h-[56px] shrink-0 items-center gap-2 border-b border-subtle bg-canvas px-3 wide:gap-3 wide:px-4">
         {mobileSearchOpen ? (
@@ -722,7 +722,9 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Scrollable Route Content */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <RoomRequestAlerts />
-          <main className="min-h-0 flex-1 overflow-y-auto bg-canvas">{children}</main>
+          <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-canvas">
+            {children}
+          </main>
         </div>
       </div>
 

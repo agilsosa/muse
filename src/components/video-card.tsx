@@ -2,11 +2,98 @@ import { Check, Plus } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { usePlayerSession } from "../lib/player-session";
-import type { CardStyle } from "../lib/preferences";
+import type { CardStyle, GridDensity } from "../lib/preferences";
 import { useRoomSession } from "../lib/room-session";
 import type { Video } from "../lib/search";
 import { ChannelAvatar } from "./channel-avatar";
+import { Skeleton } from "./ui";
 import { VideoActionMenu } from "./video-action-menu";
+
+export const skeletonCountByDensity: Record<GridDensity, number> = {
+  spacious: 3,
+  balanced: 4,
+  dense: 5,
+};
+
+export function nextPageSkeletonCount(existingCount: number, density: GridDensity): number {
+  const cols = skeletonCountByDensity[density];
+  const remainder = existingCount % cols;
+  const fillRow = remainder === 0 ? 0 : cols - remainder;
+  return fillRow + cols;
+}
+
+export function VideoCardSkeletonItems({
+  count,
+  cardStyle = "borderless",
+  showChannel = true,
+  showAvatar = false,
+}: {
+  count: number;
+  cardStyle?: CardStyle;
+  showChannel?: boolean;
+  showAvatar?: boolean;
+}) {
+  const wrapperClass =
+    cardStyle === "framed"
+      ? "flex flex-col border border-subtle bg-surface/75 p-3 [overflow-anchor:none]"
+      : cardStyle === "elevated"
+        ? "flex flex-col border border-subtle bg-surface/90 p-2.5 ring-4 ring-black/10 [overflow-anchor:none]"
+        : "flex flex-col [overflow-anchor:none]";
+
+  return (
+    <>
+      {Array.from({ length: count }).map((_, idx) => (
+        <li
+          key={`skeleton-${idx}`}
+          aria-hidden="true"
+          className={wrapperClass}
+          style={cardStyle !== "borderless" ? { borderRadius: "var(--radius-card)" } : undefined}
+        >
+          <Skeleton
+            className="aspect-video w-full bg-active"
+            style={{ borderRadius: "var(--radius-thumb)" }}
+          />
+          <div className="mt-3 flex items-start gap-2.5 px-0.5">
+            {showChannel && showAvatar && (
+              <Skeleton className="mt-0.5 size-7 shrink-0 rounded-full bg-active" />
+            )}
+            <div className="flex flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-11/12 bg-active" />
+              <Skeleton className="h-4 w-2/3 bg-active" />
+              {showChannel && <Skeleton className="mt-0.5 h-3 w-1/2 bg-active" />}
+              <Skeleton className="h-3 w-1/3 bg-active" />
+            </div>
+          </div>
+        </li>
+      ))}
+    </>
+  );
+}
+
+export function VideoCardSkeletonRow({
+  gridClass,
+  count,
+  cardStyle = "borderless",
+  showChannel = true,
+  showAvatar = false,
+}: {
+  gridClass: string;
+  count: number;
+  cardStyle?: CardStyle;
+  showChannel?: boolean;
+  showAvatar?: boolean;
+}) {
+  return (
+    <ul aria-hidden className={`grid ${gridClass}`}>
+      <VideoCardSkeletonItems
+        count={count}
+        cardStyle={cardStyle}
+        showChannel={showChannel}
+        showAvatar={showAvatar}
+      />
+    </ul>
+  );
+}
 
 export function VideoCard({
   video,

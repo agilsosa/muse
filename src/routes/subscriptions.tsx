@@ -12,7 +12,11 @@ import { LoadMore } from "../components/load-more";
 import { PageHeader } from "../components/page-header";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
-import { VideoCard } from "../components/video-card";
+import {
+  VideoCard,
+  VideoCardSkeletonItems,
+  nextPageSkeletonCount,
+} from "../components/video-card";
 import { gridColumnsByDensity, usePreferences } from "../lib/preferences";
 import { useSession } from "../lib/session";
 import {
@@ -293,6 +297,13 @@ function SubscriptionsPage() {
                       channelThumbnail={video.channelThumbnail}
                     />
                   ))}
+                  {feed.isFetchingNextPage && (
+                    <VideoCardSkeletonItems
+                      count={nextPageSkeletonCount(videos.length, preferences.gridDensity)}
+                      cardStyle={preferences.cardStyle}
+                      showAvatar
+                    />
+                  )}
                 </ul>
 
                 <LoadMore

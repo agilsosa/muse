@@ -4,7 +4,30 @@ import { useState } from "react";
 import { usePlayerSession } from "../lib/player-session";
 import { useRoomSession } from "../lib/room-session";
 import type { Video } from "../lib/search";
+import { Skeleton } from "./ui";
 import { VideoActionMenu } from "./video-action-menu";
+
+export function VideoRowSkeletonList({ count = 3 }: { count?: number }) {
+  return (
+    <ul aria-hidden className="flex flex-col gap-3 sm:gap-2">
+      {Array.from({ length: count }).map((_, idx) => (
+        <li key={idx}>
+          <div className="-mx-2.5 flex flex-col gap-3 p-2.5 sm:flex-row sm:items-start sm:gap-5">
+            <Skeleton
+              className="aspect-video w-full shrink-0 bg-active sm:w-72 md:w-80 lg:w-[340px]"
+              style={{ borderRadius: "var(--radius-thumb)" }}
+            />
+            <div className="flex flex-1 flex-col gap-2.5 sm:py-1">
+              <Skeleton className="h-5 w-4/5 bg-active" />
+              <Skeleton className="h-4 w-2/5 bg-active" />
+              <Skeleton className="mt-1 h-3.5 w-1/4 bg-active" />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export function VideoRow({ video, showChannel = true }: { video: Video; showChannel?: boolean }) {
   const { play, inRoom } = usePlayerSession();

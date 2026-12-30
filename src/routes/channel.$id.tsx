@@ -13,7 +13,11 @@ import { ChannelAvatar } from "../components/channel-avatar";
 import { LoadMore } from "../components/load-more";
 import { SubscribeButton } from "../components/subscribe-button";
 import { Button, Skeleton } from "../components/ui";
-import { VideoCard } from "../components/video-card";
+import {
+  VideoCard,
+  VideoCardSkeletonItems,
+  nextPageSkeletonCount,
+} from "../components/video-card";
 import {
   channelQuery,
   type ChannelHeader,
@@ -414,6 +418,13 @@ function ChannelPage() {
                         hideChannelLink
                       />
                     ))}
+                    {query.isFetchingNextPage && (
+                      <VideoCardSkeletonItems
+                        count={nextPageSkeletonCount(videos.length, preferences.gridDensity)}
+                        cardStyle={preferences.cardStyle}
+                        showChannel={false}
+                      />
+                    )}
                   </ul>
                 ) : (
                   <p className="text-sm text-secondary">
