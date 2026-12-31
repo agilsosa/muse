@@ -119,9 +119,9 @@ function SubscriptionsPage() {
 
       {session && subs.isPending && (
         <div className="mt-6" aria-label="Loading subscriptions">
-          <div className="flex gap-2">
+          <div className="no-scrollbar flex min-w-0 gap-2 overflow-x-auto">
             {[0, 1, 2, 3].map((idx) => (
-              <Skeleton key={idx} className="h-8 w-28 rounded-lg" />
+              <Skeleton key={idx} className="h-8 w-28 shrink-0 rounded-lg" />
             ))}
           </div>
           <ul className={`mt-6 grid ${gridClass}`}>
@@ -178,7 +178,7 @@ function SubscriptionsPage() {
           <div
             role="tablist"
             aria-label="Filter by subscribed channel"
-            className="mt-5 flex items-center gap-1.5 overflow-x-auto pb-1"
+            className="no-scrollbar mt-5 flex min-w-0 items-center gap-1.5 overflow-x-auto"
           >
             <button
               type="button"
