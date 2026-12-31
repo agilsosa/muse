@@ -247,12 +247,12 @@ function RoomPage() {
 
       {/* Stage + Room Panel */}
       <div className="flex min-h-0 flex-1 flex-col gap-4 wide:grid wide:grid-cols-[minmax(0,1fr)_360px] wide:gap-5 wide:overflow-hidden wide:p-5">
-        <div className="flex min-w-0 flex-col wide:min-h-0 wide:overflow-hidden">
-          {/* Sticky video stage on mobile; exact 16:9 fit flush-aligned with metadata on desktop */}
-          <div className="sticky top-0 z-10 shrink-0 bg-canvas wide:static wide:flex wide:min-h-0 wide:flex-1 wide:shrink wide:items-start wide:justify-start wide:[container-type:size]">
+        <div className="flex min-w-0 flex-col wide:min-h-0 wide:overflow-y-auto">
+          {/* Sticky video stage on mobile; responsive 16:9 stage on desktop so metadata always hugs below the video */}
+          <div className="sticky top-0 z-10 shrink-0 bg-canvas wide:static">
             <PlayerSlot
               kind="stage"
-              className="aspect-video w-full wide:w-[min(100cqw,calc(100cqh*16/9))] wide:rounded-[var(--radius-card)]"
+              className="aspect-video w-full wide:max-h-[max(220px,calc(100dvh-250px))] wide:w-[min(100%,calc(max(220px,100dvh-250px)*16/9))] wide:rounded-[var(--radius-card)]"
               emptyLabel={
                 room.you.canControl
                   ? "No video playing. Add a video from the Queue tab to start watching together."
