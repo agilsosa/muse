@@ -1,5 +1,6 @@
 import { Dialog } from "@base-ui/react/dialog";
-import { Check, GitMerge, X } from "@phosphor-icons/react";
+import { Select } from "@base-ui/react/select";
+import { CaretDown, Check, GitMerge, X } from "@phosphor-icons/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
@@ -215,18 +216,49 @@ export function MergePlaylistsDialog({
                     </div>
                   </div>
                 ) : (
-                  <select
-                    aria-label="Destination playlist"
-                    value={targetPlaylistId}
-                    onChange={(event) => setTargetPlaylistId(event.target.value)}
-                    className="h-9 w-full rounded-lg border border-strong bg-surface px-3 text-sm text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  <Select.Root
+                    items={playlists.map((pl) => ({
+                      value: pl.id,
+                      label: `${pl.name} (${pl.itemCount} ${pl.itemCount === 1 ? "video" : "videos"})`,
+                    }))}
+                    value={targetPlaylistId || null}
+                    onValueChange={(next) => {
+                      if (next !== null) setTargetPlaylistId(next);
+                    }}
                   >
-                    {playlists.map((pl) => (
-                      <option key={pl.id} value={pl.id}>
-                        {pl.name} ({pl.itemCount} {pl.itemCount === 1 ? "video" : "videos"})
-                      </option>
-                    ))}
-                  </select>
+                    <Select.Trigger
+                      aria-label="Destination playlist"
+                      className="flex h-[var(--control-h-md)] w-full items-center justify-between gap-2 rounded-[var(--radius-control)] border border-strong bg-surface px-3.5 text-left text-sm text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover"
+                    >
+                      <Select.Value className="truncate" />
+                      <Select.Icon className="flex shrink-0 text-secondary">
+                        <CaretDown size={14} aria-hidden />
+                      </Select.Icon>
+                    </Select.Trigger>
+                    <Select.Portal>
+                      <Select.Positioner sideOffset={6} align="start" className="z-[60]">
+                        <Select.Popup className="max-h-60 min-w-[var(--anchor-width)] overflow-y-auto rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
+                          <Select.List>
+                            {playlists.map((pl) => (
+                              <Select.Item
+                                key={pl.id}
+                                value={pl.id}
+                                className="flex cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-2 text-[13px] outline-none transition-colors duration-100 data-highlighted:bg-hover data-selected:font-semibold"
+                              >
+                                <Select.ItemText className="truncate">
+                                  {pl.name} ({pl.itemCount}{" "}
+                                  {pl.itemCount === 1 ? "video" : "videos"})
+                                </Select.ItemText>
+                                <Select.ItemIndicator className="flex shrink-0 text-accent">
+                                  <Check size={12} weight="bold" aria-hidden />
+                                </Select.ItemIndicator>
+                              </Select.Item>
+                            ))}
+                          </Select.List>
+                        </Select.Popup>
+                      </Select.Positioner>
+                    </Select.Portal>
+                  </Select.Root>
                 )}
 
                 <label className="mt-1 flex cursor-pointer items-center gap-2.5 text-[13px] text-secondary">

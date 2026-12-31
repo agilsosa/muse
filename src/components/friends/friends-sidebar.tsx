@@ -167,7 +167,7 @@ export function FriendsSidebarSection() {
               {online.slice(0, 6).map((friend) => (
                 <li key={friend.id}>
                   <Popover.Root>
-                    <Popover.Trigger className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+                    <Popover.Trigger className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2 py-1.5 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover">
                       <span className="relative shrink-0">
                         <UserAvatar
                           userId={friend.id}
@@ -191,7 +191,7 @@ export function FriendsSidebarSection() {
                     </Popover.Trigger>
                     <Popover.Portal>
                       <Popover.Positioner side="right" align="start" sideOffset={8} className="z-50">
-                        <Popover.Popup className="w-64 rounded-xl border border-subtle bg-elevated shadow-[var(--shadow-float)]">
+                        <Popover.Popup className="w-64 rounded-[var(--radius-card)] border border-subtle bg-elevated text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
                           <FriendQuickPopover friend={friend} />
                         </Popover.Popup>
                       </Popover.Positioner>
@@ -221,7 +221,7 @@ export function FriendsMobileDrawerButton() {
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         aria-label={`Online friends (${online.length})`}
-        className="relative inline-flex h-8 items-center gap-1 rounded-lg px-2 text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent wide:hidden"
+        className="relative inline-flex h-8 items-center gap-1 rounded-[var(--radius-control)] px-2 text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent wide:hidden"
       >
         <UsersThree size={18} aria-hidden />
         {online.length > 0 && (

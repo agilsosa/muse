@@ -87,7 +87,7 @@ function SaveToPlaylistBody({ video, open }: { video: Video; open: boolean }) {
         {lists.isPending && (
           <div aria-label="Loading playlists" className="flex flex-col gap-1.5 p-1">
             {[0, 1, 2].map((idx) => (
-              <Skeleton key={idx} className="h-8 w-full rounded-lg" />
+              <Skeleton key={idx} className="h-8 w-full rounded-[var(--radius-control)]" />
             ))}
           </div>
         )}
@@ -125,7 +125,7 @@ function SaveToPlaylistBody({ video, open }: { video: Video; open: boolean }) {
                     aria-checked={isSaved}
                     disabled={isBusy || creatingSubmit}
                     onClick={() => toggle(item)}
-                    className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-[13px] transition-colors duration-100 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <span
                       aria-hidden
@@ -169,7 +169,7 @@ function SaveToPlaylistBody({ video, open }: { video: Video; open: boolean }) {
               setCreating(true);
               setError(null);
             }}
-            className="flex h-8 w-full items-center gap-2 rounded-lg px-2 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            className="flex h-[var(--control-h-sm)] w-full items-center gap-2 rounded-[var(--radius-control)] px-2.5 text-[13px] font-semibold text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Plus size={14} aria-hidden />
             New playlist
@@ -188,7 +188,7 @@ function SaveToPlaylistBody({ video, open }: { video: Video; open: boolean }) {
               maxLength={60}
               autoComplete="off"
               autoFocus
-              className="h-8 w-full rounded-lg border border-strong bg-surface px-2.5 text-[13px] text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="h-[var(--control-h-sm)] w-full rounded-[var(--radius-control)] border border-strong bg-surface px-3 text-[13px] text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             />
 
             <div className="flex items-center justify-between gap-2">
@@ -253,7 +253,7 @@ export function SaveToPlaylistDialog({
         <Dialog.Backdrop className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none" />
         <Dialog.Popup
           onClick={(event) => event.stopPropagation()}
-          className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,340px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl border border-subtle bg-elevated text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+          className="fixed left-1/2 top-1/2 z-50 w-[min(92vw,340px)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-[var(--radius-card)] border border-subtle bg-elevated text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
         >
           <div className="flex items-center justify-between gap-3 border-b border-subtle px-3.5 py-2.5">
             <div className="min-w-0">
@@ -313,7 +313,7 @@ export function SaveToPlaylist({ video }: { video: Video }) {
 
       <Popover.Portal>
         <Popover.Positioner side="bottom" align="start" sideOffset={6} className="z-50">
-          <Popover.Popup className="w-72 rounded-xl border border-subtle bg-elevated text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+          <Popover.Popup className="w-72 rounded-[var(--radius-card)] border border-subtle bg-elevated text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
             <div className="flex items-center justify-between border-b border-subtle px-3 py-2.5">
               <Popover.Title className="text-[13px] font-semibold text-primary">
                 Save to playlist

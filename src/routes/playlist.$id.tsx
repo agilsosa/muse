@@ -556,7 +556,7 @@ function PlaylistPage() {
                   <Menu.Root>
                     <Menu.Trigger
                       disabled={busy === "visibility"}
-                      className="inline-flex h-[var(--control-h-sm)] items-center gap-1.5 rounded-lg border border-strong bg-surface px-2.5 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                      className="inline-flex h-[var(--control-h-sm)] items-center gap-1.5 rounded-[var(--radius-control)] border border-strong bg-surface px-2.5 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover"
                     >
                       <VisibilityIcon visibility={currentVisibility} size={14} />
                       <span>{currentVisibilityLabel}</span>
@@ -565,14 +565,14 @@ function PlaylistPage() {
 
                     <Menu.Portal>
                       <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
-                        <Menu.Popup className="w-60 rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+                        <Menu.Popup className="w-60 rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
                           {visibilityOptions.map((opt) => {
                             const selected = opt.id === currentVisibility;
                             return (
                               <Menu.Item
                                 key={opt.id}
                                 onClick={() => changeVisibility(opt.id)}
-                                className="flex cursor-pointer items-start gap-2.5 rounded-lg px-2.5 py-2 text-left outline-none data-highlighted:bg-hover"
+                                className="flex cursor-pointer items-start gap-2.5 rounded-[var(--radius-thumb)] px-2.5 py-2 text-left outline-none transition-colors duration-100 data-highlighted:bg-hover"
                               >
                                 <span className="mt-0.5 text-secondary">
                                   <VisibilityIcon visibility={opt.id} size={15} />

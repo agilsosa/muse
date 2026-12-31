@@ -78,7 +78,7 @@ function FilterSelect<T extends string>({
     >
       <div className="flex items-center gap-1.5 text-[12px] text-secondary">
         <Select.Label>{label}</Select.Label>
-        <Select.Trigger className="flex h-8 min-w-24 items-center justify-between gap-2 rounded-lg border border-strong bg-surface pl-2.5 pr-2 text-left text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover">
+        <Select.Trigger className="flex h-[var(--control-h-sm)] min-w-24 items-center justify-between gap-2 rounded-[var(--radius-control)] border border-strong bg-surface pl-2.5 pr-2 text-left text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover">
           <Select.Value />
           <Select.Icon className="flex text-secondary">
             <CaretDown size={12} aria-hidden />
@@ -87,13 +87,13 @@ function FilterSelect<T extends string>({
       </div>
       <Select.Portal>
         <Select.Positioner sideOffset={6} align="start" className="z-50">
-          <Select.Popup className="min-w-[var(--anchor-width)] rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+          <Select.Popup className="min-w-[var(--anchor-width)] rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
             <Select.List>
               {options.map((option) => (
                 <Select.Item
                   key={option.value}
                   value={option.value}
-                  className="flex cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-[13px] outline-none data-highlighted:bg-hover data-selected:font-semibold"
+                  className="flex cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-control)] px-2.5 py-1.5 text-[13px] outline-none transition-colors duration-100 data-highlighted:bg-hover data-selected:font-semibold"
                 >
                   <Select.ItemText>{option.label}</Select.ItemText>
                   <Select.ItemIndicator className="flex text-accent">
@@ -132,7 +132,7 @@ function MobileOptionGroup<T extends string>({
               type="button"
               aria-pressed={selected}
               onClick={() => onChange(option.value)}
-              className={`h-8 rounded-lg border px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+              className={`h-[var(--control-h-sm)] rounded-[var(--radius-control)] border px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                 selected
                   ? "border-accent bg-accent-subtle text-primary"
                   : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
@@ -252,7 +252,7 @@ export function SearchFiltersBar({
                           type="button"
                           aria-pressed={checked}
                           onClick={() => toggleFeature(feature, !checked)}
-                          className={`h-8 rounded-lg border px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                          className={`h-[var(--control-h-sm)] rounded-[var(--radius-control)] border px-3 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                             checked
                               ? "border-accent bg-accent-subtle text-primary"
                               : "border-strong bg-surface text-secondary hover:bg-hover hover:text-primary"
@@ -320,20 +320,20 @@ export function SearchFiltersBar({
         />
 
         <Popover.Root>
-          <Popover.Trigger className="h-8 rounded-lg border border-strong bg-surface px-3 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <Popover.Trigger className="h-[var(--control-h-sm)] rounded-[var(--radius-control)] border border-strong bg-surface px-3 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover">
             Features
             {value.features.length > 0 && ` (${value.features.length})`}
           </Popover.Trigger>
           <Popover.Portal>
             <Popover.Positioner sideOffset={6} align="start" className="z-50">
-              <Popover.Popup className="w-56 rounded-xl border border-subtle bg-elevated p-2 shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0">
+              <Popover.Popup className="w-56 rounded-[var(--radius-card)] border border-subtle bg-elevated p-2 text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
                 <div className="flex items-center justify-between px-2 pb-1">
                   <Popover.Title className="text-[12px] font-semibold text-secondary">
                     Features
                   </Popover.Title>
                   <Popover.Close
                     aria-label="Close features"
-                    className="grid size-6 place-items-center rounded-lg text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                    className="grid size-6 place-items-center rounded-[var(--radius-control)] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                   >
                     <X size={14} aria-hidden />
                   </Popover.Close>
@@ -342,7 +342,7 @@ export function SearchFiltersBar({
                 <ul className="flex flex-col">
                   {searchFeatureKeys.map((feature) => (
                     <li key={feature}>
-                      <label className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-primary transition-colors duration-150 hover:bg-hover">
+                      <label className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-control)] px-2 py-1.5 text-[13px] text-primary transition-colors duration-150 hover:bg-hover">
                         <input
                           type="checkbox"
                           checked={value.features.includes(feature)}

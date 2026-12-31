@@ -115,8 +115,8 @@ export function SearchField({
           placeholder="Songs, talks, live sets"
           autoComplete="off"
           className={`${
-            large ? "h-12 px-4 text-base" : "h-10 px-3 text-sm"
-          } w-full rounded-lg border border-line bg-transparent transition-[height,padding,font-size,color,border-color] duration-200 placeholder:text-ink-soft/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
+            large ? "h-12 px-4 text-base" : "h-10 px-3.5 text-sm"
+          } w-full rounded-[var(--radius-control)] border border-strong bg-surface text-primary transition-[height,padding,font-size,color,border-color] duration-200 placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
         />
 
         {listOpen && (
@@ -124,7 +124,7 @@ export function SearchField({
             role="listbox"
             id="search-suggestions"
             aria-label={typed.length > 0 ? "Search suggestions" : "Recent search options"}
-            className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-lg border border-line bg-panel py-1 shadow-lg"
+            className="absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)]"
           >
             {items.map((item, index) => (
               <li key={`${index}-${item}`}>
@@ -136,8 +136,8 @@ export function SearchField({
                   tabIndex={-1}
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => pick(item)}
-                  className={`block w-full truncate px-3 py-2 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
-                    index === active ? "bg-ink/5" : "hover:bg-ink/5"
+                  className={`block w-full truncate rounded-[var(--radius-control)] px-3 py-2 text-left text-sm text-primary transition-colors duration-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                    index === active ? "bg-hover" : "hover:bg-hover"
                   }`}
                 >
                   {item}
@@ -152,7 +152,7 @@ export function SearchField({
         type="submit"
         className={`${
           large ? "h-12 px-5 text-base" : "h-10 px-4 text-sm"
-        } flex shrink-0 items-center gap-2 rounded-lg bg-frame font-semibold transition-[filter,height,padding,font-size] duration-200 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink`}
+        } flex shrink-0 items-center gap-2 rounded-[var(--radius-control)] bg-accent font-semibold text-accent-fg transition-[background-color,height,padding,font-size] duration-200 hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent`}
       >
         <MagnifyingGlass size={16} aria-hidden />
         Search

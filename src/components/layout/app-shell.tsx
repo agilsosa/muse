@@ -381,12 +381,12 @@ export function AppShell({ children }: { children: ReactNode }) {
                 placeholder="Search YouTube…"
                 aria-label="Search YouTube"
                 enterKeyHint="search"
-                className="h-9 w-full rounded-lg border border-strong bg-surface pl-3 pr-9 text-sm text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="h-9 w-full rounded-[var(--radius-control)] border border-strong bg-surface pl-3.5 pr-9 text-sm text-primary placeholder:text-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               />
               <button
                 type="submit"
                 aria-label="Submit search"
-                className="absolute right-1 grid size-7 place-items-center rounded-md text-secondary hover:bg-hover hover:text-primary"
+                className="absolute right-1 grid size-7 place-items-center rounded-[var(--radius-control)] text-secondary transition-colors duration-150 hover:bg-hover hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 <MagnifyingGlass size={16} aria-hidden />
               </button>
@@ -396,7 +396,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <ul
                 role="listbox"
                 aria-label="Search suggestions"
-                className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-xl border border-subtle bg-elevated p-1 shadow-[var(--shadow-float)]"
+                className="absolute inset-x-0 top-full z-50 mt-1.5 max-h-72 overflow-y-auto rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)]"
               >
                 {dropdownItems.slice(0, 8).map((item) => (
                   <li key={item}>
@@ -404,7 +404,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       type="button"
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => runSearch(item)}
-                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-primary hover:bg-hover"
+                      className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-left text-sm text-primary transition-colors duration-100 hover:bg-hover"
                     >
                       <MagnifyingGlass size={14} className="shrink-0 text-muted" aria-hidden />
                       <span className="truncate">{item}</span>
@@ -467,8 +467,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <ul
                   role="listbox"
                   aria-label="Search suggestions"
-                  className="absolute inset-x-0 top-full z-50 mt-2 max-h-72 overflow-y-auto border border-subtle bg-elevated p-1.5 shadow-[var(--shadow-float)]"
-                  style={{ borderRadius: "var(--radius-card)" }}
+                  className="absolute inset-x-0 top-full z-50 mt-2 max-h-72 overflow-y-auto rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)]"
                 >
                   {dropdownItems.slice(0, 8).map((item) => (
                     <li key={item}>
@@ -476,7 +475,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                         type="button"
                         onMouseDown={(event) => event.preventDefault()}
                         onClick={() => runSearch(item)}
-                        className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-left text-[13px] text-primary hover:bg-hover"
+                        className="flex w-full items-center gap-2.5 rounded-[var(--radius-control)] px-3 py-2 text-left text-[13px] text-primary transition-colors duration-100 hover:bg-hover"
                       >
                         <MagnifyingGlass size={14} className="shrink-0 text-muted" aria-hidden />
                         <span className="truncate">{item}</span>
@@ -516,7 +515,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <Menu.Root>
               <Menu.Trigger
                 aria-label="Account menu"
-                className="flex items-center gap-2 rounded-lg p-1 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="flex items-center gap-2 rounded-[var(--radius-control)] p-1 text-left transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent data-popup-open:bg-hover"
               >
                 <UserAvatar
                   userId={session.user.id}
@@ -528,9 +527,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
               <Menu.Portal>
                 <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
-                  <Menu.Popup className="min-w-52 rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none">
+                  <Menu.Popup className="min-w-52 rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none">
                     <div className="px-2.5 py-2">
-                      <p className="truncate text-[13px] font-semibold">{session.user.name}</p>
+                      <p className="truncate text-[13px] font-semibold text-primary">
+                        {session.user.name}
+                      </p>
                       {(session.user.displayUsername ?? session.user.username) && (
                         <p className="truncate text-[12px] text-secondary">
                           @{session.user.displayUsername ?? session.user.username}
@@ -540,16 +541,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                     <div role="separator" className="my-1 h-px bg-subtle" />
                     <Menu.Item
                       onClick={() => setSettingsOpen(true)}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-[13px] font-semibold text-primary outline-none transition-colors duration-100 data-highlighted:bg-hover"
                     >
-                      <Gear size={16} aria-hidden />
+                      <Gear size={16} className="shrink-0 text-secondary" aria-hidden />
                       Settings
                     </Menu.Item>
                     <Menu.Item
                       onClick={signOut}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-[13px] font-semibold text-primary outline-none data-highlighted:bg-hover"
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-[13px] font-semibold text-primary outline-none transition-colors duration-100 data-highlighted:bg-hover"
                     >
-                      <SignOut size={16} aria-hidden />
+                      <SignOut size={16} className="shrink-0 text-secondary" aria-hidden />
                       Sign out
                     </Menu.Item>
                   </Menu.Popup>

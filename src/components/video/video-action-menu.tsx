@@ -20,7 +20,7 @@ import { useSession } from "../../lib/auth/session";
 import { SaveToPlaylistDialog } from "../playlists/save-to-playlist";
 
 const itemClass =
-  "flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] font-semibold text-primary outline-none transition-colors duration-100 data-highlighted:bg-hover data-disabled:pointer-events-none data-disabled:opacity-50";
+  "flex w-full cursor-pointer items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 py-2 text-left text-[13px] font-semibold text-primary outline-none transition-colors duration-100 data-highlighted:bg-hover data-disabled:pointer-events-none data-disabled:opacity-50";
 
 export function VideoActionMenu({
   video,
@@ -127,7 +127,7 @@ export function VideoActionMenu({
           <span
             role="status"
             aria-live="polite"
-            className="pointer-events-none absolute right-full top-1/2 z-10 mr-1 inline-flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-[var(--radius-sm)] border border-subtle bg-elevated px-2 py-0.5 text-[11px] font-semibold text-primary shadow-sm"
+            className="pointer-events-none absolute right-full top-1/2 z-10 mr-1 inline-flex -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-[var(--radius-control)] border border-subtle bg-elevated px-2 py-0.5 text-[11px] font-semibold text-primary shadow-sm"
           >
             {(feedback === "Copied" || feedback === "Queued") && (
               <Check size={11} weight="bold" className="text-accent" aria-hidden />
@@ -149,7 +149,7 @@ export function VideoActionMenu({
             <Menu.Positioner side="bottom" align="end" sideOffset={6} className="z-50">
               <Menu.Popup
                 onClick={(event) => event.stopPropagation()}
-                className="min-w-52 rounded-xl border border-subtle bg-elevated p-1 text-primary shadow-[var(--shadow-float)] transition-[opacity,transform] duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none"
+                className="min-w-52 rounded-[var(--radius-card)] border border-subtle bg-elevated p-1.5 text-primary shadow-[var(--shadow-float)] outline-none transition-[opacity,transform] duration-150 data-ending-style:scale-[0.98] data-ending-style:opacity-0 data-starting-style:scale-[0.98] data-starting-style:opacity-0 motion-reduce:transition-none"
               >
                 {session && (
                   <Menu.Item onClick={() => setPlaylistOpen(true)} className={itemClass}>
