@@ -14,7 +14,7 @@ import { home } from "./recommendations";
 import { rooms } from "./rooms";
 import { subscriptions } from "./subscriptions";
 import { searchPage, suggestQueries } from "./youtube/search";
-import { getVideoDetail } from "./youtube/video";
+import { getRelatedVideosPage, getVideoDetail } from "./youtube/video";
 
 export { Room } from "./room";
 
@@ -50,6 +50,9 @@ const searchSchema = z.object({
 
 const suggestQuerySchema = z.object({ q: z.string().trim().min(1).max(100) });
 const videoIdSchema = z.string().regex(/^[A-Za-z0-9_-]{6,20}$/);
+const relatedQuerySchema = z.object({
+  page: z.coerce.number().int().min(0).max(10).default(0),
+});
 
 const app = new Hono<{ Bindings: Env }>().basePath("/api");
 
@@ -90,6 +93,8 @@ app.get("/videos/:id", async (c) => {
     return c.json(
       await getVideoDetail(parsed.data, {
         db: c.env.DB,
+        apiKey: getYouTubeApiKey(c.env),
+        colo: getColo(c.req.raw),
         waitUntil: (p) => c.executionCtx.waitUntil(p),
       }),
     );
@@ -100,6 +105,37 @@ app.get("/videos/:id", async (c) => {
       error: error instanceof Error ? error.message : String(error),
     });
     return c.json({ error: "Could not load video details right now." }, 502);
+  }
+});
+
+app.get("/videos/:id/related", async (c) => {
+  const parsedId = videoIdSchema.safeParse(c.req.param("id"));
+  if (!parsedId.success) {
+    return c.json({ error: "Invalid video id." }, 400);
+  }
+
+  const parsedQuery = relatedQuerySchema.safeParse({ page: c.req.query("page") });
+  if (!parsedQuery.success) {
+    return c.json({ error: "Invalid page parameter." }, 400);
+  }
+
+  try {
+    return c.json(
+      await getRelatedVideosPage(parsedId.data, parsedQuery.data.page, {
+        db: c.env.DB,
+        apiKey: getYouTubeApiKey(c.env),
+        colo: getColo(c.req.raw),
+        waitUntil: (p) => c.executionCtx.waitUntil(p),
+      }),
+    );
+  } catch (error) {
+    console.error("related videos failed", {
+      colo: getColo(c.req.raw),
+      videoId: parsedId.data,
+      page: parsedQuery.data.page,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return c.json({ error: "Could not load more related videos right now." }, 502);
   }
 });
 

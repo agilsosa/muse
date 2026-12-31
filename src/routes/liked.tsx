@@ -4,6 +4,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../components/layout/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
+import { DurationBadge } from "../components/video/duration-badge";
 import { likedVideosQuery, toVideo, unlikeVideo } from "../lib/library/likes";
 import { usePlayerSession } from "../lib/player/player-session";
 import { useSession } from "../lib/auth/session";
@@ -118,11 +119,7 @@ function LikedPage() {
                         className="size-full object-cover"
                       />
                     )}
-                    {item.duration && (
-                      <span className="absolute bottom-1 right-1 rounded bg-player/85 px-1 py-0.5 text-[10px] font-semibold tabular-nums text-player-fg">
-                        {item.duration}
-                      </span>
-                    )}
+                    <DurationBadge duration={item.duration} size="sm" />
                   </button>
 
                   <div className="min-w-0 flex-1">

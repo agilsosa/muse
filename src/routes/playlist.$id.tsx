@@ -21,6 +21,7 @@ import { useEffect, useRef, useState } from "react";
 import { ROOM_MAX_QUEUE } from "../../worker/room-types";
 import { PlaylistCover } from "../components/playlists/playlist-cover";
 import { Badge, Button } from "../components/ui";
+import { DurationBadge } from "../components/video/duration-badge";
 import {
   copyPlaylist,
   deletePlaylist,
@@ -777,25 +778,23 @@ function PlaylistPage() {
                   onClick={() => handlePlayItem(item)}
                   className="flex min-w-0 flex-1 cursor-pointer gap-4 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
                 >
-                  {item.thumbnail ? (
-                    <img
-                      src={item.thumbnail}
-                      alt=""
-                      width={160}
-                      height={90}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="aspect-video w-28 shrink-0 rounded-lg bg-line object-cover sm:w-40"
-                    />
-                  ) : (
-                    <div className="aspect-video w-28 shrink-0 rounded-lg bg-line sm:w-40" />
-                  )}
+                  <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-line sm:w-40">
+                    {item.thumbnail && (
+                      <img
+                        src={item.thumbnail}
+                        alt=""
+                        width={160}
+                        height={90}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="size-full object-cover"
+                      />
+                    )}
+                    <DurationBadge duration={item.duration} size="sm" />
+                  </div>
                   <div className="min-w-0 self-center">
                     <p className="line-clamp-2 text-sm font-semibold">{item.title}</p>
-                    <p className="mt-1 truncate text-[13px] text-ink-soft">
-                      {item.channel}
-                      {item.duration && <span> · {item.duration}</span>}
-                    </p>
+                    <p className="mt-1 truncate text-[13px] text-ink-soft">{item.channel}</p>
                   </div>
                 </button>
 

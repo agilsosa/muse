@@ -105,7 +105,10 @@ subscriptions.get("/feed", async (c) => {
   }
 
   try {
-    const feed = await fetchSubscriptionsFeed(rows, { offset, limit });
+    const rawApiKey = (c.env as Env & { YOUTUBE_API_KEY?: string }).YOUTUBE_API_KEY;
+    const apiKey =
+      typeof rawApiKey === "string" && rawApiKey.trim().length > 0 ? rawApiKey.trim() : undefined;
+    const feed = await fetchSubscriptionsFeed(rows, { offset, limit, apiKey });
     return c.json({
       videos: feed.videos,
       nextOffset: feed.nextOffset,

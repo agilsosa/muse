@@ -51,6 +51,11 @@ export type VideoDetail = {
   related: Video[];
 };
 
+export type RelatedVideosPage = {
+  videos: Video[];
+  nextPage: number | null;
+};
+
 export type Channel = {
   id: string;
   name: string;

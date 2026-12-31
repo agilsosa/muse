@@ -5,6 +5,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { PageHeader } from "../components/layout/page-header";
 import { Button, IconButton, Skeleton, buttonClassName } from "../components/ui";
+import { DurationBadge } from "../components/video/duration-badge";
 import { clearHistory, deleteHistoryItem, historyQuery, historyToVideo } from "../lib/library/history";
 import { usePlayerSession } from "../lib/player/player-session";
 import { useSession } from "../lib/auth/session";
@@ -192,6 +193,13 @@ function HistoryPage() {
                           className="size-full object-cover"
                         />
                       )}
+                      <DurationBadge
+                        duration={
+                          item.duration ?? (item.durationSeconds > 0 ? clock(item.durationSeconds) : null)
+                        }
+                        size="sm"
+                        className={item.durationSeconds > 0 ? "bottom-2" : ""}
+                      />
                       {item.durationSeconds > 0 && (
                         <span className="absolute inset-x-0 bottom-0 h-1 bg-black/40">
                           <span

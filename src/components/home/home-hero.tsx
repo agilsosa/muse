@@ -2,6 +2,7 @@ import { Play } from "@phosphor-icons/react";
 import type { BackdropStyle, HeroStyle } from "../../lib/preferences";
 import type { Video } from "../../lib/search/search";
 import { Skeleton } from "../ui";
+import { DurationBadge } from "../video/duration-badge";
 
 export type ResumableVideo = {
   video: Video;
@@ -160,6 +161,7 @@ export function HomeHero({
                 >
                   <Play size={10} weight="fill" />
                 </span>
+                {!isResumable && <DurationBadge duration={spotlightVideo.duration} size="sm" />}
               </div>
 
               <div className="min-w-0 flex-1 pr-1">
@@ -331,10 +333,11 @@ export function HomeHero({
                   </span>
                 </div>
 
-                {spotlightVideo.duration && !isResumable && (
-                  <span className="absolute right-2.5 top-2.5 rounded-md bg-black/75 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">
-                    {spotlightVideo.duration}
-                  </span>
+                {!isResumable && (
+                  <DurationBadge
+                    duration={spotlightVideo.duration}
+                    className="bottom-auto right-2.5 top-2.5"
+                  />
                 )}
               </div>
             </button>

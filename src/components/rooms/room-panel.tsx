@@ -21,6 +21,7 @@ import type { RoomParticipant, RoomQueueItem, RoomSnapshot } from "../../lib/roo
 import { RoomChatMessageContent } from "./room-chat-message";
 import { RoomVideoPicker } from "./room-video-picker";
 import { Button, IconButton } from "../ui";
+import { DurationBadge } from "../video/duration-badge";
 import { UserAvatar } from "../settings/user-avatar";
 
 export type RoomTab = "chat" | "queue" | "people";
@@ -196,26 +197,24 @@ function QueueTab({ room }: { room: RoomSnapshot }) {
     return (
       <li className="flex flex-col gap-2 rounded-[var(--radius-thumb)] border border-subtle bg-canvas p-2">
         <div className="flex items-start gap-2.5">
-          {video.thumbnail ? (
-            <img
-              src={video.thumbnail}
-              alt=""
-              width={80}
-              height={45}
-              loading="lazy"
-              className="aspect-video w-20 shrink-0 rounded-[var(--radius-thumb)] bg-hover object-cover"
-            />
-          ) : (
-            <span className="aspect-video w-20 shrink-0 rounded-[var(--radius-thumb)] bg-hover" />
-          )}
+          <div className="relative aspect-video w-20 shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-hover">
+            {video.thumbnail && (
+              <img
+                src={video.thumbnail}
+                alt=""
+                width={80}
+                height={45}
+                loading="lazy"
+                className="size-full object-cover"
+              />
+            )}
+            <DurationBadge duration={video.duration} size="sm" />
+          </div>
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[13px] font-semibold leading-4 text-primary">
               {video.title}
             </p>
-            <p className="mt-1 truncate text-[11px] text-secondary">
-              {video.channel}
-              {video.duration ? ` · ${video.duration}` : ""}
-            </p>
+            <p className="mt-1 truncate text-[11px] text-secondary">{video.channel}</p>
             <p className="truncate text-[11px] text-muted">Added by {item.addedByName}</p>
           </div>
         </div>

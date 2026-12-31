@@ -1,4 +1,5 @@
 import { channelPage } from "./channel";
+import { fetchDataApiVideoDetails } from "./search";
 import type { Video } from "./types";
 import { httpsUrl, isPlayableTitle, isUsableThumbnail, isYouTubeVideoId } from "./url";
 
@@ -319,7 +320,7 @@ function collectMerged(
 
 export async function fetchSubscriptionsFeed(
   channels: SubscribedChannelInput[],
-  options: { offset: number; limit: number },
+  options: { offset: number; limit: number; apiKey?: string },
 ): Promise<SubscriptionsFeedPage> {
   if (channels.length === 0) {
     return { videos: [], nextOffset: null, partialFailureCount: 0 };
@@ -359,7 +360,57 @@ export async function fetchSubscriptionsFeed(
     sorted = collectMerged(channels, entries, Date.now());
   }
 
-  const page = sorted.slice(offset, offset + limit);
+  let page = sorted.slice(offset, offset + limit);
+
+  // Enrich RSS-sourced videos on the returned page with duration & view counts.
+  const missingDuration = page.filter((video) => !video.duration);
+  if (missingDuration.length > 0) {
+    if (options.apiKey) {
+      const details = await fetchDataApiVideoDetails(
+        missingDuration.map((video) => video.id),
+        options.apiKey,
+      );
+      if (details.size > 0) {
+        page = page.map((video) => {
+          const detail = details.get(video.id);
+          if (!detail) return video;
+          const nextDuration = video.duration ?? detail.duration;
+          const nextViewCount = video.viewCount ?? detail.viewCount;
+          if (video.channelId) {
+            const cached = entries.get(video.channelId)?.byId.get(video.id);
+            if (cached) {
+              if (!cached.duration && nextDuration) cached.duration = nextDuration;
+              if (!cached.viewCount && nextViewCount) cached.viewCount = nextViewCount;
+            }
+          }
+          return { ...video, duration: nextDuration, viewCount: nextViewCount };
+        });
+      }
+    } else {
+      const channelMap = new Map(channels.map((ch) => [ch.channelId, ch]));
+      const toEnrich: SubscribedChannelInput[] = [];
+      const seenChannels = new Set<string>();
+      for (const video of missingDuration) {
+        if (!video.channelId || seenChannels.has(video.channelId)) continue;
+        const entry = entries.get(video.channelId);
+        const channel = channelMap.get(video.channelId);
+        if (channel && entry && entry.nextInnerTubeOffset === 0) {
+          seenChannels.add(video.channelId);
+          toEnrich.push(channel);
+          if (toEnrich.length >= 12) break;
+        }
+      }
+      if (toEnrich.length > 0) {
+        await runPool(toEnrich, async (channel) => {
+          const entry = entries.get(channel.channelId);
+          if (entry) await extendChannelFeed(channel, entry);
+        });
+        sorted = collectMerged(channels, entries, Date.now());
+        page = sorted.slice(offset, offset + limit);
+      }
+    }
+  }
+
   const anyMoreRemote = channels.some((ch) => {
     const entry = entries.get(ch.channelId);
     return entry && entry.nextInnerTubeOffset !== null;

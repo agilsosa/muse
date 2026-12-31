@@ -5,6 +5,7 @@ import { useState } from "react";
 import { HomeHero } from "../components/home/home-hero";
 import { LoadMore } from "../components/layout/load-more";
 import { Badge, Button } from "../components/ui";
+import { DurationBadge } from "../components/video/duration-badge";
 import {
   VideoCard,
   VideoCardSkeletonItems,
@@ -160,6 +161,10 @@ function Home() {
                 >
                   <Play size={12} weight="fill" />
                 </span>
+                <DurationBadge
+                  duration={resumable.video.duration ?? clock(resumable.durationSeconds)}
+                  size="sm"
+                />
               </div>
               <div className="min-w-0 flex-1">
                 <span className="text-[11px] font-semibold text-accent">Continue watching</span>
@@ -225,6 +230,7 @@ function Home() {
                           className="size-full object-cover"
                         />
                       )}
+                      <DurationBadge duration={video.duration} size="sm" />
                     </button>
                     <div className="min-w-0 flex-1">
                       <Badge variant="online">

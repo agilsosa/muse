@@ -2,6 +2,7 @@ import { MagnifyingGlass } from "@phosphor-icons/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { fetchSearch, type SearchFilters, type Video } from "../../lib/search/search";
+import { DurationBadge } from "../video/duration-badge";
 
 const defaultFilters: SearchFilters = {
   type: "all",
@@ -125,23 +126,23 @@ export function RoomVideoPicker({
                     }}
                     className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors duration-150 hover:bg-ink/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
                   >
-                    {video.thumbnail ? (
-                      <img
-                        src={video.thumbnail}
-                        alt=""
-                        width={96}
-                        height={54}
-                        loading="lazy"
-                        className="aspect-video w-24 shrink-0 rounded-lg bg-line object-cover"
-                      />
-                    ) : (
-                      <span className="aspect-video w-24 shrink-0 rounded-lg bg-line" />
-                    )}
+                    <span className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-[var(--radius-thumb)] bg-line">
+                      {video.thumbnail && (
+                        <img
+                          src={video.thumbnail}
+                          alt=""
+                          width={96}
+                          height={54}
+                          loading="lazy"
+                          className="size-full object-cover"
+                        />
+                      )}
+                      <DurationBadge duration={video.duration} size="sm" />
+                    </span>
                     <span className="min-w-0 flex-1">
                       <span className="line-clamp-2 block text-sm font-semibold">{video.title}</span>
                       <span className="mt-1 block truncate text-[12px] text-ink-soft">
                         {video.channel}
-                        {video.duration ? ` · ${video.duration}` : ""}
                       </span>
                     </span>
                   </button>

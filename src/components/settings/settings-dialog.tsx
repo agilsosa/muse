@@ -196,23 +196,6 @@ function AppearanceSection() {
           <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-subtle bg-surface px-3 py-2.5">
             <span>
               <span className="block text-[13px] font-semibold text-primary">
-                Start watch view in theater mode
-              </span>
-              <span className="block text-[12px] text-secondary">
-                Use the wide stage by default on desktop.
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              checked={preferences.defaultTheater}
-              onChange={(event) => updatePreferences({ defaultTheater: event.target.checked })}
-              className="size-4 accent-accent"
-            />
-          </label>
-
-          <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-subtle bg-surface px-3 py-2.5">
-            <span>
-              <span className="block text-[13px] font-semibold text-primary">
                 Collapse sidebar by default
               </span>
               <span className="block text-[12px] text-secondary">

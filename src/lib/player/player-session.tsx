@@ -12,7 +12,6 @@ import {
 import { ROOM_MAX_QUEUE } from "../../../worker/room-types";
 import type { PlaylistDetail, PlaylistItem } from "../library/playlists";
 import { toVideo } from "../library/playlists";
-import { usePreferences } from "../preferences";
 import { useRoomSession } from "../rooms/room-session";
 import { playbackPositionAt } from "../rooms/rooms";
 import type { Video } from "../search/search";
@@ -46,7 +45,6 @@ function shuffleItems<T>(items: T[]) {
 
 function usePlayerSessionValue() {
   const navigate = useNavigate();
-  const { preferences } = usePreferences();
   const roomSession = useRoomSession();
   const room = roomSession.room;
   const inRoom = Boolean(room);
@@ -59,13 +57,8 @@ function usePlayerSessionValue() {
   const [shuffle, setShuffle] = useState(false);
   const [repeat, setRepeat] = useState<RepeatMode>("off");
 
-  // Layout mode state
-  const [theater, setTheater] = useState(() => preferences.defaultTheater);
+  // Registered player mount slots
   const [slots, setSlots] = useState<RegisteredSlot[]>([]);
-
-  useEffect(() => {
-    setTheater(preferences.defaultTheater);
-  }, [preferences.defaultTheater]);
 
   // Once connected to a room, clear solo queue so leaving the room doesn't resume an old solo video.
   useEffect(() => {
@@ -621,18 +614,12 @@ function usePlayerSessionValue() {
     setIndex(0);
   }, []);
 
-  const toggleTheater = useCallback(() => {
-    setTheater((prev) => !prev);
-  }, []);
-
   return {
     // Active unified state
     video: activeVideo,
     soloVideo,
     inRoom,
     canControl,
-    theater,
-    toggleTheater,
     // Slot registry
     activeSlot,
     registerSlot,

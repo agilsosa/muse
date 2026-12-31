@@ -8,11 +8,12 @@ import {
   unsubscribeChannel,
   type SubscriptionsResponse,
 } from "../../lib/library/subscriptions";
-import { Button } from "../ui";
+import { Button, type ButtonVariant } from "../ui";
 
 export function SubscribeButton({
   channel,
   size = "sm",
+  unsubscribedVariant = "primary",
   className = "",
 }: {
   channel: {
@@ -22,6 +23,7 @@ export function SubscribeButton({
     thumbnail?: string | null;
   };
   size?: "sm" | "md";
+  unsubscribedVariant?: ButtonVariant;
   className?: string;
 }) {
   const { data: session } = useSession();
@@ -95,7 +97,7 @@ export function SubscribeButton({
   return (
     <Button
       size={size}
-      variant={isSubscribed ? "secondary" : "primary"}
+      variant={isSubscribed ? "secondary" : unsubscribedVariant}
       onClick={handleClick}
       disabled={mutation.isPending}
       aria-pressed={isSubscribed}

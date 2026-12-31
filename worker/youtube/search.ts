@@ -217,6 +217,12 @@ type RawRenderer = {
   longBylineText?: unknown;
   shortBylineText?: unknown;
   lengthText?: unknown;
+  thumbnailOverlays?: {
+    thumbnailOverlayTimeStatusRenderer?: {
+      text?: unknown;
+      style?: string;
+    };
+  }[];
   shortViewCountText?: unknown;
   viewCountText?: unknown;
   publishedTimeText?: unknown;
@@ -237,7 +243,13 @@ function parseVideoRenderer(raw: RawRenderer): Video | null {
   const byline = raw.ownerText ?? raw.longBylineText ?? raw.shortBylineText;
   const channel = readText(byline) ?? "";
   const channelId = readChannelId(byline);
-  const duration = readText(raw.lengthText);
+  const overlayDuration =
+    raw.thumbnailOverlays
+      ?.map((o) => o.thumbnailOverlayTimeStatusRenderer)
+      .find((r) => r && r.style !== "LIVE" && r.style !== "UPCOMING")
+      ?.text;
+  const rawDuration = readText(raw.lengthText) ?? readText(overlayDuration);
+  const duration = rawDuration && /\d+:\d+/.test(rawDuration) ? rawDuration : null;
   const rawViews = readText(raw.shortViewCountText) ?? readText(raw.viewCountText);
   const viewCount =
     rawViews && /^\d+(?:[.,]\d+)?[KMB]?$/i.test(rawViews) ? `${rawViews} views` : rawViews;
@@ -522,6 +534,78 @@ function decodeHtmlEntities(input: string): string {
     .replace(/&#39;/g, "'");
 }
 
+type DataApiVideoDetail = {
+  duration: string | null;
+  viewCount: string | null;
+};
+
+function parseIsoDuration(iso: string | undefined): string | null {
+  if (!iso) return null;
+  const match = iso.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!match) return null;
+  const hours = Number(match[1] ?? 0);
+  const minutes = Number(match[2] ?? 0);
+  const seconds = Number(match[3] ?? 0);
+  const total = hours * 3600 + minutes * 60 + seconds;
+  if (total <= 0) return null;
+  if (hours > 0) {
+    return `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+  }
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
+
+function formatCompactViewCount(raw: string | undefined): string | null {
+  if (!raw) return null;
+  const count = Number(raw);
+  if (!Number.isFinite(count) || count < 0) return null;
+  if (count >= 1_000_000_000) return `${(count / 1_000_000_000).toFixed(1).replace(/\.0$/, "")}B views`;
+  if (count >= 1_000_000) return `${(count / 1_000_000).toFixed(1).replace(/\.0$/, "")}M views`;
+  if (count >= 1_000) return `${(count / 1_000).toFixed(1).replace(/\.0$/, "")}K views`;
+  return `${count} ${count === 1 ? "view" : "views"}`;
+}
+
+export async function fetchDataApiVideoDetails(
+  videoIds: string[],
+  apiKey: string,
+): Promise<Map<string, DataApiVideoDetail>> {
+  const details = new Map<string, DataApiVideoDetail>();
+  const uniqueIds = [...new Set(videoIds.filter(isYouTubeVideoId))].slice(0, 50);
+  if (uniqueIds.length === 0) return details;
+
+  try {
+    const params = new URLSearchParams({
+      part: "contentDetails,statistics",
+      id: uniqueIds.join(","),
+      key: apiKey,
+    });
+    const res = await fetch(
+      `https://youtube.googleapis.com/youtube/v3/videos?${params.toString()}`,
+      { signal: AbortSignal.timeout(3500) },
+    );
+    if (!res.ok) return details;
+
+    const body = (await res.json()) as {
+      items?: {
+        id?: string;
+        contentDetails?: { duration?: string };
+        statistics?: { viewCount?: string };
+      }[];
+    };
+
+    for (const item of body.items ?? []) {
+      if (!item.id) continue;
+      details.set(item.id, {
+        duration: parseIsoDuration(item.contentDetails?.duration),
+        viewCount: formatCompactViewCount(item.statistics?.viewCount),
+      });
+    }
+  } catch {
+    // Non-fatal enrichment: return whatever we have.
+  }
+
+  return details;
+}
+
 async function fetchDataApiSearch(
   query: string,
   filters: SearchFilters,
@@ -590,6 +674,19 @@ async function fetchDataApiSearch(
         subscribers: null,
         thumbnail: pickAvatarUrl(thumbs),
       });
+    }
+  }
+
+  if (videos.length > 0) {
+    const details = await fetchDataApiVideoDetails(
+      videos.map((v) => v.id),
+      apiKey,
+    );
+    for (const video of videos) {
+      const detail = details.get(video.id);
+      if (!detail) continue;
+      if (!video.duration && detail.duration) video.duration = detail.duration;
+      if (!video.viewCount && detail.viewCount) video.viewCount = detail.viewCount;
     }
   }
 

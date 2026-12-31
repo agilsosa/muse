@@ -6,6 +6,7 @@ import type { CardStyle, GridDensity } from "../../lib/preferences";
 import { useRoomSession } from "../../lib/rooms/room-session";
 import type { Video } from "../../lib/search/search";
 import { ChannelAvatar } from "./channel-avatar";
+import { DurationBadge } from "./duration-badge";
 import { Skeleton } from "../ui";
 import { VideoActionMenu } from "./video-action-menu";
 
@@ -159,11 +160,7 @@ export function VideoCard({
                 className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
               />
             )}
-            {video.duration && (
-              <span className="absolute bottom-2 right-2 rounded-[var(--radius-sm)] bg-player/85 px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-player-fg">
-                {video.duration}
-              </span>
-            )}
+            <DurationBadge duration={video.duration} />
           </div>
         </button>
 

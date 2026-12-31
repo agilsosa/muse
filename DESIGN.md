@@ -8,7 +8,8 @@ A calm, studio-grade YouTube interface with persistent uninterrupted playback, n
 - **Desktop (`>= 900px`):**
   - Top bar (`52px`) with sidebar toggle, global search bar, active room pill, and account menu.
   - Collapsible left sidebar (`240px` expanded / `64px` icon rail): Home, Library, Friends, Playlists, and collapsible online Friends presence.
-  - **Watch / Room stage:** 16:9 video stage + custom transport controls + metadata/actions on the left (`1fr`), paired with a `360px` right panel (Playlist Queue + Related Videos when solo; Chat, Queue, People, and future Activities when in a Room).
+  - **Solo Watch stage:** Centered Cinema-first vertical layout (`max-w-6xl`, 16:9 video capped at `75dvh`) with merged channel/action bar, compact collapsible description, optional collapsible playlist queue, and a responsive Related Videos grid below.
+  - **Room stage:** 16:9 video stage + metadata/actions (including Pause-to-Draw trigger) on the left (`1fr`), paired with a `360px` right panel (Chat, Queue, People, and future Activities).
   - **Mini-player:** Navigating away from Watch/Room docks the same YouTube IFrame into a user-chosen corner (`bottom-right`, `bottom-left`, or `top-right`) without reloading.
 - **Mobile (`< 900px`):**
   - Watch / Room pins the full-width 16:9 video at the top while metadata/tabs scroll below.

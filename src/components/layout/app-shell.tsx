@@ -17,7 +17,7 @@ import {
 } from "@phosphor-icons/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { authClient } from "../../lib/auth/auth";
 import { clearPresence, usePresenceHeartbeat } from "../../lib/friends/friends";
 import { usePlayerSession } from "../../lib/player/player-session";
@@ -150,6 +150,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [debouncedDraft, setDebouncedDraft] = useState("");
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [localRecent, setLocalRecent] = useState(readRecentSearches);
+  const mainRef = useRef<HTMLElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const mobileSearchInputRef = useRef<HTMLInputElement>(null);
   const blurTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -195,6 +196,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.removeEventListener("muse:focus-search", onFocusSearch);
     };
   }, [isWide]);
+
+  useLayoutEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [href]);
 
   useEffect(() => {
     setSettingsOpen(false);
@@ -764,7 +769,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         {/* Scrollable Route Content */}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <RoomRequestAlerts />
-          <main className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-canvas">
+          <main
+            ref={mainRef}
+            className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-canvas"
+          >
             {children}
           </main>
         </div>

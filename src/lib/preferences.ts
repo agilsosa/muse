@@ -124,7 +124,6 @@ export type Preferences = {
   customAccentHex: string;
   density: Density;
   sidebarCollapsed: boolean;
-  defaultTheater: boolean;
   miniPlayerCorner: MiniPlayerCorner;
   backdrop: BackdropStyle;
   glowIntensity: GlowIntensity;
@@ -143,7 +142,6 @@ export const defaultPreferences: Preferences = {
   customAccentHex: "#9b5de5",
   density: "comfortable",
   sidebarCollapsed: false,
-  defaultTheater: false,
   miniPlayerCorner: "bottom-right",
   backdrop: "sonar",
   glowIntensity: "subtle",
@@ -339,10 +337,6 @@ function parsePreferencesObject(parsed: Partial<Record<keyof Preferences, unknow
       typeof parsed.sidebarCollapsed === "boolean"
         ? parsed.sidebarCollapsed
         : defaultPreferences.sidebarCollapsed,
-    defaultTheater:
-      typeof parsed.defaultTheater === "boolean"
-        ? parsed.defaultTheater
-        : defaultPreferences.defaultTheater,
     miniPlayerCorner:
       typeof parsed.miniPlayerCorner === "string" && validCorners.has(parsed.miniPlayerCorner)
         ? (parsed.miniPlayerCorner as MiniPlayerCorner)
@@ -396,10 +390,6 @@ function readStoredPreferences(): Preferences {
           typeof prev.sidebarCollapsed === "boolean"
             ? prev.sidebarCollapsed
             : defaultPreferences.sidebarCollapsed,
-        defaultTheater:
-          typeof prev.defaultTheater === "boolean"
-            ? prev.defaultTheater
-            : defaultPreferences.defaultTheater,
         miniPlayerCorner:
           typeof prev.miniPlayerCorner === "string" && validCorners.has(prev.miniPlayerCorner)
             ? (prev.miniPlayerCorner as MiniPlayerCorner)

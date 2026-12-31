@@ -6,7 +6,7 @@ import { InviteFriendPopover } from "../components/rooms/invite-friend-popover";
 import { LikeButton } from "../components/video/like-button";
 import { PlayerSlot } from "../components/player/player-slot";
 import { RoomPanel } from "../components/rooms/room-panel";
-import { RoomTelestratorBar } from "../components/rooms/room-telestrator";
+import { RoomTelestratorBar, RoomTelestratorTrigger } from "../components/rooms/room-telestrator";
 import { SaveToPlaylist } from "../components/playlists/save-to-playlist";
 import { StageControls } from "../components/player/stage-controls";
 import { Badge, Button } from "../components/ui";
@@ -262,8 +262,8 @@ function RoomPage() {
           </div>
 
           <div className="shrink-0">
-            <div className="px-4 pt-2 wide:hidden">
-              <RoomTelestratorBar />
+            <div className="px-4 pt-2 empty:hidden wide:px-0">
+              <RoomTelestratorBar toolbarOnly />
             </div>
             <StageControls />
           </div>
@@ -295,6 +295,7 @@ function RoomPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <LikeButton video={video} />
                 <SaveToPlaylist video={video} />
+                <RoomTelestratorTrigger />
                 <Button
                   size="sm"
                   variant="secondary"

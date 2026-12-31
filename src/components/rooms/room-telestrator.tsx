@@ -333,11 +333,48 @@ const sizeOptions: { id: DrawingSize; label: string; dot: string }[] = [
   { id: "thick", label: "Thick", dot: "size-3.5" },
 ];
 
+export function RoomTelestratorTrigger() {
+  const { room, status } = useRoomSession();
+  const { settings, updateSettings } = useTelestratorSettings();
+
+  if (!room || !room.playback.video || room.playback.playing) return null;
+
+  const canDraw = !room.you.guest && room.you.canChat && status === "connected";
+  if (!canDraw) return null;
+
+  const strokeCount = room.strokes.length;
+
+  return (
+    <button
+      type="button"
+      onClick={() => updateSettings({ drawMode: !settings.drawMode })}
+      aria-pressed={settings.drawMode}
+      title={settings.drawMode ? "Stop drawing (Esc)" : "Draw on paused video"}
+      className={`inline-flex h-[var(--control-h-sm)] items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 text-[12px] font-semibold transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+        settings.drawMode
+          ? "border-accent bg-accent text-accent-fg hover:bg-accent-hover"
+          : "border-strong bg-surface text-primary hover:bg-hover"
+      }`}
+    >
+      <PencilSimple size={14} weight={settings.drawMode ? "bold" : "regular"} aria-hidden />
+      <span>{settings.drawMode ? "Drawing" : "Draw"}</span>
+      {!settings.drawMode && strokeCount > 0 && (
+        <span className="rounded-full bg-accent-subtle px-1.5 py-0.5 text-[10px] tabular-nums text-accent">
+          {strokeCount}
+        </span>
+      )}
+      {settings.drawMode && <X size={12} weight="bold" aria-hidden />}
+    </button>
+  );
+}
+
 export function RoomTelestratorBar({
   floating = false,
+  toolbarOnly = false,
   onExitFullscreen,
 }: {
   floating?: boolean;
+  toolbarOnly?: boolean;
   onExitFullscreen?: () => void;
 } = {}) {
   const { room, status, sendDrawUndo, sendDrawClear } = useRoomSession();
@@ -390,13 +427,14 @@ export function RoomTelestratorBar({
 
   // Collapsed state: single Draw trigger button until user enables drawing
   if (!settings.drawMode) {
+    if (toolbarOnly) return null;
     return (
       <div className="inline-flex items-center gap-1.5">
         <button
           type="button"
           onClick={() => updateSettings({ drawMode: true })}
           aria-expanded={false}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-control)] border border-strong px-3 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+          className={`inline-flex h-[var(--control-h-sm)] items-center gap-1.5 rounded-[var(--radius-control)] border border-strong px-3 text-[12px] font-semibold text-primary transition-colors duration-150 hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
             floating ? "bg-elevated/95 shadow-[var(--shadow-float)]" : "bg-surface"
           }`}
         >
