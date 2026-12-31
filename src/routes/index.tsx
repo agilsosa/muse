@@ -83,6 +83,9 @@ function Home() {
       ? watch
       : null;
   const resumable = session ? serverResumable : guestResumable;
+  const latestPending = Boolean(session) && latest.isPending;
+  const heroLoading = latestPending || (!resumable && recs.isPending);
+  const expectResumable = latestPending && Boolean(guestResumable);
   const friendsWatching = (friends.data?.friends ?? []).filter((f) => f.online && f.video);
   const featuredVideo = videos[0] ?? null;
 
@@ -116,6 +119,8 @@ function Home() {
             userName={session?.user.name}
             resumable={resumable}
             featuredVideo={featuredVideo}
+            loading={heroLoading}
+            expectResumable={expectResumable}
             onPlay={play}
           />
         );
